@@ -1,0 +1,183 @@
+# Requisitos funcionales de Groasis
+
+Requisitos derivados de la visión del producto y habilitados por el stack tecnológico seleccionado.
+
+---
+
+## Módulos del producto
+
+| Módulo | Descripción |
+|--------|------------|
+| **Auth** | Autenticación de profesionales, clientes y administradores con Google OAuth y roles por tenant. |
+| **Tenants** | Gestión del negocio de estética: datos del local, configuración, usuarios del equipo. |
+| **Profesionales** | Perfil del profesional que atiende, servicios que realiza, horarios de disponibilidad. |
+| **Clientes** | Identidad mínima y persistente cross-channel del cliente. |
+| **Servicios** | Catálogo de servicios que ofrece el negocio (duración, precio, descripción). |
+| **Agenda / Disponibilidad** | Núcleo operativo: rules de disponibilidad, horarios, bloqueos, generación de espacios utilizables. |
+| **Reservas** | Creación, modificación, cancelación y estado de los turnos desde cualquier canal. |
+| **Notificaciones** | Confirmaciones, recordatorios y alertas de situaciones extraordinarias. |
+| **Dashboard / Reportes** | Métricas del profesional: ocupación, facturación, fuentes de reservas, clientes nuevos. |
+| **Portal Cliente** | Pantalla principal del cliente: búsqueda, filtrado, visualización de disponibilidad y reserva. |
+
+---
+
+## Historias de usuario clave
+
+### Auth
+
+- **Como profesional**, quiero autenticarme con mi cuenta de Google, para acceder rápidamente a mi operación sin recordar credenciales adicionales.
+- **Como cliente**, quiero contactar al negocio sin iniciar sesión, para no tener que crear una cuenta solo para reservar.
+- **Como administrador del negocio**, quiero asignar roles dentro del equipo, para que cada miembro tenga el acceso que necesita.
+
+### Tenants
+
+- **Como dueño del negocio**, quiero configurar los datos de mi barbería, para que el sistema refleje la identidad de mi negocio.
+- **Como administrador**, quiero invitar a otros profesionales al negocio, para que el equipo pueda usar Groasis.
+
+### Profesionales
+
+- **Como profesional**, quiero registrar los servicios que realizo y su duración, para que el sistema conozca mi catálogo.
+- **Como profesional**, quiero definir mis horarios de disponibilidad, para que Groasis solo ofrezca espacios que yo pueda atender.
+
+### Clientes
+
+- **Como cliente**, quiero que Groasis me reconozca independientemente del canal que use, para no tener que repetir mi información.
+- **Como cliente**, quiero que mi identidad sea mínima y persistente, para no sentir que estoy siendo perfilado excesivamente.
+
+### Servicios
+
+- **Como profesional**, quiero crear servicios con nombre, duración y precio, para que el sistema los ofrezca al momento de reservar.
+- **Como administrador**, quiero activar o inactivar servicios, para controlar qué se ofrece en cada momento.
+
+### Agenda / Disponibilidad
+
+- **Como profesional**, quiero ver mi agenda como un calendario visual (semana/día), para tener a la vista toda mi operación.
+- **Como sistema**, quiero calcular la disponibilidad real considerando el horario del profesional, la duración del servicio y las reservas existentes, para que el cliente solo vea espacios que realmente pueda utilizar.
+- **Como profesional**, quiero bloquear espacios de mi agenda, para reservar tiempos que no están disponibles para atención (descansos, reuniones).
+- **Como sistema**, quiero que la disponibilidad dependa del servicio solicitado (no solo del horario), para que el cliente no vea espacios que no puede usar para ese servicio específico.
+
+### Reservas
+
+- **Como cliente**, quiero reservar un turno seleccionando servicio, profesional y horario disponible, para confirmar mi asistencia.
+- **Como profesional**, quiero crear una reserva manualmente (cliente llega al local), para que se integre a la misma agenda que las reservas digitales.
+- **Como cliente**, quiero recibir confirmación automática al reservar, para tener seguridad de que mi turno está grabado.
+- **Como sistema**, quiero gestionar el ciclo de vida de la reserva (pending → confirmed → completed/cancelled), para mantener la agenda confiable.
+- **Como cliente**, quiero cancelar o modificar mi reserva, para que el profesional pueda reutilizar ese espacio.
+
+### Notificaciones
+
+- **Como profesional**, quiero recibir notificación cuando llegue una reserva nueva, para estar al tanto de la operación.
+- **Como sistema**, quiero enviar confirmaciones por email al cliente, para reducir la fricción de la comunicación.
+- **Como sistema**, quiero notificar al profesional cuando una situación requiera decisión humana, para hacer visible lo extraordinario.
+
+### Dashboard / Reportes
+
+- **Como profesional**, quiero ver cuántos clientes atendí y cuántos turnos tuve hoy, para comprender cómo fue mi jornada.
+- **Como profesional**, quiero ver cuánto facturé y de qué servicios, para tomar decisiones sobre mi negocio.
+- **Como profesional**, quiero saber de dónde llegaron las reservas (webapp, WhatsApp, manual), para entender mis fuentes de clientes.
+
+### Portal Cliente
+
+- **Como cliente**, quiero ver las barberías cercanas que tienen turnos disponibles para los servicios que necesito, para encontrar opciones rápidamente.
+- **Como cliente**, quiero filtrar por servicios y rango de día/horario, para ver solo lo que me interesa.
+- **Como cliente**, quiero ver indicadores visuales de disponibilidad (verde/amarillo/gris), para entender de un vistazo qué opciones son mejores.
+- **Como cliente**, quiero ver qué servicios ofrece cada barbería y cuáles coinciden con mi selección, para saber si puedo reservar lo que necesito.
+- **Como cliente**, quiero reservar directamente desde la pantalla principal sin navegar a otra página, para completar el proceso rápidamente.
+- **Como cliente**, quiero elegir entre reservar en el sitio o por WhatsApp, para usar el canal que prefiera.
+- **Como cliente**, quiero ver una card destacada con la mejor opción, para decidir sin tener que revisar todas las opciones.
+
+---
+
+## Criterios de aceptación mínimos por módulo
+
+### Auth
+
+- Dado que un profesional inicia sesión con Google → entonces el sistema le asigna su rol y tenant → y lo redirige a su dashboard.
+- Dado que un usuario no autenticado intenta ver la agenda → entonces se le redirige al flujo de login.
+- Dado que un profesional tiene el rol "owner" → entonces puede invitar y asignar roles a otros miembros del equipo.
+
+### Tenants
+
+- Dado que el dueño crea un tenant → entonces el sistema configura el negocio con sus datos básicos → y el dueño es owner por defecto.
+- Dado que un owner invita a un profesional por email → entonces el profesional recibe una invitación → y puede unirse al negocio con su cuenta de Google.
+
+### Agenda / Disponibilidad
+
+- Dado que un cliente busca un servicio → entonces el sistema muestra solo los horarios donde cabe ese servicio → considerando el horario del profesional, la duración del servicio y las reservas existentes.
+- Dado que un profesional bloquea un espacio → entonces ese espacio no aparece como disponible para nadie.
+- Dado que el sistema calcula disponibilidad → entonces responde a esta pregunta: "¿Este horario puede utilizarse para este servicio?" y no solo "¿Este horario está vacío?".
+
+### Reservas
+
+- Dado que un cliente selecciona un horario disponible para un servicio → entonces al confirmar la reserva → el sistema crea el turno con estado "confirmed" → notifica al profesional → y actualiza la agenda en real-time.
+- Dado que un profesional crea una reserva manual → entonces el turno se origina como "manual" → pero aparece en la misma agenda que las reservas digitales.
+- Dado que una reserva se cancela → entonces el espacio vuelve a estar disponible → y el cliente recibe una confirmación de cancelación.
+
+### Notificaciones
+
+- Dado que se crea una reserva → entonces el profesional recibe una notificación → y el cliente recibe una confirmación por email.
+- Dado que el sistema detecta una situación extraordinaria → entonces notifica al profesional de forma clara y oportuna.
+
+### Dashboard
+
+- Dado que el profesional abre su dashboard → entonces ve métricas del día: turnos atendidos, ocupación, facturación aproximada → sin cargas de datos lentas.
+
+### Portal Cliente
+
+- Dado que el cliente entra a la pantalla principal → entonces ve un mapa con pins de disponibilidad y filtros opcionales → sin necesidad de scroll horizontal.
+- Dado que el cliente selecciona servicios → entonces el mapa y las cards se actualizan mostrando solo las barberías que ofrecen esos servicios → con indicadores visuales de disponibilidad.
+- Dado que el cliente ajusta los sliders de día/horario → entonces los resultados se filtran mostrando solo turnos dentro de ese rango → en tiempo real.
+- Dado que el cliente toca "Reservar" en una card → entonces se abre un popup con servicios pre-seleccionados → sin navegar a otra página.
+- Dado que el cliente completa los datos en el popup → entonces ve un resumen actualizado → con precio total y duración.
+- Dado que el cliente toca "Reservar en sitio" o "WhatsApp" → entonces la reserva se procesa → y recibe confirmación.
+
+---
+
+## Requisitos no funcionales
+
+### Performance
+
+- **Agenda cargada en < 1 segundo** en la conexión del profesional.
+- **Disponibilidad calculada en < 500ms** al abrir el selector de turnos.
+- **Real-time < 500ms** de latencia en la actualización de la agenda.
+- **SSR híbrido**: páginas públicas y del dashboard renderizadas en servidor para velocidad inicial.
+
+### Seguridad
+
+- **Row-Level Security (RLS)** en PostgreSQL: cada tenant solo ve sus datos a nivel de base de datos.
+- **Validación con Zod** en cada entrada: todos los inputs del usuario se validan antes de procesarse.
+- **Middleware de Next.js**: autenticación y autorización verificadas antes de servir cualquier recurso.
+- **Roles por tenant**: cada acción se verifica contra el rol del usuario dentro del tenant.
+- **JWT seguro**: sesiones firmadas con `NEXTAUTH_SECRET`, cookies con atributos de seguridad.
+
+### Accesibilidad (a11y)
+
+- **Componentes shadcn/ui** sobre Radix UI: accesibilidad garantizada por defecto.
+- **Navegación por teclado** funcional en toda la aplicación.
+- **Contraste adecuado** según estándares WCAG.
+- **Screen reader compatible**: semántica HTML correcta en todas las páginas.
+
+### SEO
+
+- **Server Components** para páginas que necesitan indexación (futuro descubrimiento de negocios).
+- **Meta tags dinámicos** generados por servidor para cada página relevante.
+- **Renderizado rápido** mediante SSR híbrido para que los motores de búsqueda puedan leer el contenido.
+
+### Confiabilidad
+
+- **La agenda debe ser confiable**: toda automatización depende de que la información sobre disponibilidad y reservas sea coherente.
+- **Migraciones de Prisma versionadas**: cualquier cambio de esquema es rastreable y reversible.
+- **Tipos de TypeScript compartidos**: minimizan errores en tiempo de ejecución.
+
+### Mantenibilidad
+
+- **Monolito modular**: cada módulo tiene responsabilidad clara, pero se despliega como un todo.
+- **Documentación de decisiones** actualizada en `docs/decisions.md`.
+- **Roadmap visible** en `docs/roadmap.md` para mantener el foco.
+
+### Escalabilidad inicial
+
+- **Neon serverless**: escala automáticamente sin configuración.
+- **Vercel**: despliega automáticamente con cada push.
+- **Pusher/Ably**: gestiona conexiones real-time sin infraestructura propia.
+- **Multitenancy**: agregar un nuevo negocio no requiere nueva infraestructura.
