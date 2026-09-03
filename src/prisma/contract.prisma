@@ -1,8 +1,0 @@
-// Groasis - Schema mínimo (Prisma 8)
-// Editar este archivo después con el esquema completo
-
-model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
-}
