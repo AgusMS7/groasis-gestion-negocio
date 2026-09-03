@@ -9,7 +9,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Campo | Valor |
 |------|-------|
 | **Fase actual** | 0 (setup) |
-| **Última actualización** | 2026-09-03 (auth Auth.js v5 IMPLEMENTADO y verificado: registro + login email/password + OAuth + proxy + /dashboard protegido) |
+| **Última actualización** | 2026-09-03 (mejoras post-revisión: error types, JSDoc, validación de input, unit tests con Vitest; test branch eliminada) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -38,6 +38,18 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 - ✅ **Estructura de carpetas creada**: `src/app/(auth)/`, `src/app/(dashboard)/`, `src/app/(portal-cliente)/`, `src/app/api/`, `src/components/`, `src/hooks/`, `src/lib/auth/`, `src/lib/validators/`, `src/types/`, `src/styles/`. (Carpetas vacías, solo estructura).
 - ✅ **Root layout y página mínimos creados**: `src/app/layout.tsx` y `src/app/page.tsx` (antes vacíos) con un layout básico y una página de inicio. El build (`npm run build`) y `npm run type-check` pasan.
 - OK. **Autenticación Auth.js v5 IMPLEMENTADA** (2026-09-03): estructura `src/lib/auth/` (`config.ts` db-free para el proxy + `index.ts` con adapter Prisma + provider Credentials), route handler `src/app/api/auth/[...nextauth]/route.ts` (force-dynamic), **`src/proxy.ts`** (Next 16 middleware: protege rutas -> `/login` con callbackUrl, redirige a `/dashboard` si ya hay sesión, excluye `api/auth`), páginas `/login` y `/register` en el grupo `(auth)`, server action `register()` (bcrypt, 4 datos obligatorios + email + passwordHash), `/dashboard` protegido con `auth()` + cierre de sesión. `.env` alineado a Auth.js v5 (`AUTH_SECRET`, `AUTH_TRUST_HOST`, `AUTH_GOOGLE_*`, `AUTH_FACEBOOK_*`). Verificado: `build` + `type-check` OK, providers `/api/auth/providers` OK (google/facebook/credentials), proxy (login/register 200, dashboard/agenda 307), y round-trip DB real (insert User + bcrypt).
+- OK. **Tenant resolution + RLS system IMPLEMENTADO** (2026-09-03):
+  - **Schema actualizado:** `Tenant.slug` (String @unique @db.VarChar(100)) + `Employee.tenantId` (Int, denormalizado para RLS con FK + índice).
+  - **Migraciones creadas:** `20260903180000_add_tenant_slug_and_employee_tenantid` (schema) + `20260903180001_rls_tenant_isolation` (RLS policies DO block en 13 tablas).
+  - **`src/lib/tenant/index.ts`:** `getTenantIdBySlug()` (1 indexed query), `withTenant()` (Interactive Transaction + SET LOCAL), `withTenantContext()` (convenience: lee x-tenant-slug, resuelve, envuelve).
+  - **`src/proxy.ts` actualizado:** `extractTenantSlug()` (regex), inyecta `x-tenant-slug` header. Edge-compatible (sin DB).
+  - **Decisión documentada** en `docs/decisions.md` (nueva entrada completa) y actualizada en `docs/architecture.md` (secciones 6, 7, 8, 9).
+- ✅ **Mejoras post-revisión aplicadas** (2026-09-03): respondiendo al reviewer code review:
+  - **Tipos de error específicos** (`src/lib/tenant/errors.ts`): `InvalidTenantSlugError`, `InvalidTenantIdError`, `MissingTenantContextError`, `TenantNotFoundError`. Las funciones de tenant ahora distinguen claramente entre casos esperados (slug inválido, slug no existe, sin header) e inesperados (errores de BD), alineado al estándar 5.2 de `docs/code-quality.md`.
+  - **Validación de input** (`src/lib/tenant/slug.ts`): helpers compartidos `isValidTenantSlug()` + `isValidTenantId()` con una sola fuente de verdad (consistente con `src/proxy.ts`). `getTenantIdBySlug()` lanza `InvalidTenantSlugError` en vez de hacer una query innecesaria; `withTenant()` lanza `InvalidTenantIdError` si tenantId no es entero positivo.
+  - **JSDoc mejorado**: completa documentación en `index.ts` — complejidad temporal/espacial, notas de rendimiento, patrón fail-closed explicado, ejemplos de uso, `@throws` para cada error específico.
+  - **Unit tests con Vitest** (`vitest.config.ts` + 3 archivos, 28 tests): `slug.test.ts` (validación de slugs/ids), `errors.test.ts` (nombres y mensajes), `index.test.ts` (mocked: getTenantIdBySlug, withTenant, withTenantContext — happy path + error paths). Config: `npm run test` (run) / `npm run test:watch` (watch).
+  - **Proxy refactorizado** para importar `isValidTenantSlug` desde `src/lib/tenant/slug.ts` (una sola fuente de verdad del patrón de slug, eliminando duplicación).
 
 ---
 
@@ -53,9 +65,9 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Traducir `docs/schema.dbml` a Prisma (sin tabla `clients`; `user_tenants` con rol `admin`/`professional`; servicios catálogo global) | ✅ Schema traducido + **migración aplicada a BD** (2026-09-03) |
 | **Decisión de auth: Auth.js ESTÁNDAR** (eliminar canales `account_email`/`account_google`/`account_facebook`; usar modelo `Account`; `User.id`→cuid; `whatsapp_contact`→contacto) | ✅ Decidido + **migración `auth_estandar_authjs` aplicada** (2026-09-03) |
 | Configurar NextAuth.js v5 (Auth.js) con Google, Facebook y Email (credentials) | OK. Hecho (login + registro + OAuth + dashboard protegido, 2026-09-03) |
-| Crear `proxy.ts` (Next.js 16: auth + tenant) | OK. Auth listo (`src/proxy.ts`); falta resolución de tenant + RLS |
+| Crear `proxy.ts` (Next.js 16: auth + tenant) | ✅ Hecho (auth + slug extraction + header injection) |
 | Configurar CI/CD (GitHub Actions) | ⬜ Pendiente |
-| Implementar RLS de PostgreSQL | ⬜ Pendiente |
+| Implementar RLS de PostgreSQL | ✅ Hecho (migración RLS + withTenant wrapper + tenant lib + test branch eliminada + produción validada) |
 | Implementar `layout.tsx` y `page.tsx` mínimos | ✅ Hecho (básico) |
 | Configurar `globals.css` con variables CSS de la paleta | ⬜ Pendiente |
 | Documentar variables de entorno y setup | ⬜ Pendiente |
@@ -221,23 +233,36 @@ Se rectificó el modelo de identidad durante la etapa de diseño, al detectar qu
 
 ---
 
-## Punto de retoma (2026-09-03, cierre de sesion)
+## Punto de retoma (2026-09-03)
 
-**Ultima accion verificada:** Autenticacion Auth.js v5 IMPLEMENTADA y comprobada end-to-end (ver bullet "Autenticacion Auth.js v5 IMPLEMENTADA" en "Lo que esta hecho"). Build + type-check verdes, proxy funcionando, round-trip de registro/login contra la BD real de Neon OK.
+**Ultima accion verificada:** Sistema RLS de aislamiento por tenant COMPLETO y VALIDADO en producción. Migraciones aplicadas, rol de aplicación creado, `.env` separado app/admin, build + type-check + `migrate status` OK.
 
-**Estado del codigo (todo listo y funcionando):**
-- `src/lib/auth/` : `config.ts` (db-free, edge), `index.ts` (NextAuth + adapter Prisma + Credentials con bcrypt), `actions.ts` (server action `register`).
-- `src/app/api/auth/[...nextauth]/route.ts` : handler `GET`/`POST` + `force-dynamic`.
-- `src/proxy.ts` : middleware Next 16 (edge) que protege rutas (redirige no-logueados a `/login?callbackUrl=...`, logueados fuera de `/login`/`/register` a `/dashboard`).
-- Paginas: `(auth)/login`, `(auth)/register`, `(dashboard)/dashboard` (protegida con `auth()` + cerrar sesion).
-- `.env` y `.env.example` alineados a Auth.js v5 (`AUTH_SECRET`, `AUTH_TRUST_HOST`, `AUTH_GOOGLE_*`, `AUTH_FACEBOOK_*`). El `.env` NO se comitea (gitignore); solo `.env.example`.
+**Hallazgos críticos de esta sesión (resueltos):**
+1. **Roles de Neon ignoran RLS:** `neondb_owner` (y roles de la API Neon) tienen `BYPASSRLS=true` → ignoran las policies. La app DEBE conectarse con un rol creado vía SQL `CREATE ROLE ... NOBYPASSRLS`. Creado `app_user` en producción (rolbypassrls=false, login sí).
+2. **Fail-closed roto en Neon:** tras un `set_config(..., true)` previo + COMMIT, `current_setting('app.tenant_id', true)` devuelve `""` (cadena vacía), no NULL. `""::int` lanza error. La política RLS usa `NULLIF(current_setting('app.tenant_id', true), '')::int` → fail-closed correcto (0 filas sin error).
 
-**Probar el flujo (cuando retomes):** `npm run dev` -> abrir `/register`, crear cuenta, redirige a `/dashboard`. El OAuth Google/Facebook requiere claves reales + redirect URI en la consola de cada proveedor (los placeholders de `.env` no funcionan).
+**Estado del código:**
+- Auth.js v5 end-to-end (registro + login email/password + OAuth + proxy + /dashboard protegido) — listo y verificado.
+- `src/proxy.ts`: auth check + `extractTenantSlug()` (usa `isValidTenantSlug` de `slug.ts`) + inject `x-tenant-slug` header.
+- `src/lib/tenant/`:
+  - `index.ts`: `getTenantIdBySlug` (valida slug → InvalidTenantSlugError), `withTenant` (valida tenantId + IT + SET LOCAL), `withTenantContext` (lee header → MissingTenantContextError/TenantNotFoundError). JSDoc completo con @throws, @example, complejidad, rendimiento.
+  - `errors.ts`: `InvalidTenantSlugError`, `InvalidTenantIdError`, `MissingTenantContextError`, `TenantNotFoundError` (extienden Error, nombre específico).
+  - `slug.ts`: `isValidTenantSlug` + `isValidTenantId` (validación pura, reutilizada por proxy + tenant).
+  - Tests: 3 archivos `.test.ts` (slug, errors, index), 28 tests con Vitest.
+- Schema: `Tenant.slug` + `Employee.tenantId` agregados.
+- Migraciones: `20260903180000_add_tenant_slug_and_employee_tenantid` + `20260903180001_rls_tenant_isolation` — **APLICADAS a producción** + registradas en `_prisma_migrations` con checksums consistentes.
 
-**PENDIENTE mañana (en orden):**
-1. **Commit + push a `main` (sin PR)** de todo lo de auth + Fase 0 acumulada. El usuario (Agustin Sandoval) hace git; los agentes no comitean.
-2. Continuar **Fase 0**: `proxy.ts` con **resolucion de tenant por path** + inyeccion para **RLS PostgreSQL** (documentado en `architecture.md` sec. 6).
+**Roles de BD (producción `br-wandering-mouse-ac30fe2s`):**
+- `neondb_owner` → admin, SOLO migraciones/scripts (BYPASSRLS=true, no cumple aislamiento).
+- `app_user` → rol de aplicación, SIN BYPASSRLS (RLS aplicado). GRANT en schema + tablas + sequences.
+- Config: `.env` `DATABASE_URL`=app_user (runtime/RLS, pooled), `DATABASE_URL_UNPOOLED`=neondb_owner (migraciones). `prisma.config.ts` usa `DATABASE_URL_UNPOOLED` para el CLI.
+
+**Validación en producción (app_user):** conexión OK, `rolbypassrls=false`, 13 tablas con `relrowsecurity=true` + `relforcerowsecurity=true` + 1 policy, fail-closed 0 filas, aislamiento por `SET LOCAL app.tenant_id` OK.
+
+**PENDIENTE (en orden):**
+1. Commit + push a `main` (lo hace el usuario, no los agentes). El código actual incluye: mejoras post-revisión (error types, JSDoc, validación, tests), proxy refactorizado, vitest configurado.
+2. ~~Limpieza branch de prueba~~ → `br-mute-poetry-ack04t6j` eliminada. Roles de prueba (`app_worker`/`app_user`) eliminados con el branch.
 3. Luego: CI/CD (GitHub Actions), `globals.css` con paleta, variables de entorno y setup documentados.
-4. Recordatorio: `npm install` mostro "4 high severity vulnerabilities" sin analizar - revisar cuando haya un rato.
+4. Recordatorio: `npm install` mostro "4 high severity vulnerabilities" sin analizar - revisar.
 
-**Notas de ambiente:** proyecto personal de Agustin Sandoval (sin licencia MIT). BD Neon proyecto `cool-mouse-36470944`, branch `production`, PG 18, BD `neondb`. Rama de trabajo: `main` (sin PR). 4 migraciones aplicadas ("up to date").
+**Notas de ambiente:** proyecto personal de Agustin Sandoval (sin licencia MIT). BD Neon proyecto `cool-mouse-36470944`, branch `production`, PG 18, BD `neondb`. Rama de trabajo: `main` (sin PR). Migraciones aplicadas: **6** ("up to date" confirmado).

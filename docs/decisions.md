@@ -190,7 +190,86 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 **Implicación:** la tabla `User` de scaffolding actual (edad/género opcionales en la BD real) deberá alinearse al diseño objetivo cuando se traduzca el schema a Prisma y se corra la migración correspondiente.
 
-### Decisiones pendientes
+## Decisión: Resolución de tenant por path + RLS via Interactive Transaction
+
+**Fecha:** 2026-09-03
+
+### Qué se decidió
+
+Resolución de tenant por URL path en el `proxy.ts` (Next.js 16 Edge) + inyección del contexto RLS vía Interactive Transaction de Prisma 7 en la capa de aplicación.
+
+**Cadena completa (por request):**
+
+```
+URL: /mi-barberia/dashboard
+  → proxy.ts (Edge, sin DB)
+    → extrae slug "mi-barberia" del path (regex)
+    → inject header: x-tenant-slug: mi-barberia
+  → Server Component / API route
+    → withTenantContext(fn) lee header x-tenant-slug
+    → getTenantIdBySlug("mi-barberia") → 1 query indexed
+    → withTenant(42, fn)
+      → db.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT set_config('app.tenant_id', '42', true)`;
+          return fn(tx);   ← RLS activo, todas las queries filtran por tenantId
+        })
+```
+
+### Por qué se eligió
+
+1. **Edge no puede usar Prisma/BD.** El proxy de Next.js 16 corre en Edge runtime. No tiene acceso a Prisma ni a la base de datos. Por eso el proxy solo extrae el **slug** (sin DB) y lo pasa como header.
+
+2. **1 query indexed por request.** `getTenantIdBySlug()` es una `findUnique` sobre un índice único. En Neon free tier (~36M queries/month budget, ver research) esto no es el bottleneck.
+
+3. **Interactive Transaction es la forma nativa de Prisma 7.** No requiere extensiones, plugins ni hacks. `$transaction(async (tx) => {...})` abre una conexión, ejecuta las queries, y cierra. `SET LOCAL` dentro de la transacción es seguro con PgBouncer transaction-mode.
+
+4. **Fail-closed por diseño.** `current_setting('app.tenant_id', true)` retorna NULL cuando la variable no está set → RLS devuelve 0 filas. Nunca expone datos de otro tenant.
+
+5. **Sin cache (Fase 0).** Cache (in-memory Map → cache-aside) se agregará en Fase 4+ cuando haya tracción. En Vercel serverless, el in-memory Map es inútil (cold start = cache vacío).
+
+### Alternativas evaluadas y descartadas
+
+| Alternativa | Razón de descarte |
+|-------------|-------------------|
+| Cache in-memory en el proxy | Proxy corre en Edge sin DB; in-memory en serverless es inútil (cold start). Además, Neon free tier soporta ~36M lookup queries/mes. |
+| Cache in-memory en el server (Map) | Inútil en Vercel serverless: cada cold start resetea el Map. Útil solo con tráfico alto (>100K requests/day). |
+| Prisma Extension (`$extends`) para RLS | Más acoplado al cliente Prisma. Interactive Transaction es más explícito y no oculta el `set_config`. |
+| Header `x-tenant-id` (ID numérico) | El proxy (Edge) no puede resolver slug→ID (sin DB). El header携带 slug, el server resuelve. |
+| `SET SESSION` en vez de `SET LOCAL` | Se fuga entre conexiones del pool (PgBouncer transaction mode). `SET LOCAL` es seguro porque muere con el COMMIT/ROLLBACK. |
+
+### Consecuencias
+
+- **Schema:** `Tenant` necesita campo `slug String @unique @db.VarChar(100)` para resolución por path. `Employee` necesita `tenantId Int` denormalizado para RLS (no deducible por join en Edge).
+- **Proxy:** `proxy.ts` se vuelve async, extrae el slug del path (regex `^[a-z0-9][a-z0-9-]{1,99}$`), inyecta `x-tenant-slug`.
+- **API:** cada Server Component/API route que accede a datos tenant-scoped debe usar `withTenantContext(fn)` o `withTenant(tenantId, fn)`.
+- **Migraciones:** 2 nuevas — schema (slug + tenantId) y RLS (policies en 13 tablas).
+- **Mantenimiento:** cualquier tabla nueva tenant-scoped necesita RLS policy. El DO block de la migración RLS itera las 13 tablas conocidas; tablas nuevas requieren agregar la policy manualmente o extender el DO block.
+
+### Hallazgos de implementación (validados en BD real, 2026-09-03)
+
+Dos hallazgos críticos descubiertos al validar el aislamiento en un branch de prueba y en producción:
+
+1. **El rol de conexión DEBE carecer de `BYPASSRLS`, y en Neon eso requiere crearlo por SQL.** `neondb_owner` (y cualquier rol creado vía la API/CLI/Console de Neon) tiene `rolbypassrls=true`: **ignora todas las policies RLS, incluso con `FORCE ROW LEVEL SECURITY`**. Para que el aislamiento funcione, la app se conecta con un rol creado vía SQL con `NOBYPASSRLS`:
+   ```sql
+   CREATE ROLE app_user WITH LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB;
+   GRANT USAGE ON SCHEMA public TO app_user;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
+   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;
+   ```
+   `neondb_owner` queda SOLO para migraciones/scripts admin. Con el rol correcto se validó: tenant 1 ve solo sus filas, tenant 2 solo las suyas, y un INSERT inter-tenant es rechazado por RLS ("new row violates row-level security policy"). Verificado con `SET LOCAL app.tenant_id` (mismo patrón de `withTenant`).
+
+2. **Fail-closed y el flag `''` en Neon.** `current_setting('app.tenant_id', true)` devuelve NULL en una sesión donde la variable nunca se seteó. PERO en Neon, tras un `set_config(..., true)` en una transacción previa + su `COMMIT`, la variable queda registrada con valor `""` (cadena vacía), no como inexistente. `""::int` lanza "invalid input syntax for type integer" (error), no 0 filas. La política RLS debe usar `NULLIF`:
+   ```sql
+   USING ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::int)
+   WITH CHECK ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::int)
+   ```
+   Con `NULLIF(..., '')` tanto `""` como NULL → NULL → 0 filas → fail-closed correcto sin error. (Migración `20260903180001_rls_tenant_isolation` actualizada con esta forma.)
+
+**Separación de roles en la config:** `.env` `DATABASE_URL` → `app_user` (runtime, pooled, RLS activo); `DATABASE_URL_UNPOOLED` → `neondb_owner` (migraciones/scripts, DDL). `prisma.config.ts` usa `DATABASE_URL_UNPOOLED` para el CLI (las migraciones requieren DDL que `app_user` no puede ejecutar). El cliente runtime en `src/lib/prisma/db.ts` sigue leyendo `process.env.DATABASE_URL` (app_user).
+
+---
+
+## Decisiones pendientes
 
 Las siguientes decisiones quedan abiertas y se abordarán en las fases correspondientes:
 
@@ -202,6 +281,7 @@ Las siguientes decisiones quedan abiertas y se abordarán en las fases correspon
 | Esquema de precios de servicios | ¿Cómo se asocian precios a servicios y cómo se reflejan en la disponibilidad? | Fase 1 |
 | Proveedor de email para confirmaciones | Resend, SendGrid, o servicio similar para confirmaciones de reservas por email. | Fase 3 |
 | Estrategia de rating externo | Cómo integrar valoraciones de plataformas de mapas sin construir un sistema de reseñas propio. | Fase 6 |
+| Cache de tenant lookup | In-memory Map o similar para evitar la query indexed. Se implementa cuando haya tracción (>100K requests/day). | Fase 4+ |
 
 ---
 

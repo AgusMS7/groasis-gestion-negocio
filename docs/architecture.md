@@ -427,48 +427,48 @@ AUTH_FACEBOOK_SECRET=...
 
 El proxy (Next.js 16: `src/proxy.ts`) tiene dos responsabilidades:
 1. **Auth check** global (redirigir no logueados a `/login`).
-2. **Identificación del tenant** por subdominio (o path) → se resuelve antes que los Server Components, y se inyecta para que RLS pueda operar.
+2. **Identificación del tenant** por path → extrae el slug y lo inyecta como header para que la capa de aplicación lo resuelva (Edge no tiene acceso a Prisma/BD).
 
 ### 6.1. Estrategia de identificación (path-based primero, subdominio después)
 
-**Decisión (2026-09-03):** arrancar con **path-based** (`groasis.com/mi-negocio/...`) — simple, sin DNS wildcard, funciona en el subdominio gratuito de Vercel (`tu-app.vercel.app`). El `proxy.ts` resuelve el tenant del path. Migrar a **subdomain por tenant** (`mibarberia.groasis.com`) cuando se quiera vanity URL: Vercel lo soporta (wildcard domain + SSL por subdominio) y solo cambia el extractor del proxy (de path a header `Host`). Ambas comparten el mismo mecanismo de resolución de tenant.
+**Decisión (2026-09-03):** arrancar con **path-based** (`groasis.com/mi-negocio/...`) — simple, sin DNS wildcard, funciona en el subdominio gratuito de Vercel (`tu-app.vercel.app`). El `proxy.ts` extrae el slug del path y lo inyecta como `x-tenant-slug`. Migrar a **subdomain por tenant** (`mibarberia.groasis.com`) cuando se quiera vanity URL: Vercel lo soporta (wildcard domain + SSL por subdominio) y solo cambia el extractor del proxy (de path a header `Host`). Ambas comparten el mismo mecanismo de resolución.
+
+**Flujo implementado:**
+
+```
+URL: /mi-barberia/dashboard
+  → proxy.ts (Edge, NO puede usar Prisma/BD)
+    → extractTenantSlug("/mi-barberia/dashboard") → "mi-barberia"
+    → NextResponse.next() + headers.set("x-tenant-slug", "mi-barberia")
+  → Server Component / API route
+    → withTenantContext(fn)
+      → headers().get("x-tenant-slug") → "mi-barberia"
+      → getTenantIdBySlug("mi-barberia") → SELECT "id" FROM "Tenant" WHERE "slug" = $1
+      → withTenant(42, fn)
+        → $transaction(async (tx) => {
+            await tx.$executeRaw`SELECT set_config('app.tenant_id', '42', true)`;
+            return fn(tx);   ← RLS activo aquí
+          })
+```
+
+**ExtractTenantSlug (regex):**
+- Patrón: `^[a-z0-9][a-z0-9-]{1,99}$` (minúsculas, números, guiones, 2-100 chars)
+- Valida que el primer segmento del path sea un slug válido
+- Si no coincide → retorna `null` (sin tenant, ej: `/dashboard`, `/login`)
 
 ```ts
 // src/proxy.ts
-import { auth } from "@/lib/auth"
-import { NextResponse } from "next/server"
-
-// Mapa de subdominio/tenant -> establecido en build o lookup dinámico
-export const proxy = auth((req) => {
-  const { nextUrl } = req
-  const isLoggedIn = !!req.auth
-  const hostname = req.headers.get("host") ?? ""
-  const subdomain = hostname.split(".")[0] // ej: "mibarberia" de "mibarberia.groasis.com"
-
-  // Redirigir /login si ya está logueado
-  if (nextUrl.pathname === "/login" && isLoggedIn) {
-    return NextResponse.redirect(new URL("/dashboard", nextUrl))
+function extractTenantSlug(pathname: string): string | null {
+  if (!pathname || pathname === '/') return null;
+  const firstSegment = pathname.split('/')[1];
+  if (firstSegment && /^[a-z0-9][a-z0-9-]{1,99}$/.test(firstSegment)) {
+    return firstSegment;
   }
-
-  // Proteger el resto
-  if (!isLoggedIn) {
-    const loginUrl = new URL("/login", nextUrl)
-    loginUrl.searchParams.set("callbackUrl", nextUrl.pathname)
-    return NextResponse.redirect(loginUrl)
-  }
-
-  // TODO: resolver el tenantId a partir del subdomain (lookup cacheado)
-  // e inyectarlo en headers para que RLS lo use (ver sección siguiente)
-
-  return NextResponse.next()
-})
-
-export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  return null;
 }
 ```
 
-> ⚠️ **Importante:** En Next.js 16, el proxy corre en Node.js runtime. Esto simplifica, pero NO se deben hacer queries de BD costosas en el proxy. El lookup tenant→id debe estar cacheado (ver sección de RLS).
+> **Importante:** El proxy NO hace queries a la BD. Solo extrae el slug del path (operación puramente de strings) y lo pasa como header. La resolución slug→ID ocurre en la capa de aplicación (Server Components, API routes) usando `getTenantIdBySlug()`.
 
 ---
 
@@ -478,42 +478,74 @@ export const config = {
 
 RLS se activa a nivel de PostgreSQL en **todas las tablas tenant-scoped**. Cada request inyecta el identificador de tenant y las policies restringen las filas visibles.
 
-**Estrategia definida (2026-09-03): shared-schema + RLS, con `tenant_id` denormalizado en TODAS las tablas del negocio** (ver `docs/decisions.md`). Esto incluye las tablas hijas que podrían deducir su tenant por join (`booking_services`, `employee_services`, `employee_hours`, `employee_hour_days`, `business_hour_days`): se denormaliza `tenant_id` en cada una para que la política RLS sea un simple filtro indexable `tenant_id = current_setting(...)`, evitando subqueries/joins por fila (causa #1 de seq scans). **No corregir esa redundancia argumentando 3FN — es la decisión arquitectónica correcta.**
+**Estrategia implementada (2026-09-03): shared-schema + RLS, con `tenant_id` denormalizado en TODAS las tablas del negocio** (ver `docs/decisions.md`). Esto incluye las tablas hijas que podrían deducir su tenant por join (`booking_services`, `employee_services`, `employee_hours`, `employee_hour_days`, `business_hour_days`): se denormaliza `tenant_id` en cada una para que la política RLS sea un simple filtro indexable `tenant_id = current_setting(...)`, evitando subqueries/joins por fila (causa #1 de seq scans). **No corregir esa redundancia argumentando 3FN — es la decisión arquitectónica correcta.**
 
-Forma típica: el proxy resuelve `tenantId` (del path al inicio, del subdomain después), lo inyecta en un header (p.ej. `x-tenant-id`), y la capa de acceso de la app establece `app.tenant_id` con `set_config(..., true)` en una transacción antes de cada query.
+**Mecanismo:** Interactive Transaction de Prisma 7 con `SET LOCAL`:
+
+```ts
+// src/lib/tenant/index.ts
+export async function withTenant<T>(
+  tenantId: number,
+  fn: (tx: typeof db) => Promise<T>,
+): Promise<T> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.tenant_id', ${String(tenantId)}, true)`;
+    return fn(tx);
+  });
+}
+```
+
+- `set_config(..., true)` = `is_local=true` → scoped a la transacción (no se fuga en PgBouncer transaction mode).
+- **Fail-closed (validado 2026-09-03):** `current_setting('app.tenant_id', true)` con flag "missing ok" → NULL en una sesión donde nunca se seteó. **PERO en Neon**, tras un `set_config(..., true)` previo + COMMIT, queda `""` (cadena vacía), no NULL; `""::int` lanza error. La política usa `NULLIF(current_setting(...), '')::int` → `""` y NULL → NULL → 0 filas (fail-closed correcto sin error).
+- `USING` + `WITH CHECK` en pares simétricos.
+- `FORCE ROW LEVEL SECURITY` (aplica incluso al owner de la tabla).
 
 ### 7.2. Activar RLS (migración SQL)
 
-Para cada tabla tenant-scoped (todas las de dominio):
+Migración `20260903180001_rls_tenant_isolation` — DO block que itera 13 tablas tenant-scoped:
 
 ```sql
--- Habilitar y FORZAR RLS (aplica incluso al OWNER, que de otro modo lo bypasea)
-ALTER TABLE "booking_services" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "booking_services" FORCE ROW LEVEL SECURITY;
-
--- Policy simétrica: read (USING) + write (WITH CHECK) con la misma expresión.
--- current_setting('...', true) → NULL si falta → fail-closed (0 filas), no error.
--- Las columnas físicas usan la convención de Prisma (camelCase): "tenantId".
-CREATE POLICY tenant_isolation ON "booking_services"
-  USING ("tenantId" = current_setting('app.tenant_id', true)::int)
-  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::int);
+DO $$
+DECLARE
+  tbl TEXT;
+  tenant_scoped_tables TEXT[] := ARRAY[
+    'UserTenant', 'Employee', 'TenantService', 'EmployeeService',
+    'EmployeeHour', 'EmployeeHourDay', 'Exception', 'Booking',
+    'BookingService', 'Address', 'MapsInfo', 'BusinessHour', 'BusinessHourDay'
+  ];
+BEGIN
+  FOREACH tbl IN ARRAY tenant_scoped_tables LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', tbl);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', tbl);
+    EXECUTE format('DROP POLICY IF EXISTS tenant_isolation ON %I', tbl);
+    EXECUTE format(
+      'CREATE POLICY tenant_isolation ON %I '
+      'USING ("tenantId" = NULLIF(current_setting(''app.tenant_id'', true), '''')::int) '
+      'WITH CHECK ("tenantId" = NULLIF(current_setting(''app.tenant_id'', true), '''')::int)',
+      tbl
+    );
+  END LOOP;
+END $$;
 ```
 
-Mismo patrón para: `tenant_services`, `employee_services`, `employee_hours`, `employee_hour_days`, `bookings`, `exceptions`, `addresses`, `maps_info`, `business_hours`, `business_hour_days`. (`tenants` y `user_tenants` se consultan en contexto global o con política propia; el Developer/plataforma accede con rol/flag de plataforma.)
-
-**Inyección del contexto (crítico para pooling):**
-- Usar `set_config('app.tenant_id', $1, true)` (tercer argumento `is_local=true`) **dentro de una transacción explícita**, no `SET` de sesión. Así el contexto muere con el `COMMIT`/`ROLLBACK` y no se fuga entre checkouts de un pool (PgBouncer transaction mode).
-- `current_setting('app.tenant_id', true)` con el flag "missing ok" devuelve NULL → 0 filas (fail-closed), no un error ni todos los tenants.
+**Tablas SIN RLS (globales):** `Tenant`, `Service`, `User`, `Account`, `VerificationToken`, `WhatsappContact`.
 
 ### 7.3. Consideración de diseño (Architect)
 
 - **RLS = aislamiento de tenant, NO autorización por rol.** RLS protege de cruzamientos de tenant (el peor fallo: un query que olvida filtrar). La app sigue validando membresía y rol dentro del tenant (Admin vs Professional vs Client).
-- Con Prisma 7, la inyección de `set_config(..., true)` por request requiere que las consultas corran dentro de una transacción (o un middleware de Prisma sobre el cliente único que abra transacción + `set_config`). Este es uno de los puntos de mayor complejidad de la Fase 0.
-- Todo `tenant_id` debe llevar índice, idealmente compuesto liderando con `tenant_id` (p.ej. `(tenant_id, created_at)`), para que la política RLS sea un index scan y no un seq scan.
-- **Rol de aplicación sin `BYPASSRLS` / `SUPERUSER`:** el rol con el que se conecta la app no debe poder eludir las políticas. Verificar `rolbypassrls = false`. Usar rol separado de administración (con `BYPASSRLS`) solo para jobs/migraciones audited.
+- Interactive Transaction de Prisma 7: `$transaction(async (tx) => {...})` + `$executeRaw` para `set_config`. Más explícito que una Prisma Extension; no oculta el `set_config`.
+- Todo `tenant_id` debe llevar índice, idealmente compuesto liderando con `tenant_id` (p.ej. `(tenantId, startAt)` en bookings), para que la política RLS sea un index scan y no un seq scan.
+- **Rol de aplicación sin `BYPASSRLS` / `SUPERUSER` (validado 2026-09-03):** es el requisito clave para que RLS funcione. En Neon, `neondb_owner` (y roles creados vía API/CLI/Console) tienen `rolbypassrls=true` e ignoran las policies. El rol de la app se crea por SQL con `NOBYPASSRLS`:
+  ```sql
+  CREATE ROLE app_user WITH LOGIN PASSWORD '...' NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB;
+  GRANT USAGE ON SCHEMA public TO app_user;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
+  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;
+  ```
+  Verificar `rolbypassrls = false`. `neondb_owner` queda SOLO para migraciones/scripts admin (DDL). En `.env`: `DATABASE_URL` → `app_user` (runtime/RLS, pooled); `DATABASE_URL_UNPOOLED` → `neondb_owner` (migraciones); `prisma.config.ts` usa `DATABASE_URL_UNPOOLED`.
 - **Documentación para reviewers:** la denormalización del `tenant_id` en las tablas hijas está marcada en `docs/schema.dbml` con comentarios `// NOTA PARA EL REVIEWER`. No eliminarla.
-
-**Decisión de alcance:** En la Fase 0 se implementa el **schema + datasource + política RLS + mecanismo de inyección de tenant**, pero las conexiones y pruebas de aislamiento se validan con un flujo mínimo (obtener `services` del tenant correcto). No se construye todo el módulo de negocio aún.
+- **`withTenantContext()` (convenience wrapper):** lee `x-tenant-slug` del header, resuelve con `getTenantIdBySlug()`, y envuelve en `withTenant()`. Usa en Server Components, Server Actions y Route Handlers.
+- **Costo por request:** 1 indexed lookup + 1 `set_config` + las queries de la callback. En Neon free tier, esto es ~36M requests/month budget — no es el bottleneck.
 
 ---
 
@@ -546,25 +578,23 @@ src/
 ├── hooks/
 ├── lib/
 │   ├── auth/
-│   │   ├── config.ts
-│   │   ├── index.ts
-│   │   └── adapter.ts
+│   │   ├── config.ts          # NextAuthConfig db-free (edge proxy)
+│   │   └── index.ts           # NextAuth() main + adapter + Credentials
 │   ├── prisma/
-│   │   └── db.ts              # PrismaClient Prisma 7 (único cliente, driver adapter)
-│   ├── tenant/                # helpers de tenant (getTenantId, inject RLS)
+│   │   └── db.ts              # PrismaClient Prisma 7 singleton + driver adapter
+│   ├── tenant/                # helpers de tenant (getTenantIdBySlug, withTenant)
+│   │   └── index.ts           # getTenantIdBySlug + withTenant + withTenantContext
 │   ├── validators/
 │   └── utils.ts
 ├── generated/prisma-client/   # cliente generado por Prisma (no editar)
-├── prisma/
-│   ├── schema.prisma          # schema único (dominio + auth), sintaxis Prisma 7
-│   └── migrations/            # migraciones SQL clásicas (prisma migrate)
 ├── types/
-└── proxy.ts                    # Next.js 16 (ex middleware)
+└── proxy.ts                    # Next.js 16 (edge): auth + tenant slug extraction
 ```
 
 ### Reglas de dependencia
 - `lib/prisma/db.ts` → **único cliente Prisma 7**, usado en toda la app (dominio y auth).
-- `lib/tenant/` → componentes de resolución de tenant e inyección RLS.
+- `lib/tenant/index.ts` → resolución de tenant (slug→ID) + wrapper de transacción RLS (`withTenant`, `withTenantContext`).
+- `proxy.ts` → NO tiene acceso a Prisma/BD (Edge runtime). Solo extrae el slug del path y lo inyecta como `x-tenant-slug`.
 
 ---
 
@@ -576,17 +606,19 @@ src/
 - [x] Modelo de identidad (tablas Auth.js) separado del dominio.
 - [x] ~~Estrategia de coexistencia de 2 clientes Prisma (Opción B)~~ → **superada**: un solo cliente Prisma 7 compatible con el `PrismaAdapter`.
 - [x] Estructura de NextAuth v5 (config + adapter + handlers + proxy).
-- [x] Schema de dominio diseñado en **`docs/schema.dbml`** (identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` en todas las tablas tenant-scoped, validado visualmente en dbdiagram.io. Pendiente de traducir a Prisma.
+- [x] Schema de dominio diseñado en **`docs/schema.dbml`** y traducido a `prisma/schema.prisma`. Migraciones aplicadas a BD.
 - [x] Estructura de carpetas.
-- [x] **Verificación de conexión a Neon** repetible vía `npm run db:check` (script `scripts/db-check.ts`).
-- [x] **Gestión del schema con Prisma Migrate** (baseline `init` aplicado 2026-09-02): el schema se administra con migraciones SQL versionadas (`prisma migrate` / `prisma/migrations/`), no con `db push`. Se descarta `db push` como flujo habitual más allá del scaffold inicial.
-- [x] **Activación RLS y policies base.**
-- [x] **`surname/age/gender`:** **Resuelto (2026-09-03).** Los 4 datos (`name`, `surname`, `age`, `gender`) viven en `users` (identidad global) y son **obligatorios** (`not null`). El rol por-tenant vive en `user_tenants`. Se alineará el scaffold actual (`age/gender` nullable) al traducir el DBML.
-- [x] **Autenticación email:** **Resuelto (2026-09-03).** Email con `password_hash` + sesión persistente (NO magic link). Email transaccional solo para recuperación de contraseña.
+- [x] **Verificación de conexión a Neon** repetible vía `npm run db:check`.
+- [x] **Gestión del schema con Prisma Migrate** (baseline `init` + 3 migraciones adicionales).
+- [x] **Autenticación Auth.js v5**: registro + login email/password + OAuth Google/Facebook + proxy + /dashboard protegido.
+- [x] **Lookup tenant→slug:** resolución por path con `extractTenantSlug()` en proxy (Edge, sin DB) + `getTenantIdBySlug()` en la capa de aplicación (1 query indexed).
+- [x] **Inyección RLS con Prisma 7:** Interactive Transaction (`$transaction` + `SET LOCAL app.tenant_id`). Implementado en `src/lib/tenant/index.ts`.
+- [x] **RLS policies en 13 tablas** tenant-scoped vía DO block migration.
 
-### Pendiente de resolver antes de implementar (requiere confirmación de Planner/Producto)
-- [ ] **Lookup tenant→tenant_id:** ¿In-memory cache, DB, o tabla dedicada? Impacto en rendimiento del proxy.
-- [ ] **Inyección RLS con Prisma 7:** Confirmar el mecanismo exacto (transacción con `sql``SET LOCAL app.tenant_id` vs middleware de Prisma). Este es el mayor riesgo técnico.
+### Pendiente
+- [ ] CI/CD (GitHub Actions)
+- [ ] `globals.css` con variables CSS de la paleta
+- [ ] Documentar variables de entorno y setup
 
 ---
 

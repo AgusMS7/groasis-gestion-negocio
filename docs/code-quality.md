@@ -1,0 +1,537 @@
+# Estándares de Calidad de Código para Groasis
+
+Este documento establece los estándares, patrones y convenciones de calidad de código que deben seguirse en el proyecto Groasis. Estos estándares buscan garantizar consistencia, mantenibilidad y calidad en todo el código del proyecto.
+
+Los agentes deben seguir estos estándares al crear o modificar código, y el agente Reviewer los utilizará para evaluar la calidad del trabajo realizado.
+
+---
+
+## 1. Estructura de Carpetas
+
+La estructura de carpetas debe reflejar una arquitectura monolito modular con separación clara de responsabilidades basada en el dominio técnico y de negocio.
+
+### 1.1. Estructura Estándar
+
+```
+src/
+├── app/                    # Next.js App Router (layouts, pages, route handlers)
+│   ├── (auth)/             # Rutas de autenticación (públicas)
+│   ├── (dashboard)/        # Rutas protegidas del dashboard
+│   ├── (portal-cliente)/   # Rutas públicas del portal cliente
+│   ├── api/                # API Routes
+│   │   ├── auth/           # Auth.js handlers
+│   │   └── webhooks/       # Webhooks externos
+│   ├── layout.tsx          # Layout raíz
+│   ├── page.tsx            # Página de inicio
+│   └── globals.css         # Estilos globales
+├── components/             # Componentes de UI reutilizables
+│   ├── ui/                 # Componentes base (shadcn/ui primitives)
+│   ├── atoms/              # Componentes atómicos simples
+│   ├── molecules/          # Grupos de átomos
+│   ├── organisms/          # Grupos de moléculas
+│   └── templates/          # Plantillas de página
+├── hooks/                  # Custom React hooks
+├── lib/                    # Lógica de aplicación y utilidades
+│   ├── auth/               # Configuración y lógica de Auth.js
+│   ├── prisma/             # Configuración y cliente Prisma
+│   ├── tenant/             # Helpers de resolución de tenant y RLS
+│   ├── validators/         # Schemas de validación (Zod)
+│   ├── utils/              # Funciones utilitarias generales
+│   └── ...                 # Otros módulos de dominio
+├── generated/              # Código generado (no editar manualmente)
+│   └── prisma-client/      # Cliente Prisma generado
+├── types/                  # Tipos TypeScript compartidos
+└── proxy.ts                # Next.js 16 middleware (edge runtime)
+```
+
+### 1.2. Reglas de Estructura
+
+1. **No modificar archivos generados**: Los archivos en `src/generated/` son generados por Prisma y nunca deben modificarse manualmente.
+
+2. **Separación de preocupaciones**: Cada carpeta debe tener una responsabilidad clara y bien definida.
+
+3. **Agrupar por tipo vs. dominio**: 
+   - En `lib/`: Agrupar por tipo técnico (auth, prisma, tenant, validators, utils)
+   - En `components/`: Agrupar por complejidad/átomos (ui, atoms, molecules, organisms, templates)
+   - En `app/`: Agrupar por ruta/experiencia de usuario (auth, dashboard, portal-cliente)
+
+4. **Evitar carpetas vacías**: No crear carpetas que no vayan a contener archivos inmediatamente.
+
+5. **Nombres en kebab-case**: Para archivos y carpetas, usar kebab-case (ej: `user-tenants.ts`, `extract-tenant-slug.ts`).
+
+### 1.3. Excepciones Documentadas
+
+- `src/proxy.ts`: Ubicado en la raíz de `src/` porque es un archivo especial de Next.js middleware que necesita estar en esa ubicación específica.
+- `src/app/layout.tsx` y `src/app/page.tsx`: Archivos especiales de Next.js App Router.
+
+---
+
+## 2. Convenciones de Nomenclatura
+
+### 2.1. Archivos y Carpetas
+
+- **kebab-case** para archivos y carpetas: `tenant-utils.ts`, `auth-actions.ts`
+- **PascalCase** para componentes React: `Button.tsx`, `LoginForm.tsx`
+- **camelCase** para exportaciones e imports: `getTenantIdBySlug`, `withTenantContext`
+
+### 2.2. Variables y Funciones
+
+- **camelCase** para variables, funciones, parámetros: `tenantId`, `extractTenantSlug`, `isLoggedIn`
+- **UPPER_SNAKE_CASE** para constantes: `DEFAULT_PAGE_SIZE`, `MAX_RETRIES`
+- **Nombres descriptivos**: Evitar nombres genéricos como `data`, `info`, `tmp`. Usar nombres que indiquen propósito: `tenantSlug`, `isAuthenticated`, `formattedDate`
+
+### 2.3. Componentes React
+
+- **PascalCase** con extensión `.tsx`: `LoginForm.tsx`, `DashboardHeader.tsx`
+- **Props interfaces** nombradas con el sufijo `Props`: `LoginFormProps`, `ButtonProps`
+- **Event handlers** nombrados con prefijo `handle`: `handleSubmit`, `handleClick`, `handleChange`
+
+### 2.4. Archivos de Prisma
+
+- **schema.prisma**: Archivo único fuente de verdad del esquema de base de datos
+- **prisma.config.ts**: Configuración de Prisma Migrate
+- **Migraciones**: En `prisma/migrations/` con formato timestamp-descripción (ej: `20260903180000_add_tenant_slug_and_employee_tenantid`)
+
+### 2.5. Tests
+
+Cuando se implementen tests:
+- **Archivos de test**: `.test.ts` o `.test.tsx` al lado del archivo bajo test
+- **Nombre descriptivo**: `user-service.test.ts` describe qué se está testeando
+- **Descripciones de test claras**: Usar `describe()` y `test()` con mensajes en español que expliquen el comportamiento esperado
+
+---
+
+## 3. TypeScript y Seguridad de Tipos
+
+### 3.1. Configuración Estándar
+
+El proyecto usa TypeScript con configuración estricta (`"strict": true` en tsconfig.json). Todas las nuevas adiciones deben mantener este nivel de estrictez.
+
+### 3.2. Reglas de Tipado
+
+1. **Tipar todo**: Nunca usar `any` excepto en casos excepcionales bien justificados y documentados.
+2. **Interfaces explícitas**: Definir interfaces para objetos complejos en lugar de usar tipos anónimos.
+3. **Tipos de retorno explícitos**: Siempre especificar el tipo de retorno de las funciones.
+4. **Evitar casting innecesario**: No usar `as Type` o `<Type>` salvo que sea absolutamente necesario.
+5. **Tipos de utilidad**: Aprovechar los tipos utilitarios de TypeScript (`Partial`, `Pick`, `Omit`, `Record`, etc.) cuando sea apropiado.
+
+### 3.3. Patrones de Tipado en el Proyecto
+
+#### 3.3.1. Entidades de Prisma
+
+Las entidades generadas por Prisma ya vienen tipadas correctamente. Al trabajar con ellas:
+
+```typescript
+// ✅ CORRECTO: Usar los tipos generados
+const user: User = await db.user.findUnique({ where: { id } });
+
+// ✅ CORRECTO: Para arrays
+const users: User[] = await db.user.findMany({ where: { active: true } });
+
+// ❌ INCORRECTO: Evitar any
+const user = await db.user.findUnique({ where: { id } }); // sin tipo
+```
+
+#### 3.3.2. Funciones y Hooks
+
+```typescript
+// ✅ CORRECTO: Tipado explícito de parámetros y retorno
+export async function getTenantIdBySlug(slug: string): Promise<number | null> {
+  const tenant = await db.tenant.findUnique({ where: { slug }, select: { id: true } });
+  return tenant?.id ?? null;
+}
+
+// ✅ CORRECTO: Hooks personalizados
+export function useAuth(): { user: User | null; isLoading: boolean } {
+  // implementation
+}
+```
+
+#### 3.3.3. Componentes React
+
+```typescript
+// ✅ CORRECTO: Interface para props
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link';
+  size?: 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg';
+}
+
+// ✅ CORRECTO: Tipado de props en componente
+function Button({ variant = 'default', size = 'default', ...props }: ButtonProps) {
+  // implementation
+}
+```
+
+### 3.4. Evitar
+
+1. **`any` sin justificación**: Requerirá revisión especial durante code review.
+2. **Tipos duplicados**: Si un tipo se usa en múltiples lugares, moverlo a `src/types/` o definirlo cerca de su uso principal.
+3. **Tipos excesivamente complejos**: Simplificar tipos complejos dividiéndolos en interfaces más pequeñas y reutilizables.
+
+---
+
+## 4. Límites Arquitectónicos y Separación de Capas
+
+El proyecto sigue una arquitectura de capas con responsabilidades bien definidas. Es crucial respetar estos límites para mantener la integridad del sistema.
+
+### 4.1. Capas del Sistema
+
+1. **Edge Runtime** (`src/proxy.ts`): 
+   - Solo operaciones de strings, cookies, headers
+   - **NO** acceso a base de datos, Prisma, o filesystem
+   - Responsabilidades: Auth check, extracción de tenant slug, inyección de headers
+
+2. **API Routes** (`src/app/api/`):
+   - Acceso a base de datos permitido
+   - Lógica de controladora mínima
+   - Delegar lógica de negocio a capa de aplicación/lib
+
+3. **Capa de Aplicación/Lib** (`src/lib/`):
+   - Lógica de negocio pura
+   - Acceso a base de datos mediante Prisma
+   - No conocer detalles de HTTP o Next.js específico
+   - Reutilizable entre API routes, Server Components, Server Actions
+
+4. **Server Components/Server Actions** (`src/app/(*)/`):
+   - Renderizado del lado del servidor
+   - Pueden acceder directamente a la capa de aplicación
+   - Manejo de estado y datos para UI
+
+5. **Client Components** (marcados con `'use client'`):
+   - Interactividad y estado del cliente
+   - **NO** acceso directo a base de datos
+   - Comunicación con servidor mediante API routes o Server Actions
+
+### 4.2. Reglas de Dependencia
+
+1. **El proxy NO puede importar de `lib/prisma/db.ts`**: Es edge runtime y no tiene acceso a Prisma.
+2. **Las capas de aplicación (`lib/`) pueden importar entre sí**: Pero deben evitar dependencias circulares.
+3. **Los componentes UI pueden usar hooks y utils**: Pero no deben acceder directamente a base de datos.
+4. **Las API routes deben delegar a la capa de aplicación**: No contener lógica de negocio compleja directamente.
+
+### 4.3. Ejemplos de Separación Correcta
+
+```typescript
+// ✅ CORRECTO: src/lib/tenant/index.ts (capa de aplicación)
+export async function withTenantContext<T>(
+  fn: (tx: TxClient) => Promise<T>,
+): Promise<T> {
+  // Implementación que usa Prisma pero no conoce Next.js specifics
+}
+
+// ✅ CORRECTO: src/app/api/auth/[...nextauth]/route.ts (API Route)
+import { handlers } from '@/lib/auth'; // Importa de capa de aplicación
+export const { GET, POST } = handlers;
+
+// ✅ CORRECTO: src/app/(dashboard)/dashboard/page.tsx (Server Component)
+export default async function DashboardPage() {
+  const session = await auth(); // Usa NextAuth
+  // ... resto de la implementación
+}
+
+// ❌ INCORRECTO: Lógica de negocio en API route
+// export const GET = async () => {
+//   // NO poner lógica compleja de negocio aquí
+//   const tenants = await db.tenant.findMany(); // ❌ Lógica de negocio en API route
+//   return NextResponse.json(tenants);
+// };
+```
+
+---
+
+## 5. Manejo de Errores y Validación
+
+### 5.1. Validación de Entrada
+
+Todas las entradas de usuario deben ser validadas antes de ser procesadas.
+
+#### 5.1.1. Uso de Zod
+
+El proyecto usa Zod para validación. Todos los inputs de API routes, Server Actions y formularios deben ser validados con esquemas Zod.
+
+```typescript
+// ✅ CORRECTO: Definir esquema Zod
+import { z } from 'zod';
+
+const registerSchema = z.object({
+  email: z.string().email('Email inválido'),
+  name: z.string().min(1, 'Nombre es obligatorio'),
+  surname: z.string().min(1, 'Apellido es obligatorio'),
+  gender: z.enum(['MALE', 'FEMALE', 'NON_BINARY', 'UNDEFINED']),
+  age: z.number().int().min(0).max(120, 'Edad debe estar entre 0 y 120'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
+  passwordConfirm: z.string()
+}).refine((data) => data.password === data.passwordConfirm, {
+  message: "Las contraseñas no coinciden",
+  path: ["passwordConfirm"]
+});
+
+// ✅ CORRECTO: Usar en Server Action
+export async function register(input: z.infer<typeof registerSchema>): Promise<RegisterResult> {
+  // La validación ocurre automáticamente gracias al tipo
+  const validatedInput = registerSchema.parse(input);
+  // ... resto de la lógica
+}
+```
+
+#### 5.1.2. Validación en Capa de Aplicación
+
+Nunca confiar únicamente en la validación del frontend. Siempre validar en la capa de aplicación.
+
+### 5.2. Manejo de Errores
+
+1. **Errores esperados**: Devolver tipos de resultado específicos (como `RegisterResult`) en lugar de lanzar excepciones para casos de uso esperados.
+2. **Errores inesperados**: Lanzar excepciones apropiadas y permitir que los boundaries de error de Next.js las manejen.
+3. **No silenciar errores**: Nunca usar try/catch vacío o ignorar errores sin al menos loggedoarlos.
+4. **Mensajes de error en español**: Todos los mensajes de error destinados al usuario deben estar en español.
+
+### 5.3. Patrón de Resultado
+
+Para operaciones que pueden fallar de manera esperada, usar el patrón de resultado:
+
+```typescript
+// ✅ CORRECTO: Tipo de resultado estándar
+export type OperationResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+// ✅ CORRECTO: Uso en función
+export async function createTenant(data: TenantData): Promise<OperationResult<Tenant>> {
+  try {
+    const tenant = await db.tenant.create({ data });
+    return { ok: true, data: tenant };
+  } catch (error) {
+    if (error.code === 'P2002') { // Unique constraint violation
+      return { ok: false, error: 'Ya existe un tenant con ese slug' };
+    }
+    return { ok: false, error: 'Error al crear el tenant' };
+  }
+}
+```
+
+---
+
+## 6. Patrones de Base de Datos y Prisma
+
+### 6.1. Uso del Cliente Prisma
+
+1. **Singleton**: Usar siempre la instancia singleton exportada desde `src/lib/prisma/db.ts`.
+2. **Transacciones para RLS**: Siempre usar `withTenant()` o `withTenantContext()` para consultas que necesiten aislamiento de tenant.
+3. **Evitar consultas en bucles**: Agrupar operaciones cuando sea posible.
+4. **Selectividad**: Siempre especificar qué campos se necesitan con `select()` o `include()` en lugar de obtener todo el objeto.
+
+### 6.2. Patrones de Consultas
+
+```typescript
+// ✅ CORRECTO: Selectividad
+const users = await db.user.findMany({
+  where: { active: true },
+  select: { id: true, name: true, email: true } // Solo lo necesario
+});
+
+// ✅ CORRECTO: Paginación cuando sea apropiado
+const services = await db.tenantService.findMany({
+  where: { tenantId, active: true },
+  include: { service: true },
+  take: 20,
+  skip: (page - 1) * 20
+});
+
+// ✅ CORRECTO: Manejo de relaciones
+const tenantWithServices = await db.tenant.findUnique({
+  where: { id: tenantId },
+  include: {
+    tenantServices: {
+      include: { service: true },
+      where: { active: true }
+    }
+  }
+});
+
+// ❌ INCORRECTO: Sobrecarga de datos
+const users = await db.user.findMany(); // Obtiene todos los campos de todos los usuarios
+```
+
+### 6.3. Manejo de Transacciones y RLS
+
+Todas las operaciones que involucran datos tenant-scoped deben usar el contexto de tenant apropiado:
+
+```typescript
+// ✅ CORRECTO: Uso de withTenantContext
+export async function getActiveServices(): Promise<TenantService[]> {
+  return await withTenantContext(async (tx) => {
+    return tx.tenantService.findMany({
+      where: { active: true },
+      include: { service: true }
+    });
+  });
+}
+
+// ✅ CORRECTO: Uso directo de withTenant cuando ya se tiene el ID
+export async function getTenantServices(tenantId: number): Promise<TenantService[]> {
+  return await withTenant(tenantId, async (tx) => {
+    return tx.tenantService.findMany({
+      where: { tenantId, active: true },
+      include: { service: true }
+    });
+  });
+}
+```
+
+### 6.4. Reglas de Esquema
+
+1. **No modificar manualmente la tabla `_prisma_migrations`**: Es gestionada por Prisma Migrate.
+2. **Siempre generar migraciones**: Los cambios de esquema deben hacerse mediante `prisma migrate dev` y luego aplicados con `prisma migrate deploy`.
+3. **Respetar las decisiones de denormalización**: El `tenant_id` está denormalizado intencionalmente en tablas tenant-scoped por razones de rendimiento RLS. **NO eliminar estos campos** argumentando normalización.
+4. **Índices leader en tenantId**: Todas las tablas tenant-scoped deben tener índices compuestos que comiencen con `tenantId` para optimizar las políticas RLS.
+
+---
+
+## 7. Pruebas y Verificación
+
+Aunque actualmente el proyecto tiene pocas pruebas automatizadas, cuando se implementen, seguir estos estándares:
+
+### 7.1. Tipos de Pruebas
+
+1. **Pruebas unitarias**: Para funciones puras y lógica de negocio.
+2. **Pruebas de integración**: Para flujo completo de API routes y operaciones de base de datos.
+3. **Pruebas de extremo a extremo (E2E)**: Para flujos de usuario críticos (opcional en fases iniciales).
+
+### 7.2. Frameworks Recomendados
+
+- **Unitarias e integración**: Vitest o Jest
+- **E2E**: Playwright o Cypress
+
+### 7.3. Reglas de Pruebas
+
+1. **Nombre descriptivo**: Las pruebas deben explicar qué se está testeando y qué se espera.
+2. **Arrange-Act-Assert**: Estructura clara de pruebas.
+3. **Mocks apropiados**: Mockear dependencias externas (como servicios de email o SMS) pero no la lógica de negocio.
+4. **Cobertura significativa**: Apuntar a cobertura significativa de líneas críticas, no necesariamente 100%.
+5. **Pruebas de frontera**: Incluir casos límite y valores inválidos.
+
+### 7.4. Verificación Continua
+
+Antes de crear un PR, siempre ejecutar:
+```bash
+npm run type-check   # TypeScript
+npm run lint         # ESLint
+npm run build        # Build de Next.js
+npm run db:check     # Verificación de conexión a base de datos
+```
+
+---
+
+## 8. Estilos y Formato de Código
+
+### 8.1. Formato
+
+El proyecto usa la configuración por defecto de Next.js y Tailwind. Para formato consistente:
+
+1. **Prettier**: Aunque no está explícitamente configurado, seguir las convenciones de formato de Next.js/Tailwind.
+2. **Line length**: Máximo recomendado de 100 caracteres por línea.
+3. **Indentación**: 2 espacios (configuración por defecto de TypeScript/JS en el proyecto).
+
+### 8.2. Importaciones
+
+Ordenar importaciones siguiendo esta secuencia:
+1. Importaciones de Node.js (built-ins)
+2. Importaciones de paquetes externos (npm)
+3. Importaciones de archivos relativos del proyecto
+4. Importaciones de tipos (cuando se usan solo para tipos)
+
+Ejemplo:
+```typescript
+// Built-ins
+import { headers } from 'next/headers';
+
+// Paquetes externos
+import { z } from 'zod';
+import bcrypt from 'bcryptjs';
+
+// Importaciones relativas
+import { db } from '@/lib/prisma/db';
+import authConfig from '@/lib/auth/config';
+
+// Tipos (si se usan solo para tipos)
+type { User } from '@/generated/prisma-client';
+```
+
+### 8.3. Comentarios
+
+1. **Comentarios de propósito**: Explicar el *por qué*, no el *qué* (el código ya dice qué hace).
+2. **TODOs y FIXMEs**: Usar con moderación y siempre con ticket de issue asociado cuando sea posible.
+3. **Comentarios de documentación**: Usar JSDoc para funciones exportadas y componentes públicos.
+
+---
+
+## 9. Seguridad
+
+### 9.1. Protección de Rutas
+
+Todas las rutas que acceden a datos tenant-scoped deben estar protegidas por:
+1. Auth check (en proxy o en el componente mismo)
+2. Resolución de tenant y contexto RLS
+
+### 9.2. Prevención de Inyecciones
+
+Prisma parameterized queries protege contra SQL injection por defecto. Nunca concatenar valores de usuario en queries raw sin sanitización apropiada.
+
+### 9.3. Manejo de Secrets
+
+Nunca commitear secrets reales. Usar siempre variables de entorno y archivos `.env.example`.
+
+### 9.4. Headers de Seguridad
+
+Las rutas API deben incluir headers de seguridad apropiados cuando devuelvan datos sensibles.
+
+---
+
+## 10. Áreas de Mejora para Otros Agents
+
+Basado en el análisis del proyecto, aquí están las áreas donde otros agentes pueden enfocarse para mejorar la calidad del código:
+
+### 10.1. Inmediatas (Alta Prioridad)
+
+1. **Completar el archivo `globals.css`**: Actualmente falta definir las variables CSS de la paleta de colores oficial documentada en `docs/design.md`.
+
+2. **Documentar variables de entorno y setup**: Crear una guía completa de setup para nuevos desarrolladores.
+
+3. **Implementar pruebas básicas**: Añadir pruebas unitarias para funciones críticas en `src/lib/`.
+
+4. **Mejorar manejo de errores en auth actions**: El archivo `src/lib/auth/actions.ts` tiene validaciones básicas pero podría mejorarse con esquemas Zod.
+
+5. **Consolidar patrones de validación**: Usar consistentemente Zod para validación en todas las entradas de usuario.
+
+### 10.2. Mediana Prioridad
+
+1. **Extraer lógica compleja de componentes**: Algunos componentes podrían beneficiarse de la extracción de lógica a hooks custom o utils.
+
+2. **Optimizar queries de Prisma**: Revisar y optimizar queries para asegurar que usen índices apropiados y seleccionen solo lo necesario.
+
+3. **Añadir logging estructurado**: Implementar logging para eventos importantes y errores.
+
+4. **Crear más componentes reutilizables**: Identificar patrones repetidos en UI y convertirlos en componentes reutilizables.
+
+### 10.3. Baja Prioridad (para fases futuras)
+
+1. **Implementar caching estratégico**: Añadir caching para operaciones frecuentes que no cambian frecuentemente.
+
+2. **Implementar rate limiting**: Proteger endpoints críticos contra abuso.
+
+3. **Añadir feature flags**: Para lanzamiento gradual de funcionalidades.
+
+4. **Mejorar accesibilidad (a11y)**: Revisar y mejorar la accesibilidad de componentes UI más allá de lo que brinda shadcn/ui por defecto.
+
+---
+
+## 11. Conclusión
+
+Estos estándares de calidad de código están diseñados para ser lo suficientemente flexibles para permitir la creatividad y el trabajo eficiente de los agentes, pero lo suficientemente estructurados para garantizar consistencia, mantenibilidad y calidad en todo el código del proyecto.
+
+El agente Reviewer utilizará este documento como referencia para evaluar las contribuciones y señalar áreas de mejora. Los otros agentes deben usar este documento como guía al crear o modificar código.
+
+Recuerde: El objetivo no es la perfección inmediata, sino una mejora continua y consistente en la calidad del código a medida que el proyecto evoluciona.
+
+---
+*Documento mantenido por el equipo de Groasis. Última actualización: $(date)*
