@@ -1,6 +1,6 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
-import { isValidTenantSlug } from '@/lib/tenant/slug';
+import { tenantSlugSchema } from '@/lib/validators/tenant';
 import authConfig from '@/lib/auth/config';
 
 /**
@@ -43,9 +43,9 @@ function extractTenantSlug(pathname: string): string | null {
   const firstSegment = pathname.split('/')[1];
 
   // Tenant slugs: lowercase letters, numbers, hyphens only, 2-100 chars
-  // (patrón compartido con la validación de la capa de aplicación en
-  //  src/lib/tenant/slug.ts, para mantener una sola fuente de verdad).
-  if (firstSegment && isValidTenantSlug(firstSegment)) {
+  // (schema Zod compartido con la capa de aplicación en
+  //  src/lib/validators/tenant.ts, para mantener una sola fuente de verdad).
+  if (firstSegment && tenantSlugSchema.safeParse(firstSegment).success) {
     return firstSegment;
   }
 

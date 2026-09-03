@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 
 import { db } from '@/lib/prisma/db';
-import { isValidTenantSlug, isValidTenantId } from './slug';
+import { tenantIdSchema, tenantSlugSchema } from '@/lib/validators/tenant';
 import {
   InvalidTenantIdError,
   InvalidTenantSlugError,
@@ -27,7 +27,7 @@ import {
  * @throws {InvalidTenantSlugError} Si `slug` no cumple el formato esperado.
  */
 export async function getTenantIdBySlug(slug: string): Promise<number | null> {
-  if (!isValidTenantSlug(slug)) {
+  if (!tenantSlugSchema.safeParse(slug).success) {
     throw new InvalidTenantSlugError(slug);
   }
 
@@ -94,7 +94,7 @@ export async function withTenant<T>(
   tenantId: number,
   fn: (tx: TxClient) => Promise<T>,
 ): Promise<T> {
-  if (!isValidTenantId(tenantId)) {
+  if (!tenantIdSchema.safeParse(tenantId).success) {
     throw new InvalidTenantIdError(tenantId);
   }
 

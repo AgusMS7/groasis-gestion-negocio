@@ -497,11 +497,11 @@ Basado en el análisis del proyecto, aquí están las áreas donde otros agentes
 
 2. **Documentar variables de entorno y setup**: Crear una guía completa de setup para nuevos desarrolladores.
 
-3. **Implementar pruebas básicas**: Añadir pruebas unitarias para funciones críticas en `src/lib/`.
+3. ~~**Implementar pruebas básicas**: Añadir pruebas unitarias para funciones críticas en `src/lib/`.~~ → **HECHO** (2026-09-03): Vitest configurado + 45 tests en `src/lib/tenant/` y `src/lib/validators/` (`slug`/`tenant`, `errors`, `index`, `auth`).
 
-4. **Mejorar manejo de errores en auth actions**: El archivo `src/lib/auth/actions.ts` tiene validaciones básicas pero podría mejorarse con esquemas Zod.
+4. ~~**Mejorar manejo de errores en auth actions**: El archivo `src/lib/auth/actions.ts` tiene validaciones básicas pero podría mejorarse con esquemas Zod.~~ → **HECHO** (2026-09-03): `register()` ahora valida con `registerSchema` de `src/lib/validators/auth.ts`.
 
-5. **Consolidar patrones de validación**: Usar consistentemente Zod para validación en todas las entradas de usuario.
+5. ~~**Consolidar patrones de validación**: Usar consistentemente Zod para validación en todas las entradas de usuario.~~ → **HECHO** (2026-09-03): Zod 4 instalado como dependencia directa; schemas en `src/lib/validators/` (`tenant.ts`, `auth.ts`); el proxy (Edge) usa el mismo schema de slug. Los helpers manuales de `slug.ts` se eliminaron.
 
 ### 10.2. Mediana Prioridad
 

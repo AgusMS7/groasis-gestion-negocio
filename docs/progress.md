@@ -9,7 +9,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Campo | Valor |
 |------|-------|
 | **Fase actual** | 0 (setup) |
-| **Última actualización** | 2026-09-03 (mejoras post-revisión: error types, JSDoc, validación de input, unit tests con Vitest; test branch eliminada) |
+| **Última actualización** | 2026-09-03 (consolidado Zod 4 como patrón único de validación + mejoras post-revisión + 45 tests con Vitest; test branch eliminada) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -46,10 +46,10 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
   - **Decisión documentada** en `docs/decisions.md` (nueva entrada completa) y actualizada en `docs/architecture.md` (secciones 6, 7, 8, 9).
 - ✅ **Mejoras post-revisión aplicadas** (2026-09-03): respondiendo al reviewer code review:
   - **Tipos de error específicos** (`src/lib/tenant/errors.ts`): `InvalidTenantSlugError`, `InvalidTenantIdError`, `MissingTenantContextError`, `TenantNotFoundError`. Las funciones de tenant ahora distinguen claramente entre casos esperados (slug inválido, slug no existe, sin header) e inesperados (errores de BD), alineado al estándar 5.2 de `docs/code-quality.md`.
-  - **Validación de input** (`src/lib/tenant/slug.ts`): helpers compartidos `isValidTenantSlug()` + `isValidTenantId()` con una sola fuente de verdad (consistente con `src/proxy.ts`). `getTenantIdBySlug()` lanza `InvalidTenantSlugError` en vez de hacer una query innecesaria; `withTenant()` lanza `InvalidTenantIdError` si tenantId no es entero positivo.
+  - **Validación de input con Zod** (`src/lib/validators/tenant.ts` + `auth.ts`): se consolidó **Zod 4 como patrón único de validación** del proyecto (estándar 5.1 de code-quality). Schemas `tenantSlugSchema`, `tenantIdSchema`, `registerSchema` con mensajes en español. El proxy (Edge) usa `tenantSlugSchema.safeParse(...)` como única fuente de verdad del formato de slug. `getTenantIdBySlug()` lanza `InvalidTenantSlugError` en vez de hacer una query innecesaria; `withTenant()` lanza `InvalidTenantIdError` si tenantId no es entero positivo. `src/lib/auth/actions.ts` refactorizado para validar el registro con `registerSchema` (devuelve `{ ok: false, error }` con el primer issue, sin lanzar).
   - **JSDoc mejorado**: completa documentación en `index.ts` — complejidad temporal/espacial, notas de rendimiento, patrón fail-closed explicado, ejemplos de uso, `@throws` para cada error específico.
-  - **Unit tests con Vitest** (`vitest.config.ts` + 3 archivos, 28 tests): `slug.test.ts` (validación de slugs/ids), `errors.test.ts` (nombres y mensajes), `index.test.ts` (mocked: getTenantIdBySlug, withTenant, withTenantContext — happy path + error paths). Config: `npm run test` (run) / `npm run test:watch` (watch).
-  - **Proxy refactorizado** para importar `isValidTenantSlug` desde `src/lib/tenant/slug.ts` (una sola fuente de verdad del patrón de slug, eliminando duplicación).
+  - **Unit tests con Vitest** (`vitest.config.ts` + 4 archivos, 45 tests): `validators/tenant.test.ts` (schemas slug/id), `validators/auth.test.ts` (schema registro), `errors.test.ts` (nombres y mensajes), `index.test.ts` (mocked: getTenantIdBySlug, withTenant, withTenantContext — happy path + error paths). Config: `npm run test` (run) / `npm run test:watch` (watch).
+  - **Eliminado `src/lib/tenant/slug.ts`**: los helpers `isValidTenantSlug`/`isValidTenantId` se consolidaron en schemas Zod dentro de `src/lib/validators/`. El proxy importa el schema directamente (una sola fuente de verdad).
 
 ---
 
@@ -243,12 +243,15 @@ Se rectificó el modelo de identidad durante la etapa de diseño, al detectar qu
 
 **Estado del código:**
 - Auth.js v5 end-to-end (registro + login email/password + OAuth + proxy + /dashboard protegido) — listo y verificado.
-- `src/proxy.ts`: auth check + `extractTenantSlug()` (usa `isValidTenantSlug` de `slug.ts`) + inject `x-tenant-slug` header.
+- `src/proxy.ts`: auth check + `extractTenantSlug()` (usa `tenantSlugSchema` de `validators/tenant.ts`) + inject `x-tenant-slug` header.
 - `src/lib/tenant/`:
   - `index.ts`: `getTenantIdBySlug` (valida slug → InvalidTenantSlugError), `withTenant` (valida tenantId + IT + SET LOCAL), `withTenantContext` (lee header → MissingTenantContextError/TenantNotFoundError). JSDoc completo con @throws, @example, complejidad, rendimiento.
   - `errors.ts`: `InvalidTenantSlugError`, `InvalidTenantIdError`, `MissingTenantContextError`, `TenantNotFoundError` (extienden Error, nombre específico).
-  - `slug.ts`: `isValidTenantSlug` + `isValidTenantId` (validación pura, reutilizada por proxy + tenant).
-  - Tests: 3 archivos `.test.ts` (slug, errors, index), 28 tests con Vitest.
+  - Tests: `errors.test.ts` + `index.test.ts` (mocked db/headers).
+- `src/lib/validators/` (**Zod 4, patrón único de validación**):
+  - `tenant.ts`: `TENANT_SLUG_PATTERN`, `TENANT_SLUG_MAX_LENGTH`, `tenantSlugSchema`, `tenantIdSchema`.
+  - `auth.ts`: `registerSchema` (normaliza email/name/surname, valida género/edad/contraseña) + tipos `RegisterInput`/`RegisterValidated`.
+  - Tests: `tenant.test.ts` + `auth.test.ts`.
 - Schema: `Tenant.slug` + `Employee.tenantId` agregados.
 - Migraciones: `20260903180000_add_tenant_slug_and_employee_tenantid` + `20260903180001_rls_tenant_isolation` — **APLICADAS a producción** + registradas en `_prisma_migrations` con checksums consistentes.
 
@@ -260,9 +263,10 @@ Se rectificó el modelo de identidad durante la etapa de diseño, al detectar qu
 **Validación en producción (app_user):** conexión OK, `rolbypassrls=false`, 13 tablas con `relrowsecurity=true` + `relforcerowsecurity=true` + 1 policy, fail-closed 0 filas, aislamiento por `SET LOCAL app.tenant_id` OK.
 
 **PENDIENTE (en orden):**
-1. Commit + push a `main` (lo hace el usuario, no los agentes). El código actual incluye: mejoras post-revisión (error types, JSDoc, validación, tests), proxy refactorizado, vitest configurado.
+1. Commit + push a `main` (lo hace el usuario, no los agentes). El código actual incluye: consolidación de Zod 4, mejoras post-revisión (error types, JSDoc, validación, 45 tests con Vitest), proxy refactorizado, vitest configurado.
 2. ~~Limpieza branch de prueba~~ → `br-mute-poetry-ack04t6j` eliminada. Roles de prueba (`app_worker`/`app_user`) eliminados con el branch.
 3. Luego: CI/CD (GitHub Actions), `globals.css` con paleta, variables de entorno y setup documentados.
 4. Recordatorio: `npm install` mostro "4 high severity vulnerabilities" sin analizar - revisar.
+5. Al consolidar Zod se eliminó `src/lib/tenant/slug.ts` (helpers) → consolidado en schemas Zod `src/lib/validators/`. Verificar que no queden referencias huérfanas.
 
 **Notas de ambiente:** proyecto personal de Agustin Sandoval (sin licencia MIT). BD Neon proyecto `cool-mouse-36470944`, branch `production`, PG 18, BD `neondb`. Rama de trabajo: `main` (sin PR). Migraciones aplicadas: **6** ("up to date" confirmado).
