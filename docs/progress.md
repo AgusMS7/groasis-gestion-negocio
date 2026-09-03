@@ -9,7 +9,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Campo | Valor |
 |------|-------|
 | **Fase actual** | 0 (setup) |
-| **Última actualización** | 2026-09-03 (consolidado Zod 4 como patrón único de validación + mejoras post-revisión + 45 tests con Vitest; test branch eliminada) |
+| **Última actualización** | 2026-09-03 (consolidado Zod 4 como patrón único de validación + mejoras post-revisión + capa de datos de referencia + 45 tests con Vitest; test branch eliminada) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -49,8 +49,9 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
   - **Validación de input con Zod** (`src/lib/validators/tenant.ts` + `auth.ts`): se consolidó **Zod 4 como patrón único de validación** del proyecto (estándar 5.1 de code-quality). Schemas `tenantSlugSchema`, `tenantIdSchema`, `registerSchema` con mensajes en español. El proxy (Edge) usa `tenantSlugSchema.safeParse(...)` como única fuente de verdad del formato de slug. `getTenantIdBySlug()` lanza `InvalidTenantSlugError` en vez de hacer una query innecesaria; `withTenant()` lanza `InvalidTenantIdError` si tenantId no es entero positivo. `src/lib/auth/actions.ts` refactorizado para validar el registro con `registerSchema` (devuelve `{ ok: false, error }` con el primer issue, sin lanzar).
   - **JSDoc mejorado**: completa documentación en `index.ts` — complejidad temporal/espacial, notas de rendimiento, patrón fail-closed explicado, ejemplos de uso, `@throws` para cada error específico.
   - **Unit tests con Vitest** (`vitest.config.ts` + 4 archivos, 45 tests): `validators/tenant.test.ts` (schemas slug/id), `validators/auth.test.ts` (schema registro), `errors.test.ts` (nombres y mensajes), `index.test.ts` (mocked: getTenantIdBySlug, withTenant, withTenantContext — happy path + error paths). Config: `npm run test` (run) / `npm run test:watch` (watch).
-  - **Eliminado `src/lib/tenant/slug.ts`**: los helpers `isValidTenantSlug`/`isValidTenantId` se consolidaron en schemas Zod dentro de `src/lib/validators/`. El proxy importa el schema directamente (una sola fuente de verdad).
-
+- **Eliminado `src/lib/tenant/slug.ts`**: los helpers `isValidTenantSlug`/`isValidTenantId` se consolidaron en schemas Zod dentro de `src/lib/validators/`. El proxy importa el schema directamente (una sola fuente de verdad).
+ - ✅ **Capa de datos de referencia** (`docs/data-layer.md` + `src/lib/domain.ts`): creada guía autónoma para trabajar sobre el backend sin leer todo el código. Incluye: contrato de tipos (Input/Validated/Entity/Wire), catálogo de tablas/relaciones con alcance tenant-scoped + RLS, reglas de oro para futuros desarrolladores. Los tipos se importan desde `src/lib/domain.ts` (superficie única para entidades/enums/keysets).
+ 
 ---
 
 ## Qué sigue (Fase 0)
@@ -263,7 +264,7 @@ Se rectificó el modelo de identidad durante la etapa de diseño, al detectar qu
 **Validación en producción (app_user):** conexión OK, `rolbypassrls=false`, 13 tablas con `relrowsecurity=true` + `relforcerowsecurity=true` + 1 policy, fail-closed 0 filas, aislamiento por `SET LOCAL app.tenant_id` OK.
 
 **PENDIENTE (en orden):**
-1. Commit + push a `main` (lo hace el usuario, no los agentes). El código actual incluye: consolidación de Zod 4, mejoras post-revisión (error types, JSDoc, validación, 45 tests con Vitest), proxy refactorizado, vitest configurado.
+1. ~~Commit + push a `main` (lo hace el usuario, no los agentes)~~ → **Hecho** (consolidación de Zod 4, mejoras post-revisión, refactor proxy, vitest configurado). El código actual incluye todo lo mencionado.
 2. ~~Limpieza branch de prueba~~ → `br-mute-poetry-ack04t6j` eliminada. Roles de prueba (`app_worker`/`app_user`) eliminados con el branch.
 3. Luego: CI/CD (GitHub Actions), `globals.css` con paleta, variables de entorno y setup documentados.
 4. Recordatorio: `npm install` mostro "4 high severity vulnerabilities" sin analizar - revisar.

@@ -126,6 +126,12 @@ Esto rompe falsamente en dos tablas el concepto de "User" que el Planner trató 
 
 ## 4. Schema de Prisma completo
 
+> **Guía para trabajar (2026-09-03):** para desarrollar sobre la capa de datos, consultá
+> **`docs/data-layer.md`** — catálogo de tablas/relaciones, contrato de tipos
+> (Input/Validated/Entity/Wire), alcance tenant-scoped + RLS y reglas de oro. Los
+> tipos se importan desde **`src/lib/domain.ts`**. Este documento (architecture) explica
+> la *forma* global; data-layer.md es la referencia operativa.
+
 > **Actualización (2026-09-02):** Con Prisma 7 hay **un solo schema estándar** (`prisma/schema.prisma`), sin contrato ni segundo schema de coexistencia. La URL de conexión vive en `prisma.config.ts` (no en el schema). El cliente se genera con el generador `prisma-client` a `src/generated/prisma-client` y se instancia con un driver adapter.
 
 ### 4.1. Estado actual (Fase 0)
