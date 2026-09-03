@@ -1,43 +1,597 @@
-// Groasis - Prisma 7 (estable)
-// Schema fuente de la capa de datos. Tras editarlo: npm run db:generate
-// Para sincronizar con la BD en desarrollo: npm run db:push
-
-// --------------------------------------------------------
-// ESTADO ACTUAL DEL SCHEMA
-// --------------------------------------------------------
-// Este schema contiene solo el scaffold mínimo (modelo `User`),
-// que es lo que está aplicado en la base de datos (migración init).
+// =====================================================================
+// GROASIS — Schema de Prisma (traducción de docs/schema.dbml)
+// ---
+// Prisma 7 (estable) con generador `prisma-client`. Un solo schema para
+// el dominio + canales de identidad. La URL de conexión vive en
+// prisma.config.ts (Migrate) y se pasa como driver adapter al PrismaClient
+// en runtime (src/lib/prisma/db.ts).
 //
-// El schema completo del dominio (tenants, user_tenants, employees,
-// services, bookings, booking_services, horarios, excepciones, etc.)
-// se define en `docs/schema.dbml`, que es la fuente de verdad del
-// diseño. La traducción de ese diseño a Prisma está PENDIENTE y no
-// debe adelantarse aquí para evitar divergencias con la documentación.
+// ORIGEN: `docs/schema.dbml` (dbdiagram.io) es la FUENTE DE VERDAD del
+// DISEÑO (entidades, relaciones, tipos, enums, constraints). Este archivo
+// es su traducción a Prisma y es la fuente de verdad DEL CÓDIGO.
+// Cualquier cambio de diseño debe hacerse PRIMERO en el DBML y luego
+// reflejarse acá.
 //
-// NO ingresar modelos del dominio (Service, Client, Booking, etc.)
-// hasta que se realice la traducción formal del DBML.
+// === DECISIONES DE TRADUCCIÓN (validadas 2026-09-03) ===
+// 1. NAMING: se usa la convención NATIVA de Prisma (modelos PascalCase,
+//    campos camelCase). El DBML usa snake_case por ser formato de dibujo;
+//    los nombres físicos en BD quedan en camelCase de Prisma. Esto es lo
+//    correcto para el stack (menos ruido, tooling nativo, RLS escribe el
+//    nombre físico de cada columna). Los enums conservan @map para valores
+//    lowercase (nativo de Prisma). El modelo User mapea a la tabla "User"
+//    existente (scaffold) → sin renombrar/crear tabla nueva.
+// 2. TIPO "time": Prisma no tiene tipo nativo de hora. Los campos
+//    openTime/closeTime/timeStart/timeEnd se traducen a String "HH:mm"
+//    (@db.VarChar(5)). El parsing/aritmética de hora lo hace el backend.
+// 3. TIPO "date": Prisma mapea a DateTime con @db.Date (columna date) para
+//    dateStart/dateEnd.
+// 4. onDelete: el DBML no los especifica; se eligieron por caso (ver cada
+//    relación). Regla general: Cascade en hijo-huérfano; Restrict donde
+//    conviene conservar historial/catálogos globales.
+// 5. User.email: lo exige Auth.js (PrismaAdapter) para la sesión. Es
+//    OBLIGATORIO de diseño pero NULLABLE (un user dado de alta solo por
+//    WhatsApp aún no tiene email). Se completa al registrarse/loguearse con
+//    Auth.js (credenciales u OAuth). La fuente de verdad del email VIVE en
+//    User (ya no en canales secundarios). NOTA: mantiene la columna `email`
+//    existente → sin drift al migrar.
+// 6. DECISIÓN 2026-09-03 (Opción 1 — AUTH.JS ESTÁNDAR): la autenticación /
+//    registro se delega por completo a Auth.js. Se ELIMINAN las tablas
+//    account_email / account_google / account_facebook: el OAuth
+//    (Google/Facebook) vive en el modelo `Account` estándar de Auth.js, y el
+//    email+password usa el provider Credentials con `User.passwordHash`
+//    (hash bcrypt, nullable — patrón estándar de Auth.js Credentials+Prisma:
+//    authorize() lee User.passwordHash). `whatsapp_contact` se REDEFINE como
+//    dato de CONTACTO (no es login). La verificación de email es PASIVA
+//    (no requiere token obligatorio al registrarse).
+//    Consecuencia estructural: `User.id` pasa de Int a
+//    String @default(cuid()) porque el PrismaAdapter ESTÁNDAR de Auth.js
+//    exige String ids (Utils: el adapter llama p.user.findUnique({id})).
+//    Afecta solo las columnas que referencian User.id: `UserTenant.userId`,
+//    `Booking.userId`, `WhatsappContact.userId` (→ String). El resto de las
+//    PK/FK (Tenant, Service, Employee, etc.) siguen en Int.
+// 7. SESIÓN: `session: { strategy: "jwt" }` → NO se usa el modelo `Session`
+//    de Auth.js (sesión stateless). Se incluyen `Account` y
+//    `VerificationToken` (contrato del adapter; VerificationToken queda para
+//    OTP/recuperación de contraseña por email transaccional, no para login).
+// =====================================================================
 
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma-client"
 }
 
-// La URL de conexión NO va en el schema: vive en prisma.config.ts
-// (para Migrate) y se pasa como driver adapter al PrismaClient en runtime.
-
 datasource db {
   provider = "postgresql"
 }
 
-// --------------------------------------------------------
-// Model: User (identidad global)
-// --------------------------------------------------------
+// =====================================================================
+// ENUMS (traducción de docs/schema.dbml)
+// =====================================================================
 
+// Estado del negocio (tenant).
+enum TenantStatus {
+  ACTIVE    @map("active")
+  INACTIVE  @map("inactive")
+  SUSPENDED @map("suspended")
+}
+
+// Días de la semana para horarios.
+enum DayOfWeek {
+  MON @map("mon")
+  TUE @map("tue")
+  WED @map("wed")
+  THU @map("thu")
+  FRI @map("fri")
+  SAT @map("sat")
+  SUN @map("sun")
+}
+
+// Género del usuario (identidad). 'undefined' cubre cuando la persona no
+// lo declara o no aplica (ej: registro por WhatsApp sin pedirlo).
+enum Gender {
+  MALE       @map("male")
+  FEMALE     @map("female")
+  NON_BINARY @map("non_binary")
+  UNDEFINED  @map("undefined")
+}
+
+// Rol de STAFF dentro de un tenant (relación userTenants).
+// El Developer es un rol de PLATAFORMA (global) y NO va acá.
+enum StaffRole {
+  ADMIN        @map("admin")
+  PROFESSIONAL @map("professional")
+}
+
+// Ciclo de vida de una reserva/turno.
+enum BookingStatus {
+  PENDING     @map("pending")
+  CONFIRMED   @map("confirmed")
+  IN_PROGRESS @map("in_progress")
+  COMPLETED   @map("completed")
+  CANCELLED   @map("cancelled")
+  NO_SHOW     @map("no_show")
+}
+
+// Origen de la reserva.
+enum BookingSource {
+  WEB      @map("web")
+  WHATSAPP @map("whatsapp")
+  MANUAL   @map("manual")
+}
+
+// Alcance de una excepción de horario (empleado o local).
+enum ExceptionScope {
+  EMPLOYEE @map("employee")
+  BUSINESS @map("business")
+}
+
+// =====================================================================
+// USER (nivel 1 — identidad)
+// =====================================================================
+// La persona (identidad). Cubre a registrados y no registrados.
+// name/surname/gender/age son SIEMPRE obligatorios: se obtienen del canal
+// de registro (Google, ingreso del usuario, o preguntando por WhatsApp).
+// Un user se crea al completar un registro.
+//
+// email / emailVerifiedAt: PROYECCIÓN del canal primario, requeridos por
+// Auth.js para la sesión. Nullable (un user por WhatsApp aún no tiene
+// email). La fuente de verdad del email está en los canales (nivel 2).
+// La identidad de una persona. Auth.js usa este modelo (id String cuid,
+// email nullable, emailVerifiedAt). El email NO es obligatorio porque un
+// user de alta solo por WhatsApp/no logueado aún no tiene email.
+//
+// passwordHash: SOLO para los usuarios registrados con email+password
+// (provider Credentials de Auth.js). Guarda el HASH (bcrypt) de la
+// contraseña, nunca en claro. NULL para usuarios de Google/Facebook/WhatsApp.
+// Patrón estándar de Auth.js Credentials + Prisma. La verificación de email
+// es PASIVA (no requiere token obligatorio al registrarse): emailVerifiedAt
+// queda NULL hasta que se verifique (opcional, con email transaccional).
 model User {
-  id      Int    @id @default(autoincrement())
-  email   String @unique
-  name    String
-  surname String
-  age     Int?
-  gender  String?
+  id              String    @id @default(cuid())
+  email           String?   @unique
+  emailVerifiedAt DateTime?
+  name            String    @db.VarChar(255)
+  surname         String    @db.VarChar(255)
+  gender          Gender
+  age             Int
+  passwordHash    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  accounts         Account[]        // Auth.js (OAuth: google/facebook; NO credentials)
+  whatsappContacts WhatsappContact[]
+  userTenants      UserTenant[]
+  bookings         Booking[]
+}
+
+// =====================================================================
+// AUTENTICACIÓN / REGISTRO (delegada a Auth.js)
+// =====================================================================
+// Modelo ESTÁNDAR de @auth/prisma-adapter (solo los campos que usamos).
+// Cubre el login por email+password (provider "credentials" con
+// password/token) Y el OAuth (provider "google"/"facebook"). Un mismo user
+// puede tener varios Account (varios proveedores). AutoId = cuid (String),
+// igual que User.id.
+// Se OMITE el modelo `Session`: la estrategia es JWT (sesión stateless).
+model Account {
+  id               String  @id @default(cuid())
+  userId           String
+  type             String
+  provider         String
+  providerAccountId String
+  refresh_token    String? @db.Text
+  access_token     String? @db.Text
+  expires_at       Int?
+  token_type       String?
+  scope            String?
+  id_token         String? @db.Text
+  session_state    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+// Token para verificación puntual / recuperación de contraseña (NO login).
+// Contrato del adapter; se usará con OTP o reset de password por email
+// transaccional. Se omite `Session` (JWT).
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// WhatsApp: dato de CONTACTO (número de teléfono), NO es login.
+// El user puede reservar por WhatsApp sin loguearse; admin lo asocia a un
+// user existente o crea un user sin vía de login.
+model WhatsappContact {
+  id          String   @id @default(cuid())
+  userId      String?
+  phoneNumber String   @unique @db.VarChar(50)
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// =====================================================================
+// STAFF (relación user ↔ tenant + detalle de empleado)
+// =====================================================================
+// userTenants = LA relación entre un user y un tenant CON su rol de staff.
+//   Una persona puede estar en varios tenants, y un tenant tiene varios
+//   users. El rol depende de la combinación {user,tenant}, por eso es
+//   atributo de la relación, no del user (3NF).
+model UserTenant {
+  id        Int       @id @default(autoincrement())
+  userId    String
+  tenantId  Int
+  role      StaffRole @default(PROFESSIONAL)
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee Employee?
+
+  @@unique([userId, tenantId])
+  @@index([userId])
+  @@index([tenantId])
+}
+
+// employees = el DETALLE del que trabaja (active + horarios + servicios).
+//   No todo staff necesariamente atiende (un admin-gestor no tiene
+//   employeeServices de atención → no figura en el market).
+//   Para "quitar a un empleado": preferir `active = false` (baja lógica)
+//   en userTenant/employee antes que borrado físico, para conservar
+//   historial y evitar arrastrar reservas.
+model Employee {
+  id           Int      @id @default(autoincrement())
+  userTenantId Int      @unique
+  active       Boolean  @default(true)
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userTenant       UserTenant           @relation(fields: [userTenantId], references: [id], onDelete: Cascade)
+  employeeServices EmployeeService[]
+  employeeHours    EmployeeHour[]
+  exceptions       Exception[]
+  bookings         Booking[]
+
+  @@index([userTenantId])
+}
+
+// =====================================================================
+// TENANT (el negocio)
+// =====================================================================
+// Solo atributos directos que describen al negocio mismo (3NF).
+// Dirección, Maps y horarios van en tablas propias.
+model Tenant {
+  id          Int          @id @default(autoincrement())
+  name        String       @db.VarChar(255)
+  phone       String?      @db.VarChar(50)
+  email       String?      @db.VarChar(255)
+  description String?      @db.Text
+  timezone    String       @default("America/Argentina/Buenos_Aires") @db.VarChar(100)
+  status      TenantStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  userTenants      UserTenant[]
+  tenantServices   TenantService[]
+  employeeServices EmployeeService[]
+  employeeHours    EmployeeHour[]
+  employeeHourDays EmployeeHourDay[]
+  exceptions       Exception[]
+  bookings         Booking[]
+  bookingServices  BookingService[]
+  addresses        Address[]
+  mapsInfos        MapsInfo[]
+  businessHours    BusinessHour[]
+  businessHourDays BusinessHourDay[]
+}
+
+// =====================================================================
+// SERVICIOS (catálogo GLOBAL)
+// =====================================================================
+// Servicios ofrecidos por la plataforma (corte, barba, cejas, ...). Son
+// GLOBALES: cada barbería NO crea los suyos. La barbería elige cuáles
+// ofrece y define su precio/duración en tenantServices.
+model Service {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  isBookable  Boolean  @default(true)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenantServices   TenantService[]
+  employeeServices EmployeeService[]
+  bookingServices  BookingService[]
+}
+
+// Qué servicios ofrece la barbería + su CONFIG por defecto (precio y
+// bloques). timeBlocks y price los define la barbería; el empleado los
+// hereda por defecto. La granularidad del bloque es una CONSTANTE global
+// de sistema: guardamos el número de bloques (int) y el front multiplica.
+model TenantService {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  serviceId  Int
+  timeBlocks Int
+  price      Decimal  @db.Decimal(10, 2)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, serviceId])
+  @@index([tenantId])
+  @@index([serviceId])
+}
+
+// =====================================================================
+// SERVICIOS QUE ATIENDE EL EMPLEADO (N:M + override)
+// =====================================================================
+// Fila presente = el empleado atiende ese servicio (y aparece al reservar).
+// timeBlocks y price opcionales = OVERRIDE del profesional:
+//   - null  → hereda la config de la barbería (tenantServices).
+//   - valor → modifica SOLO para el empleado.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenantId (NO
+// corregir): RLS exige tenantId en TODA tabla tenant-scoped para que la
+// política sea un simple `tenantId = current_setting(...)` e índice líder,
+// en lugar de subquery/join por fila. docs/decisions.md.
+model EmployeeService {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  employeeId Int
+  serviceId  Int
+  timeBlocks Int?
+  price      Decimal? @db.Decimal(10, 2)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, serviceId])
+  // Índice compuesto líder en tenantId (RLS → index scan, no seq scan).
+  @@index([tenantId, employeeId])
+  @@index([tenantId, serviceId])
+  @@index([employeeId, serviceId])
+}
+
+// =====================================================================
+// HORARIOS DEL EMPLEADO (M:N — 3NF estricta)
+// =====================================================================
+// employeeHours guarda el RANGO una sola vez; employeeHourDays asocia
+// ese rango con los días que aplica.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenantId (NO
+// corregir): RLS exige tenantId en TODA tabla tenant-scoped, incluso en
+// las hijas. employeeHourDays lo denormaliza aunque podría subir por
+// employeeHours: se mantiene el patrón uniforme "tenantId en todas".
+model EmployeeHour {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  employeeId Int
+  // DECISIÓN (traducción): `time` de Postgres no existe en Prisma → String "HH:mm".
+  openTime   String   @db.VarChar(5)
+  closeTime  String   @db.VarChar(5)
+  createdAt  DateTime @default(now())
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  days     EmployeeHourDay[]
+
+  @@index([tenantId, employeeId])
+  @@index([employeeId])
+}
+
+model EmployeeHourDay {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int
+  employeeHourId Int
+  dayOfWeek      DayOfWeek
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employeeHour EmployeeHour @relation(fields: [employeeHourId], references: [id], onDelete: Cascade)
+
+  // Un mismo rango no debe declarar el mismo día dos veces.
+  @@unique([employeeHourId, dayOfWeek])
+  @@index([tenantId, employeeHourId])
+  @@index([tenantId, dayOfWeek])
+  @@index([employeeHourId])
+}
+
+// =====================================================================
+// EXCEPCIONES DE HORARIO (empleado o local)
+// =====================================================================
+// Una excepción se aparta del horario general para un rango de fechas.
+// Interpretación (una sola regla):
+//   - timeStart y timeEnd PRESENTES → ese rango horario queda bloqueado
+//     en los días [dateStart, dateEnd].
+//   - timeStart y timeEnd NULL → los días quedan bloqueados COMPLETOS.
+// La excepción siempre gana sobre el horario general.
+// employeeId NULL + scope 'business' → excepción del LOCAL (no se copia).
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenantId (NO
+// corregir): excepciones es tenant-scoped y lleva tenantId propio, con
+// índice líder en tenantId, por el mismo motivo de RLS que el resto.
+model Exception {
+  id         Int            @id @default(autoincrement())
+  tenantId   Int
+  employeeId Int?
+  scope      ExceptionScope @default(EMPLOYEE)
+  // DECISIÓN (traducción): `date` de Postgres → DateTime con @db.Date.
+  dateStart  DateTime       @db.Date
+  dateEnd    DateTime       @db.Date
+  // DECISIÓN (traducción): `time` → String "HH:mm" (null = bloqueo completo).
+  timeStart  String?        @db.VarChar(5)
+  timeEnd    String?        @db.VarChar(5)
+  note       String?        @db.Text
+  createdAt  DateTime       @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  // Índice compuesto líder en tenantId (RLS).
+  @@index([tenantId, dateStart])
+  @@index([tenantId, employeeId])
+  @@index([employeeId])
+}
+
+// =====================================================================
+// RESERVAS / TURNOS (bookings)
+// =====================================================================
+// Un booking = UN turno compuesto por 1..N servicios (via bookingServices).
+// startAt / endAt se guardan como TIEMPO REAL (timestamp), NO bloques;
+// la conversión bloques→horario la hace el backend. endAt = startAt +
+// suma de duraciones de sus bookingServices.
+//
+// onDelete de Booking.employee y Booking.user = Restrict: un empleado o un
+// cliente no se pueden borrar si tienen turnos (conservar historial).
+// Para "eliminar" turnos, NO se borra la fila (perdería estadísticas):
+// se usa el ciclo de vida de estados (cancelled / no_show / completed).
+model Booking {
+  id         Int           @id @default(autoincrement())
+  tenantId   Int
+  employeeId Int
+  userId     String // el cliente SIEMPRE es un user (id cuid de User)
+  startAt    DateTime
+  endAt      DateTime
+  status     BookingStatus @default(PENDING)
+  source     BookingSource @default(WEB)
+  notes      String?       @db.Text
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  services BookingService[]
+
+  // Índices compuestos líderes en tenantId (RLS).
+  @@index([tenantId, startAt])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, userId])
+  @@index([employeeId])
+  @@index([userId])
+}
+
+// =====================================================================
+// DETALLE DEL TURNO (servicios de la reserva)
+// =====================================================================
+// Cada fila = un servicio dentro del turno. Congelan durationMinutes y
+// price AL MOMENTO del turno para no alterar reservas pasadas.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenantId (NO
+// corregir): bookingServices se denormaliza con tenantId apuntando al
+// mismo tenant de su booking padre. Redundancia controlada de
+// seguridad/rendimiento para RLS, no un error de 3FN. docs/decisions.md.
+model BookingService {
+  id              Int     @id @default(autoincrement())
+  tenantId        Int
+  bookingId       Int
+  serviceId       Int
+  durationMinutes Int
+  price           Decimal @db.Decimal(10, 2)
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  // Índices compuestos líderes en tenantId (RLS).
+  @@index([tenantId, bookingId])
+  @@index([tenantId, serviceId])
+  @@index([bookingId])
+}
+
+// =====================================================================
+// DIRECCIÓN (tabla propia — 3NF)
+// =====================================================================
+// Desglosada. La ubicación describe al negocio pero es una entidad separada.
+model Address {
+  id           Int      @id @default(autoincrement())
+  tenantId     Int
+  street       String?  @db.VarChar(255)
+  streetNumber String?  @db.VarChar(50)
+  city         String?  @db.VarChar(100)
+  state        String?  @db.VarChar(100)
+  postalCode   String?  @db.VarChar(20)
+  country      String?  @db.VarChar(100)
+  latitude     Decimal? @db.Decimal(10, 7)
+  longitude    Decimal? @db.Decimal(10, 7)
+  createdAt    DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// =====================================================================
+// MAPS (relación con Google Maps — 3NF)
+// =====================================================================
+// Guardamos el vínculo (placeId) y el rating cacheado para no consultar
+// la API de Google a cada rato.
+model MapsInfo {
+  id            Int       @id @default(autoincrement())
+  tenantId      Int
+  googlePlaceId String?   @unique @db.VarChar(255)
+  rating        Decimal?  @db.Decimal(2, 1)
+  ratingCount   Int?
+  lastSyncedAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// =====================================================================
+// HORARIOS DEL LOCAL (M:N — 3NF estricta)
+// =====================================================================
+// businessHours guarda el RANGO horario una sola vez; businessHourDays
+// asocia ese rango con los días en que aplica.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenantId (NO
+// corregir): se denormaliza para mantener el patrón uniforme requerido por
+// RLS: TODA tabla tenant-scoped con su propio tenantId e índice líder.
+model BusinessHour {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  // DECISIÓN (traducción): `time` → String "HH:mm".
+  openTime  String   @db.VarChar(5)
+  closeTime String   @db.VarChar(5)
+  createdAt DateTime @default(now())
+
+  tenant Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  days   BusinessHourDay[]
+
+  @@index([tenantId])
+}
+
+model BusinessHourDay {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int
+  businessHourId Int
+  dayOfWeek      DayOfWeek
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessHour BusinessHour @relation(fields: [businessHourId], references: [id], onDelete: Cascade)
+
+  // Un mismo rango no debe declarar el mismo día dos veces.
+  @@unique([businessHourId, dayOfWeek])
+  @@index([tenantId, businessHourId])
+  @@index([tenantId, dayOfWeek])
+  @@index([businessHourId])
 }

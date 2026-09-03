@@ -9,7 +9,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Campo | Valor |
 |------|-------|
 | **Fase actual** | 0 (setup) |
-| **Última actualización** | 2026-09-03 (revisión integral de coherencia + BD limpia + documentación versionada en git) |
+| **Última actualización** | 2026-09-03 (auth Auth.js v5 IMPLEMENTADO y verificado: registro + login email/password + OAuth + proxy + /dashboard protegido) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -37,6 +37,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 - ✅ **shadcn/ui inicializado** (`components.json`): Estilo Nova (base-nova), color base neutral. Componente `Button` creado. `src/lib/utils.ts` con función `cn()`.
 - ✅ **Estructura de carpetas creada**: `src/app/(auth)/`, `src/app/(dashboard)/`, `src/app/(portal-cliente)/`, `src/app/api/`, `src/components/`, `src/hooks/`, `src/lib/auth/`, `src/lib/validators/`, `src/types/`, `src/styles/`. (Carpetas vacías, solo estructura).
 - ✅ **Root layout y página mínimos creados**: `src/app/layout.tsx` y `src/app/page.tsx` (antes vacíos) con un layout básico y una página de inicio. El build (`npm run build`) y `npm run type-check` pasan.
+- OK. **Autenticación Auth.js v5 IMPLEMENTADA** (2026-09-03): estructura `src/lib/auth/` (`config.ts` db-free para el proxy + `index.ts` con adapter Prisma + provider Credentials), route handler `src/app/api/auth/[...nextauth]/route.ts` (force-dynamic), **`src/proxy.ts`** (Next 16 middleware: protege rutas -> `/login` con callbackUrl, redirige a `/dashboard` si ya hay sesión, excluye `api/auth`), páginas `/login` y `/register` en el grupo `(auth)`, server action `register()` (bcrypt, 4 datos obligatorios + email + passwordHash), `/dashboard` protegido con `auth()` + cierre de sesión. `.env` alineado a Auth.js v5 (`AUTH_SECRET`, `AUTH_TRUST_HOST`, `AUTH_GOOGLE_*`, `AUTH_FACEBOOK_*`). Verificado: `build` + `type-check` OK, providers `/api/auth/providers` OK (google/facebook/credentials), proxy (login/register 200, dashboard/agenda 307), y round-trip DB real (insert User + bcrypt).
 
 ---
 
@@ -48,10 +49,11 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Configurar Prisma 7 + Neon (Postgres serverless) + `db:check` | ✅ Hecho |
 | Configurar GitHub y workflow de Git | ✅ Hecho |
 | **Migrar capa de datos de Prisma 8 RC a Prisma 7 estable** | ✅ Hecho |
-| Diseñar `docs/schema.dbml` (dominio: identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` | ✅ En curso (validado visualmente) |
-| Traducir `docs/schema.dbml` a Prisma (sin tabla `clients`; `user_tenants` con rol `admin`/`professional`; servicios catálogo global) | ⬜ Pendiente |
-| Configurar NextAuth.js v5 con Google, Facebook y Email | ⬜ Pendiente |
-| Crear `proxy.ts` (Next.js 16: auth + tenant) | ⬜ Pendiente |
+| Diseñar `docs/schema.dbml` (dominio: identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` | ✅ Hecho (validado) |
+| Traducir `docs/schema.dbml` a Prisma (sin tabla `clients`; `user_tenants` con rol `admin`/`professional`; servicios catálogo global) | ✅ Schema traducido + **migración aplicada a BD** (2026-09-03) |
+| **Decisión de auth: Auth.js ESTÁNDAR** (eliminar canales `account_email`/`account_google`/`account_facebook`; usar modelo `Account`; `User.id`→cuid; `whatsapp_contact`→contacto) | ✅ Decidido + **migración `auth_estandar_authjs` aplicada** (2026-09-03) |
+| Configurar NextAuth.js v5 (Auth.js) con Google, Facebook y Email (credentials) | OK. Hecho (login + registro + OAuth + dashboard protegido, 2026-09-03) |
+| Crear `proxy.ts` (Next.js 16: auth + tenant) | OK. Auth listo (`src/proxy.ts`); falta resolución de tenant + RLS |
 | Configurar CI/CD (GitHub Actions) | ⬜ Pendiente |
 | Implementar RLS de PostgreSQL | ⬜ Pendiente |
 | Implementar `layout.tsx` y `page.tsx` mínimos | ✅ Hecho (básico) |
@@ -71,7 +73,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Base de datos configurada | ✅ Neon PostgreSQL v18 (region: aws-sa-east-1) |
 | Prisma configurado | ✅ Prisma 7.10.0 estable, cliente único + driver adapter, `db:check` OK |
 | GitHub configurado | ✅ AgusMS7/groasis-gestion-negocio (rama main, documentación versionada) |
-| Tablas en BD | 1 (`user` con 6 columnas: id, email, name, surname, age, gender) |
+| Tablas en BD | 20 tablas (19 dominio + Account/VerificationToken Auth.js; sin los viejos canales; `User` con `passwordHash`) | — sin los viejos canales `AccountEmail`/`AccountGoogle`/`AccountFacebook` |
 | Primera reserva funcional | No |
 
 ---
@@ -109,7 +111,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 El diseño de la base de datos se está haciendo en `docs/schema.dbml` (DBML, dbdiagram.io), de forma **incremental y por entidad**, discutiendo cada decisión con el usuario y manteniendo **3FN** con una excepción intencional: el `tenant_id` se denormaliza en todas las tablas tenant-scoped por RLS (ver sección "RLS / multitenancy"). El schema se traducirá a Prisma después de la validación visual.
 
 **Entidades ya definidas en el schema (validado visualmente en preview de VS Code):**
-- `users` + canales: `account_email`, `account_google`, `account_facebook`, `whatsapp_contact` (canales separados por 3FN, con deduplicación por admin).
+- `users` + canales: `account_email`, `account_google`, `account_facebook`, `whatsapp_contact` (canales separados por 3FN, con deduplicación por admin). — *Nota superada: con la decisión de Auth.js estándar (2026-09-03), estos canales propios se eliminaron; ver sección "Rediseño de auth".*
 - `tenants`, `addresses`, `maps_info`.
 - Horarios del local en patrón **M:N**: `business_hours` + `business_hour_days` (rango una sola vez + días asociados; cubre todos los casos de días/horarios).
 - Staff: `user_tenants` (relación user↔tenant con rol), `employees`, `services` (catálogo global), `tenant_services`, `employee_services` (N:M + override), y horarios del empleado `employee_hours` + `employee_hour_days`.
@@ -151,7 +153,7 @@ El diseño de la base de datos se está haciendo en `docs/schema.dbml` (DBML, db
 
 ### Próximos bloques de diseño (en orden de prioridad propuesto)
 
-1. Validación general del schema y traducción a Prisma.
+1. ~~Validación general del schema y traducción a Prisma~~ → **Schema traducido (2026-09-03)**. Pendiente: aplicar la migración a la BD (requiere confirmación) y validar `db:check` contra la BD real.
 2. Discusiones de fases posteriores: WhatsApp, notificaciones, métricas dashboard.
 
 ---
@@ -177,3 +179,65 @@ Se revisó el proyecto real (`groasis-gestion-negocio/`) contra la documentació
 - **`.env.example` desactualizado** (usaba `NEXTAUTH_*`/`GOOGLE_*`) → alineado a la convención Auth.js v5 de la documentación (`AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_FACEBOOK_ID`, `AUTH_FACEBOOK_SECRET`, `AUTH_RESEND_KEY`), con `DATABASE_URL_UNPOOLED` y `NEON_BRANCH`. Se corrigieron también las menciones en `docs/workflow.md` y `docs/requirements.md` que aún usaban `GOOGLE_CLIENT_*`/`NEXTAUTH_SECRET`.
 - **Schema `prisma_contract` (residuo de Prisma 8 RC) eliminado de la BD:** decidido y ejecutado (2026-09-03). Se drogó el schema de PostgreSQL (tablas `contract`, `ledger`, `marker`) que había quedado como huella del Prisma 8 RC descartado. La BD quedó limpia: solo `User` y `_prisma_migrations`. No se generó nada nuevo en la base.
 - **Documentación integrada al repositorio git:** la carpeta `docs/` se movió a `groasis-gestion-negocio/docs/` para que toda la documentación quede versionada (decidido 2026-09-03). Antes vivía en `Groasis/docs` (raíz), fuera del control de versiones, y en el historial del repo aparecía como eliminada.
+
+---
+
+### Traducción DBML → Prisma (2026-09-03)
+
+Se tradujo el diseño de dominio completo de `docs/schema.dbml` (fuente de verdad del diseño) a `prisma/schema.prisma` (fuente de verdad del código) y se aplicó la **migración `20260903042803_dominio_completo` a la BD de Neon** (2026-09-03). La BD quedó sincronizada con las tablas del dominio + `User` alterada. Luego se aplicó la **migración `20260903044714_auth_estandar_authjs`** (2026-09-03) por el rediseño de auth (ver sección siguiente). `migrate status` = "up to date" (3 migraciones). `prisma generate`, `type-check`, `validate` y `db:check` pasan.
+
+**Decisiones de traducción, validadas por el usuario y el reviewer** (documentadas también en el encabezado del schema):
+
+- **Naming = convención NATIVA de Prisma** (modelos PascalCase, campos camelCase). Se descartó forzar `@@map`/`@map` a snake_case del DBML: el DBML usa snake_case por ser formato de dibujo, y en Prisma lo correcto es el nombre nativo (menos ruido, tooling al día, RLS usa el nombre físico de cada columna). El modelo `User` mapea a la tabla `"User"` ya existente en BD → sin renombrar/crear tabla. El RLS (architecture §7.2) usa `"tenantId"` (camelCase).
+- **Tipo `time` → `String "HH:mm"`** (`@db.VarChar(5)`): Prisma no tiene tipo nativo de hora. Opción elegida por el usuario como la más recomendada (no usar `DateTime`, que inventaría una fecha/riesgo de zona horaria). El parsing/aritmética de hora lo hace el backend. Diverge del `time` del DBML en los 4 campos de horario (trade-off aceptado).
+- **Tipo `date` → `DateTime @db.Date`** para `date_start`/`date_end`.
+- **`User.email` AÑADIDO como `String? @unique` + `User.emailVerifiedAt DateTime?`:** lo exige Auth.js (PrismaAdapter) para la sesión. Es nullable porque un user dado de alta solo por WhatsApp aún no tiene email. Se completa al registrarse/loguearse con Auth.js. La fuente de verdad del email VIVE en `User` (no en canales). Además mantiene la columna `email` que ya existe en BD → **sin drift/descarte de columna al migrar**. (Resuelve el bloqueador #2 del reviewer.)
+- **Alcance Auth.js (SUPERADO por la decisión del 2026-09-03, ver sección siguiente):** originalmente este schema traducía el DBML y los modelos `Account`/`Session`/`VerificationToken` de `@auth/prisma-adapter` se agregarían en el paso de auth. Con el rediseño a Auth.js estándar, esos modelos ya están en el schema (`Account`, `VerificationToken`; `Session` se omite por JWT) y los canales propios se eliminaron.
+- **onDelete (Diseño, validado caso por caso con el usuario):**
+  - `users` → al borrar un user, Cascade a sus cuentas de auth (`Account`)/membresías. El "registro" de la persona se borra junto con el user (no hay registro separado).
+  - `user_tenants` → Cascade a `user` y `tenant` (la membresía muere con cualquiera de los dos). Un tenant puede quitar un empleado (lógica/active=false).
+  - `employees` → Cascade desde `user_tenant`; detalle (`employee_services`, `employee_hours`, `employee_hour_days`, `exceptions`) → Cascade al empleado. Para quitar un empleado, preferir `active = false` (baja lógica) antes que borrado físico.
+  - `bookings` → `booking_services` Cascade al booking. **Para conservar estadísticas NO se borra el turno**: se usa el ciclo de estados (cancelled/no_show/completed). Si se borra físicamente, arrastra su detalle (intencional).
+  - `Restrict` en: `TenantService.service`, `EmployeeService.service`, `BookingService.service` (no borrar un servicio global en uso), y `Booking.employee` + `Booking.user` (no borrar empleado/cliente con turnos; primero cancelar/mover sus reservas).
+- **Mejoras del reviewer aplicadas:** `@@unique([employeeHourId, dayOfWeek])` y `@@unique([businessHourId, dayOfWeek])` (impedir día duplicado en un rango); índices compuestos líderes en `tenantId` en `bookings(tenantId,startAt)`, `bookingServices(tenantId,bookingId)`, `employeeServices(tenantId,employeeId)`, `exceptions(tenantId,dateStart)`; NOTA PARA EL REVIEWER en `exceptions` (uniformidad); corregido architecture §4.2 (obsoleta → apunta al schema.prisma real) y §7.2 (`"tenantId"`).
+- **`db:check` pasa** (conexión OK + `user.count()` = 0 filas) tras aplicar la migración: el modelo `User` mapea a la tabla `"User"` existente y las tablas del dominio quedaron creadas.
+
+---
+
+### Rediseño de auth: Auth.js ESTÁNDAR (2026-09-03)
+
+Se rectificó el modelo de identidad durante la etapa de diseño, al detectar que los "canales" propios duplicaban la funcionalidad que Auth.js ya provee. El usuario aprobó **Opción 1 (Auth.js estándar)**.
+
+**Qué cambió:**
+- **Se ELIMINARON** las tablas `AccountEmail`, `AccountGoogle`, `AccountFacebook`. El login/registro se delega **COMPLETO** a Auth.js en el modelo `Account` estándar:
+  - email+password → provider `"credentials"`
+  - Google/Facebook → provider `"google"`/`"facebook"` (OAuth)
+- **`whatsapp_contact`** se **REDEFINIÓ** como dato de **CONTACTO** (número de teléfono), NO login. El user puede reservar por WhatsApp sin loguearse.
+- **`User.id` pasó de `Int @default(autoincrement())` a `String @default(cuid())`** — requisito del `PrismaAdapter` estándar de Auth.js (llama `p.user.findUnique({ id })` con String). Afectó solo las FK que referencian `User.id`: `UserTenant.userId`, `Booking.userId`, `WhatsappContact.userId` → `String`. El resto de PK/FK (`Tenant`, `Service`, `Employee`, etc.) siguen en `Int`.
+- **`Account` y `VerificationToken`** (modelos estándar de Auth.js) se agregaron al schema. Se **omite** `Session` (estrategia JWT, sesión stateless). `VerificationToken` queda para OTP/recuperación de contraseña (no login).
+- **Migración aplicada:** `20260903044714_auth_estandar_authjs` (drop de las 3 tablas de canales + alter `User`/`WhatsappContact` id y FKs + create `Account`/`VerificationToken`). BD vacía → sin pérdida de datos. Verificada: `prisma validate`, `db:generate`, `type-check`, `db:check` ✅; tablas confirmadas en BD.
+
+**Resultado neto de identidad/auth:** `User` (identidad) + `Account` (Auth.js) + `VerificationToken` (OPCIONAL, OTP/reset) + `whatsapp_contact` (contacto). Sin tablas de auth propias.
+
+---
+
+## Punto de retoma (2026-09-03, cierre de sesion)
+
+**Ultima accion verificada:** Autenticacion Auth.js v5 IMPLEMENTADA y comprobada end-to-end (ver bullet "Autenticacion Auth.js v5 IMPLEMENTADA" en "Lo que esta hecho"). Build + type-check verdes, proxy funcionando, round-trip de registro/login contra la BD real de Neon OK.
+
+**Estado del codigo (todo listo y funcionando):**
+- `src/lib/auth/` : `config.ts` (db-free, edge), `index.ts` (NextAuth + adapter Prisma + Credentials con bcrypt), `actions.ts` (server action `register`).
+- `src/app/api/auth/[...nextauth]/route.ts` : handler `GET`/`POST` + `force-dynamic`.
+- `src/proxy.ts` : middleware Next 16 (edge) que protege rutas (redirige no-logueados a `/login?callbackUrl=...`, logueados fuera de `/login`/`/register` a `/dashboard`).
+- Paginas: `(auth)/login`, `(auth)/register`, `(dashboard)/dashboard` (protegida con `auth()` + cerrar sesion).
+- `.env` y `.env.example` alineados a Auth.js v5 (`AUTH_SECRET`, `AUTH_TRUST_HOST`, `AUTH_GOOGLE_*`, `AUTH_FACEBOOK_*`). El `.env` NO se comitea (gitignore); solo `.env.example`.
+
+**Probar el flujo (cuando retomes):** `npm run dev` -> abrir `/register`, crear cuenta, redirige a `/dashboard`. El OAuth Google/Facebook requiere claves reales + redirect URI en la consola de cada proveedor (los placeholders de `.env` no funcionan).
+
+**PENDIENTE mañana (en orden):**
+1. **Commit + push a `main` (sin PR)** de todo lo de auth + Fase 0 acumulada. El usuario (Agustin Sandoval) hace git; los agentes no comitean.
+2. Continuar **Fase 0**: `proxy.ts` con **resolucion de tenant por path** + inyeccion para **RLS PostgreSQL** (documentado en `architecture.md` sec. 6).
+3. Luego: CI/CD (GitHub Actions), `globals.css` con paleta, variables de entorno y setup documentados.
+4. Recordatorio: `npm install` mostro "4 high severity vulnerabilities" sin analizar - revisar cuando haya un rato.
+
+**Notas de ambiente:** proyecto personal de Agustin Sandoval (sin licencia MIT). BD Neon proyecto `cool-mouse-36470944`, branch `production`, PG 18, BD `neondb`. Rama de trabajo: `main` (sin PR). 4 migraciones aplicadas ("up to date").

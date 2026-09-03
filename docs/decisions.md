@@ -142,15 +142,16 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 ### Decisión de proveedores de autenticación
 
-> **Actualización (2026-09-03):** El **Email** ya no usa Magic Link para login. Se usa **email + `password_hash` + sesión persistente** (con `account_email`). El email transaccional (Resend o similar) queda solo para recuperación de contraseña.
+> **Actualización (2026-09-03):** El **Email** no usa Magic Link para login. La autenticación/registro se delega **COMPLETO** a **Auth.js** (modelo `Account` estándar): OAuth (Google/Facebook) con provider "oauth" y email+password con provider "credentials". Se **eliminaron** los canales propios `account_email`/`account_google`/`account_facebook`. El email transaccional (Resend o similar) queda solo para recuperación de contraseña (`VerificationToken`/OTP). `User.id` es `cuid` (String) por requisito del `PrismaAdapter` estándar.
 
 **Qué se decidió:** Tres métodos de login para profesionales y administradores del negocio.
 
-| Proveedor | Tipo | Campos que provee |
-|-----------|------|-------------------|
-| Google | OAuth | name, email, image |
-| Facebook | OAuth | name, email, image |
-| Email | Password + sesión persistente (con `account_email`) | email (name/surname/age/gender se piden) |
+| Proveedor | Tipo | Campos que provee | Modelo |
+|-----------|------|-------------------|--------|
+| Google | OAuth (Auth.js `Account`) | name, email, image | provider "google" |
+| Facebook | OAuth (Auth.js `Account`) | name, email, image | provider "facebook" |
+| Email | Credentials (Auth.js `Account`) | email (name/surname/age/gender se piden) | provider "credentials" |
+> **IMPLEMENTADO (2026-09-03):** Corrección del detalle anterior: el email+password NO se guarda en `Account`. El hash vive en **`User.passwordHash`** (`String?`) y el provider Credentials hace `authorize()` leyéndolo y validando con bcrypt. `Account` queda exclusivo para OAuth (google/facebook). Se implementó y verificó: `src/lib/auth/` (config db-free + index con adapter + Credentials), `src/proxy.ts` (Next 16 edge), server action `register()` (bcrypt + 4 datos obligatorios), páginas `/login` y `/register`, `/dashboard` protegido, `.env` con `AUTH_SECRET`/`AUTH_TRUST_HOST`/`AUTH_GOOGLE_*`/`AUTH_FACEBOOK_*`. Build + type-check OK y round-trip de registro/login verificado contra la BD real de Neon.
 
 **Por qué se eligió:**
 1. Google y Facebook cubren la mayoría de usuarios profesionales

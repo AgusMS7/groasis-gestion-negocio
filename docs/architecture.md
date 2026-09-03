@@ -89,11 +89,13 @@ Esto rompe falsamente en dos tablas el concepto de "User" que el Planner trató 
    tenant_services / employee_services / horarios / excepciones (RLS por tenant)
 ```
 
-**Tablas de identidad/canales (globales, heredadas del modelo Auth.js vía adapter + diseño de dominio):**
-- `users` — identidad de plataforma (id, name, surname, gender, age)
-- `account_email` — canal email + `password_hash` (login con password + sesión persistente). **No Magic Link.**
-- `account_google` / `account_facebook` — canales OAuth
-- `whatsapp_contact` — canal WhatsApp (solo `phone_number` por ahora)
+**Tablas de identidad/auth (globales, heredadas del modelo estándar de Auth.js + diseño de dominio):**
+- `users` — identidad de plataforma (id `cuid` String, name, surname, gender, age, email, email_verified_at). `id` es String porque lo exige el `PrismaAdapter` estándar de Auth.js.
+- `accounts` — modelo **ESTÁNDAR** de Auth.js: login email+password (provider "credentials") + OAuth Google/Facebook (provider "google"/"facebook"). **No Magic Link.**
+- `verification_tokens` — OTP/recuperación de contraseña (NO login). Se **omite** el modelo `sessions` (estrategia JWT).
+- `whatsapp_contact` — dato de **CONTACTO** (número de teléfono), NO es login. El user puede reservar por WhatsApp sin loguearse.
+
+> **Decisión (2026-09-03):** se **ELIMINARON** los canales `account_email` / `account_google` / `account_facebook`. La autenticación/registro se delega **COMPLETO** a Auth.js en el modelo `Account` estándar (no en tablas propias). Consecuencia estructural: `User.id` pasó de `Int` (autoincrement) a `String` (cuid) — requisito del `PrismaAdapter` estándar — y las FK que referencian `User.id` (`UserTenant.userId`, `Booking.userId`, `WhatsappContact.userId`) quedaron como String.
 
 **Tablas de dominio (datos del negocio, con RLS por tenant):**
 - `tenants` — el negocio (barbería, etc.)
@@ -104,7 +106,7 @@ Esto rompe falsamente en dos tablas el concepto de "User" que el Planner trató 
 - `bookings` + `booking_services` — reservas/turnos (RLS por tenant)
 - `business_hours`/`business_hour_days`, `employee_hours`/`employee_hour_days`, `exceptions`, `addresses`, `maps_info` — horarios, excepciones, dirección, maps (RLS por tenant)
 
-**Nota:** El cliente SIEMPRE es un `user` (no hay tabla `clients`). Un `user` que reserva es un cliente; el admin puede agregar clientes manualmente creando un `user` sin canales.
+**Nota:** El cliente SIEMPRE es un `user` (no hay tabla `clients`). Un `user` que reserva es un cliente; el admin puede agregar clientes manualmente creando un `user` sin cuentas de auth (`Account`).
 
 ### 3.3. ¿Cómo concilia Auth.js adapter con Prisma? (resuelto con Prisma 7)
 
@@ -126,12 +128,14 @@ Esto rompe falsamente en dos tablas el concepto de "User" que el Planner trató 
 
 > **Actualización (2026-09-02):** Con Prisma 7 hay **un solo schema estándar** (`prisma/schema.prisma`), sin contrato ni segundo schema de coexistencia. La URL de conexión vive en `prisma.config.ts` (no en el schema). El cliente se genera con el generador `prisma-client` a `src/generated/prisma-client` y se instancia con un driver adapter.
 
-### 4.1. Estado actual (Fase 0, escenario mínimo)
+### 4.1. Estado actual (Fase 0)
 
-El schema actual contiene únicamente el modelo mínimo `User` (suficiente para verificar la conexión a Neon con `db:check`):
+> **Actualización (2026-09-03):** el schema de **dominio completo** (traducido de `docs/schema.dbml`) ya vive en `prisma/schema.prisma`. La sección 4.2 de abajo sintetizaba parcialmente ese modelo; la **fuente de verdad del detalle es el propio `schema.prisma`** (y su origen `docs/schema.dbml`). A continuación se muestra la *forma* del archivo (generador + datasource) y el mínimo que servía para validar la conexión.
+
+El `prisma/schema.prisma` contiene, además del bloque `generator` + `datasource` (sin URL), los enums (`TenantStatus`, `DayOfWeek`, `Gender`, `StaffRole`, `BookingStatus`, `BookingSource`, `ExceptionScope`) y **todos los modelos del dominio** (convención nativa de Prisma: PascalCase/camelCase; el modelo `User` mapea a la tabla `"User"` existente):
 
 ```prisma
-// prisma/schema.prisma
+// Shape del archivo (el detalle completo está en prisma/schema.prisma)
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma-client"
@@ -140,16 +144,13 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-
-model User {
-  id      Int     @id @default(autoincrement())
-  email   String  @unique
-  name    String
-  surname String
-  age     Int?
-  gender  String?
-}
+// + enums + models: User, AccountEmail, AccountGoogle, AccountFacebook,
+//   WhatsappContact, UserTenant, Employee, Tenant, Service, TenantService,
+//   EmployeeService, EmployeeHour, EmployeeHourDay, Exception, Booking,
+//   BookingService, Address, MapsInfo, BusinessHour, BusinessHourDay
 ```
+
+> **Nota de migración (2026-09-03):** la migración del schema completo se **aplicó** a la BD de Neon (`20260903042803_dominio_completo`). `migrate status` = "up to date", `db:check` pasa. A partir de acá, los cambios de schema futuros se versionan con `npm run db:migrate` (dev) / `db:deploy` (prod).
 
 La conexión para Migrate se declara en `prisma.config.ts`:
 ```ts
@@ -171,15 +172,22 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 ```
 
-> **Nota:** El modelo `User` actual (`age Int?`, `gender String?`) es un scaffold de verificación. En Fase 0 se traduce el **`docs/schema.dbml`** (fuente de verdad del schema de dominio) a Prisma en este mismo schema, alineando `age`/`gender` a `not null` y usando el enum `Gender`. Ver sección 4.2 para el modelo objetivo.
+> **Nota (2026-09-03):** ~~El modelo `User` actual es un scaffold~~. El schema de **dominio completo** ya fue traducido a `prisma/schema.prisma` y **la migración se aplicó a la BD** (migraciones `dominio_completo` + `auth_estandar_authjs`). `User.id` es `String` (cuid), `age`/`gender` `not null` con enum `Gender`, y `User.email`/`email_verified_at` están en `User` (ya no en canales). Ver el propio `schema.prisma` para el detalle.
 
 > **Migraciones (baseline `init`, 2026-09-02):** La BD de Neon quedó bajo gestión de Prisma Migrate con la migración `20260902200156_init` (CREATE TABLE "User" + índice único) registrada como aplicada (`prisma migrate resolve --applied`). El schema vive en `prisma/migrations/`. Cuando se defina el schema completo (sección 4.2), los cambios se versionan con `npm run db:migrate` (dev) / `db:deploy` (prod).
 
 ### 4.2. Diseño de schema objetivo (dominio, sintaxis Prisma 7)
 
-> **Fuente de verdad:** el schema de dominio completo vive en **`docs/schema.dbml`** (diseño visual en dbdiagram.io, validado en conjunto antes de traducir a Prisma). Esta sección sintetiza el modelo objetivo en la forma que se traducirá a Prisma 7 estándar. El modelo de identidad global (Auth.js) y el dominio conviven en el mismo `prisma/schema.prisma` (un solo cliente con `prisma-client` + driver adapter).
+> **Fuente de verdad (actualizado 2026-09-03):** el diseño de dominio completo vive en **`docs/schema.dbml`**, y su traducción **ya está en `prisma/schema.prisma`** (que es la representación exacta y vigente). Esta sección es una síntesis previa del modelo objetivo; ante cualquier diferencia, **manda `schema.prisma` (y su origen el DBML)**. El modelo de identidad global (Auth.js) y el dominio conviven en el mismo schema (un solo cliente con `prisma-client` + driver adapter).
 
 ```prisma
+// ⚠️ Bloque PARCIAL y ANTICIPADO (síntesis previa). El schema exacto y
+// completo está en prisma/schema.prisma. Diferencias ya resueltas:
+// - User.email es String? OBLIGATORIO para Auth.js pero NULLABLE (no not-null),
+//   y ya NO hay campo `slug` en Tenant (no estaba en el DBML).
+// - UserTenant tiene id propio + @@unique([userId, tenantId]) (no PK compuesta
+//   sin id), y una relación 1:1 con Employee.
+// - El modelo de User aquí NO incluye emailVerifiedAt (sí está en schema.prisma).
 enum StaffRole {
   ADMIN        = "admin"
   PROFESSIONAL = "professional"
@@ -294,7 +302,7 @@ model BookingService {
 }
 ```
 
-**Tablas Auth.js (identidad global, requeridas por `@auth/prisma-adapter`):** `User`, `Account`, `Session`, `VerificationToken`. Con Prisma 7, el `PrismaAdapter` se usa directamente sobre este mismo cliente; no se necesita un schema separado. En el esquema de dominio se separan los **canales** (`account_email` con `password_hash`, `account_google`, `account_facebook`, `whatsapp_contact`) del resto de la identidad.
+**Tablas Auth.js (identidad global, estándar de `@auth/prisma-adapter`):** `User` (id `cuid` String), `Account`, `VerificationToken` (sesión = JWT, se omite `Session`). Con Prisma 7, el `PrismaAdapter` se usa directamente sobre este mismo cliente; no se necesita un schema separado. La autenticación/registro (email+password con provider "credentials" y OAuth Google/Facebook) vive **en `Account`**; `whatsapp_contact` es dato de **contacto** (no login). Los antiguos canales `account_email`/`account_google`/`account_facebook` se eliminaron.
 
 > **Nota sobre `surname/age/gender`:** El `User` de este schema es la **identidad global** y **sí** contiene los 4 datos (`name`, `surname`, `age`, `gender`) como **obligatorios** (`not null`). Decisión del usuario (2026-09-03): son invariantes de la persona. **No va en `User`** el `role` por-tenant (vive en `user_tenants`). El scaffold actual en BD (`age Int?`, `gender String?`) es de verificación y se alineará a `not null` al traducir el DBML.
 
@@ -308,13 +316,13 @@ model BookingService {
 src/
 ├── lib/
 │   ├── auth/
-│   │   ├── config.ts        (config providers, callbacks auth) 
-│   │   ├── index.ts         (NextAuth() - main export)
-│   │   └── adapter.ts       (PrismaAdapter sobre el mismo PrismaClient)
+│   │   ├── config.ts        (NextAuthConfig db-free: OAuth + JWT + pages) 
+│   │   ├── index.ts         (NextAuth() main export + adapter Prisma + Credentials)
+│   │   └── actions.ts       (server actions: register con bcrypt)
 │   ├── prisma/
 │   │   └── db.ts            (PrismaClient Prisma 7 singleton + driver adapter) 
 │   └── ...
-├── proxy.ts                  (ex - middleware.ts - Next.js 16)
+├── proxy.ts                  (ex - middleware.ts - Next.js 16, edge, sin BD)
 ├── generated/prisma-client/  (cliente generado por Prisma, no editar)
 └── app/api/auth/[...nextauth]/route.ts
 ```
@@ -325,14 +333,14 @@ src/
 import type { NextAuthConfig } from "next-auth"
 import Google from "next-auth/providers/google"
 import Facebook from "next-auth/providers/facebook"
-import Resend from "next-auth/providers/resend"
 
-// Config sin database (para runtime Node del proxy y para separar responsabilidades)
+// Config sin database (para runtime EDGE del proxy y para separar responsabilidades).
+// El email+password NO está acá: el provider Credentials necesita la BD
+// (authorize con bcrypt) y se agrega en index.ts.
 export default {
   providers: [
     Google,
     Facebook,
-    Resend({ from: "auth@tu-dominio.com" }),
   ],
   session: { strategy: "jwt" },
   pages: {
@@ -341,13 +349,13 @@ export default {
   callbacks: {
     jwt({ token, user }) {
       if (user) {
-        token.id = user.id
+        token.sub = user.id
       }
       return token
     },
     session({ session, token }) {
-      if (session.user && token.id) {
-        session.user.id = token.id as string
+      if (session.user && token.sub) {
+        session.user.id = token.sub as string
       }
       return session
     },
@@ -359,13 +367,27 @@ export default {
 
 ```ts
 import NextAuth from "next-auth"
+import Credentials from "next-auth/providers/credentials"
 import { PrismaAdapter } from "@auth/prisma-adapter"
+import bcrypt from "bcryptjs"
 import { db } from "@/lib/prisma/db" // PrismaClient Prisma 7 (único cliente)
 import authConfig from "./config"
+
+// provider Credentials: authorize() lee User.passwordHash y valida con bcrypt.
+const credentials = Credentials({
+  credentials: {
+    email: { label: "Email", type: "email" },
+    password: { label: "Contraseña", type: "password" },
+  },
+  async authorize(c) {
+    return null // ver acciones.ts / implementación completa en src/lib/auth/index.ts
+  },
+})
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
   ...authConfig,
+  providers: [...(authConfig.providers ?? []), credentials],
 })
 ```
 
@@ -377,15 +399,21 @@ export const { GET, POST } = handlers
 export const dynamic = 'force-dynamic'  // CRÍTICO: evita cache de sesión en Next 16
 ```
 
-### 5.5. Provider Email (con password + sesión persistente)
+### 5.5. Email + password (provider Credentials) y OAuth
 
-**Decisión (2026-09-03):** el login por **email usa `password_hash` + sesión persistente** — **NO Magic Link**. El usuario registra email + password en `account_email`, y recupera la contraseña por email transaccional (proveedor ligero: Resend o similar) cuando sea necesario. Esto evita el paso extra del magic link por cada login.
+**Decisión (2026-09-03):** el login por email usa el provider **"credentials"** de Auth.js + sesión **JWT persistente** — **NO Magic Link** ni sesión en BD. El usuario registra email + password; `authorize()` busca el `User` por email y valida el hash con **bcrypt**. **El hash vive en `User.passwordHash`** (patrón estándar de Credentials + Prisma), **no** en `Account`. `Account` es exclusivo de **OAuth** (google/facebook). `VerificationToken` queda disponible para OTP/verificación puntual (no para login).
 
-Para registrarse con email, el schema de dominio incluye `account_email` (canal email con `password_hash`). El `VerificationToken` de Auth.js queda disponible para OTP/verificación puntual (no para login).
+**Estructura implementada (2026-09-03):**
+- `src/lib/auth/config.ts` → `NextAuthConfig` db-free (OAuth Google/Facebook + callbacks JWT + `pages.signIn`), usado por el proxy (edge).
+- `src/lib/auth/index.ts` → `NextAuth({ adapter: PrismaAdapter(db), ...authConfig, providers: [OAuth..., Credentials] })`. El provider Credentials depende de la BD (authorize con bcrypt), por eso se agrega acá, no en config.
+- `src/lib/auth/actions.ts` → server action `register()` (bcrypt, 4 datos obligatorios + email + passwordHash).
+- `src/app/api/auth/[...nextauth]/route.ts` → `export const { GET, POST } = handlers` + `dynamic = 'force-dynamic'`.
+- `src/proxy.ts` → middleware Next 16 de auth (edge, sin BD).
 
 **Variables de entorno requeridas (Auth.js v5):**
 ```
 AUTH_SECRET=...
+AUTH_TRUST_HOST=true            # en dev; en prod usar AUTH_URL
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
 AUTH_FACEBOOK_ID=...
@@ -465,6 +493,7 @@ ALTER TABLE "booking_services" FORCE ROW LEVEL SECURITY;
 
 -- Policy simétrica: read (USING) + write (WITH CHECK) con la misma expresión.
 -- current_setting('...', true) → NULL si falta → fail-closed (0 filas), no error.
+-- Las columnas físicas usan la convención de Prisma (camelCase): "tenantId".
 CREATE POLICY tenant_isolation ON "booking_services"
   USING ("tenantId" = current_setting('app.tenant_id', true)::int)
   WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::int);
@@ -568,7 +597,7 @@ src/
 3. **Capa de datos Prisma 7 (parcialmente hecho en Fase 0):** `prisma/schema.prisma` + `prisma.config.ts` + `src/lib/prisma/db.ts` (singleton con driver adapter) + `src/generated/prisma-client`. Comandos: `npm run db:generate`, `db:check`, `db:push`.
 4. **Traducir `docs/schema.dbml` a Prisma** (identidad + canales + dominio) y correr `npm run db:migrate` para generar la migración, alineando `users.age`/`users.gender` a `not null` (enum `Gender`).
 5. Crear estructura NextAuth (`config.ts`, `index.ts`, route handler, `dynamic = 'force-dynamic'`); el `PrismaAdapter` usa el misvo `db` de `lib/prisma/db.ts`.
-6. Implementar login page (`/login`) con Google/Facebook/Email (password + sesión persistente; `account_email`).
+6. Implementar login page (`/login`) con Google/Facebook/Email (password + sesión persistente vía Auth.js; provider "credentials" y OAuth).
 7. Crear `src/proxy.ts` con auth check + identificación de tenant (subdomain/path).
 8. Activar RLS (migración SQL) en tablas de dominio.
 9. Implementar capa `lib/tenant/` para resolver tenantId e inyectar `SET LOCAL` (transacción/middleware sobre el cliente Prisma 7).

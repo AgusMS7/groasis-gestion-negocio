@@ -12,10 +12,33 @@
 // RLS / MULTITENANCY (decidido): shared-schema + RLS. TODA tabla tenant-scoped
 // lleva su propio tenant_id (denormalización INTENCIONAL para RLS — ver notas
 // "NOTA PARA EL REVIEWER" en booking_services, employee_services, employee_hours,
-// employee_hour_days, business_hour_days). No "corregir" esa redundancia: es la
-// práctica recomendada de multitenancy en PostgreSQL (ver docs/decisions.md).
+// employee_hour_days, business_hour_days y exceptions). No "corregir" esa
+// redundancia: es la práctica recomendada de multitenancy en PostgreSQL
+// (ver docs/decisions.md).
 //
-// Pendiente: validación general del schema y traducción a Prisma.
+// Traducción a Prisma: HECHA (2026-09-03) → prisma/schema.prisma.
+// Este DBML es la FUENTE DE VERDAD del DISEÑO (entidades, relaciones, tipos,
+// enums, constraints). El schema de Prisma es la fuente de verdad del CÓDIGO.
+//
+// NAMING: este archivo usa snake_case por ser formato de dibujo (dbdiagram.io).
+// En prisma/schema.prisma se usa la convención NATIVA de Prisma (modelos
+// PascalCase, campos camelCase): las columnas/tablas físicas quedan en
+// camelCase. No confundir: el diseño es el mismo, solo cambia el estilo de
+// nombre. Excepción: el modelo User mapea a la tabla "User" existente.
+//
+// Ver decisiones de traducción (naming, tipo time→String, User.email,
+// onDelete, alcance Auth.js) en el encabezado de prisma/schema.prisma.
+// La migración a la BD se APLICÓ (2026-09-03, migración dominio_completo).
+//
+// DECISIÓN 2026-09-03 (Auth.js ESTÁNDAR): se eliminaron los canales
+// account_email / account_google / account_facebook; la autenticación y el
+// registro se delegan COMPLETO a Auth.js (modelo `accounts` estándar:
+// credentials para email+password y oauth para Google/Facebook).
+// `whatsapp_contact` quedó como dato de CONTACTO (no login). Consecuencia:
+// `users.id` pasó a cuid (String) por requisito del PrismaAdapter estándar,
+// y las FK user_id de user_tenants / bookings / whatsapp_contact son String.
+// No se usa el modelo `sessions` (estrategia JWT); `verification_tokens`
+// queda para OTP/recuperación de contraseña.
 // ============================================
 
 Project groasis {
@@ -83,17 +106,23 @@ enum ExceptionScope {
 
 // ========== USER (nivel 1 — identidad) ==========
 // El "user" es la persona (identidad). Cubre a registrados y no registrados.
-// name/surname/gender/age son SIEMPRE obligatorios: se obtienen del
-// canal de registro (Google, ingreso del usuario, o preguntando por
-// WhatsApp). Un "user" se crea al completar un registro.
+// name/surname/gender/age son SIEMPRE obligatorios: se obtienen al
+// registrarse/loguearse (registro común, OAuth de Google/Facebook, o
+// preguntando por WhatsApp). Un "user" se crea al completar un registro.
 //
-// 3NF: los canales de autenticación/registro viven en tablas separadas
-// (nivel 2), NO como atributos del user. Un user puede tener varios
-// canales (0..N), lo que permite la deduplicación que el admin configura
-// cuando dos registros resultan ser la misma persona.
+// AUTENTICACIÓN / REGISTRO (DECISIÓN 2026-09-03 — Auth.js ESTÁNDAR):
+// El login/registro se delega por COMPLETO a Auth.js. Los canales
+// account_email / account_google / account_facebook se ELIMINAN: el
+// email+password y el OAuth (Google/Facebook) viven en el modelo `accounts`
+// estándar de Auth.js (no en tablas propias). `whatsapp_contact` es un dato
+// de CONTACTO (número de teléfono), NO un canal de login. Email y
+// email_verified_at viven en `users` (Auth.js los usa para la sesión).
+// user.id es cuid (String) — requisito del PrismaAdapter estándar de Auth.js.
 
 Table users {
-  id integer [pk, increment]
+  id string [pk] // cuid (Auth.js requiere String id)
+  email varchar(255) [unique, null]
+  email_verified_at timestamp [null]
   name varchar(255) [not null]
   surname varchar(255) [not null]
   gender Gender [not null]
@@ -102,60 +131,49 @@ Table users {
   updated_at timestamp [default: `now()`]
 }
 
-// ========== CANALES DE IDENTIFICACION / REGISTRO (nivel 2) ==========
-// Un canal = una forma en que la persona se identifica/registra.
-// Cada canal referencia a un user. Los datos de registro son
-// específicos de cada canal, por eso viven acá y no en user.
+// ========== AUTH (Auth.js — nivel 2) ==========
+// Modelo `accounts` ESTÁNDAR de @auth/prisma-adapter. Cubre email+password
+// (provider "credentials") y OAuth (provider "google"/"facebook").
+// Un mismo user puede tener varios accounts (varios proveedores).
+// NO se usa el modelo `sessions`: estrategia JWT (sesión stateless).
+// `verification_tokens` queda para OTP/recuperación de contraseña (NO login).
 
-// Email + password (registro/login por email).
-// El password se guarda como HASH, nunca en claro. Magic Link queda
-// descartado para login; el email ya registra password y sesión persistente.
-Table account_email {
-  id integer [pk, increment]
-  user_id integer [ref: > users.id, not null]
-  email varchar(255) [unique, not null]
-  password_hash varchar(255) [not null]
-  email_verified_at timestamp [null]
-  created_at timestamp [default: `now()`]
+Table accounts {
+  id string [pk] // cuid
+  user_id string [ref: > users.id, not null] // cuid de users.id
+  type varchar(255) [not null] // "oauth" | "credentials"
+  provider varchar(255) [not null] // "google" | "facebook" | "credentials"
+  provider_account_id varchar(255) [not null]
+  refresh_token text [null]
+  access_token text [null]
+  expires_at integer [null]
+  token_type varchar(255) [null]
+  scope varchar(255) [null]
+  id_token text [null]
+  session_state varchar(255) [null]
 
   indexes {
+    (provider, provider_account_id) [unique]
     (user_id)
   }
 }
 
-// Google OAuth.
-Table account_google {
-  id integer [pk, increment]
-  user_id integer [ref: > users.id, not null]
-  google_id varchar(255) [unique, not null]
-  email varchar(255) [unique, null]
-  image varchar(500) [null]
-  created_at timestamp [default: `now()`]
+Table verification_tokens {
+  identifier varchar(255)
+  token varchar(255)
+  expires timestamp [not null]
 
   indexes {
-    (user_id)
+    (identifier, token) [unique]
   }
 }
 
-// Facebook OAuth (separado de Google — dato distinto de autenticación).
-Table account_facebook {
-  id integer [pk, increment]
-  user_id integer [ref: > users.id, not null]
-  facebook_id varchar(255) [unique, not null]
-  email varchar(255) [unique, null]
-  image varchar(500) [null]
-  created_at timestamp [default: `now()`]
-
-  indexes {
-    (user_id)
-  }
-}
-
-// WhatsApp: básico por ahora — solo asociamos el número.
-// (No sabemos cómo se implementará; el resto de info se define después.)
+// WhatsApp: dato de CONTACTO (número de teléfono), NO es login.
+// El user puede reservar por WhatsApp sin loguearse; el admin asocia el
+// número a un user existente o crea un user sin vía de login.
 Table whatsapp_contact {
-  id integer [pk, increment]
-  user_id integer [ref: > users.id, null]
+  id string [pk] // cuid
+  user_id string [ref: > users.id, null] // cuid de users.id
   phone_number varchar(50) [unique, not null]
   created_at timestamp [default: `now()`]
 
@@ -184,7 +202,7 @@ Table whatsapp_contact {
 
 Table user_tenants {
   id integer [pk, increment]
-  user_id integer [ref: > users.id, not null]
+  user_id string [ref: > users.id, not null] // cuid de users.id
   tenant_id integer [ref: > tenants.id, not null]
   role StaffRole [not null, default: 'professional']
   active boolean [not null, default: true]
@@ -343,6 +361,11 @@ Table employee_hour_days {
 //   - employee_id NULL + scope 'business' → excepción del LOCAL, compartida:
 //     afecta al market/disponibilidad de todos los empleados. NO se copia a
 //     cada empleado (evita duplicación — 3NF); se consulta "local abierto".
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenant_id (NO corregir):
+// exceptions es tenant-scoped y lleva tenant_id propio (índice líder), por el
+// mismo motivo de RLS que el resto: política simple `tenant_id = current_setting`
+// con index scan, sin subqueries/joins por fila.
 
 Table exceptions {
   id integer [pk, increment]
@@ -380,7 +403,7 @@ Table bookings {
   id integer [pk, increment]
   tenant_id integer [ref: > tenants.id, not null]
   employee_id integer [ref: > employees.id, not null]
-  user_id integer [ref: > users.id, not null]
+  user_id string [ref: > users.id, not null] // cuid de users.id
   start_at timestamp [not null]
   end_at timestamp [not null]
   status BookingStatus [not null, default: 'pending']

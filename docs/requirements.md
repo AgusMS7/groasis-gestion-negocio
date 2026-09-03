@@ -44,7 +44,7 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 - **Como cliente**, quiero que Groasis me reconozca independientemente del canal que use, para no tener que repetir mi información.
 - **Como cliente**, quiero que mi identidad sea mínima y persistente, para no sentir que estoy siendo perfilado excesivamente.
 
-> **Modelo (decidido 2026-09-03):** el cliente SIEMPRE es un `user` (identidad global). No hay tabla `clients` separada. Un cliente que reserva puede hacerlo **sin loguearse** (se le pregunta el mínimo: nombre y WhatsApp); el admin puede agregar clientes manualmente creando un `user` sin canales.
+> **Modelo (decidido 2026-09-03):** el cliente SIEMPRE es un `user` (identidad global). No hay tabla `clients` separada. Un cliente que reserva puede hacerlo **sin loguearse** (se le pregunta el mínimo: nombre y WhatsApp); el admin puede agregar clientes manualmente creando un `user` sin cuentas de auth.
 
 ### Servicios
 
