@@ -95,9 +95,11 @@ La documentación del proyecto (visión, arquitectura, decisiones, requisitos, r
 
 ---
 
-## 📄 Licencia
+## 📄 Autoría y uso
 
-Este proyecto está bajo la licencia MIT. Siéntete libre de usarlo, modificarlo y compartirlo.
+Proyecto **personal** de **Agustín Sandoval**.
+
+No está pensado para uso público ni para ser adoptado por terceros; es un proyecto de aprendizaje y desarrollo propio. **Reservados todos los derechos.**
 
 ---
 
