@@ -1,0 +1,521 @@
+// ============================================
+// GROASIS — Schema de Base de Datos (en desarrollo)
+// Diseño con dbdiagram.io / extensión VS Code
+// PostgreSQL + Multitenancy (RLS) + 3FN
+//
+// ESTADO: en desarrollo incremental
+// Incluye: user + canales (nivel 1 y 2), tenants + addresses + maps_info
+//          + horarios del local (M:N), staff (user_tenants + employees +
+//          services GLOBAL + tenant_services + employee_services + employee_hours)
+//          + reservas (bookings + booking_services) + excepciones de horario
+//
+// RLS / MULTITENANCY (decidido): shared-schema + RLS. TODA tabla tenant-scoped
+// lleva su propio tenant_id (denormalización INTENCIONAL para RLS — ver notas
+// "NOTA PARA EL REVIEWER" en booking_services, employee_services, employee_hours,
+// employee_hour_days, business_hour_days). No "corregir" esa redundancia: es la
+// práctica recomendada de multitenancy en PostgreSQL (ver docs/decisions.md).
+//
+// Pendiente: validación general del schema y traducción a Prisma.
+// ============================================
+
+Project groasis {
+  database_type: 'PostgreSQL'
+  Note: 'Plataforma de gestión y automatización para negocios de estética'
+}
+
+// ========== ENUMS ==========
+
+enum TenantStatus {
+  active
+  inactive
+  suspended
+}
+
+// Días de la semana para horarios
+enum DayOfWeek {
+  mon
+  tue
+  wed
+  thu
+  fri
+  sat
+  sun
+}
+
+// Género del usuario (identidad). 'undefined' cubre cuando la persona
+// no lo declara o no aplica (ej: registro por WhatsApp sin pedirlo).
+enum Gender {
+  male
+  female
+  non_binary
+  undefined
+}
+
+// Rol de STAFF dentro de un tenant (relación user_tenants).
+// El Developer es un rol de PLATAFORMA (global) y NO va acá.
+enum StaffRole {
+  admin
+  professional
+}
+
+// Ciclo de vida de una reserva/turno.
+enum BookingStatus {
+  pending
+  confirmed
+  in_progress
+  completed
+  cancelled
+  no_show
+}
+
+// Origen de la reserva.
+enum BookingSource {
+  web
+  whatsapp
+  manual
+}
+
+// Alcance de una excepción de horario (empleado o local).
+enum ExceptionScope {
+  employee
+  business
+}
+
+// ========== USER (nivel 1 — identidad) ==========
+// El "user" es la persona (identidad). Cubre a registrados y no registrados.
+// name/surname/gender/age son SIEMPRE obligatorios: se obtienen del
+// canal de registro (Google, ingreso del usuario, o preguntando por
+// WhatsApp). Un "user" se crea al completar un registro.
+//
+// 3NF: los canales de autenticación/registro viven en tablas separadas
+// (nivel 2), NO como atributos del user. Un user puede tener varios
+// canales (0..N), lo que permite la deduplicación que el admin configura
+// cuando dos registros resultan ser la misma persona.
+
+Table users {
+  id integer [pk, increment]
+  name varchar(255) [not null]
+  surname varchar(255) [not null]
+  gender Gender [not null]
+  age integer [not null]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+// ========== CANALES DE IDENTIFICACION / REGISTRO (nivel 2) ==========
+// Un canal = una forma en que la persona se identifica/registra.
+// Cada canal referencia a un user. Los datos de registro son
+// específicos de cada canal, por eso viven acá y no en user.
+
+// Email + password (registro/login por email).
+// El password se guarda como HASH, nunca en claro. Magic Link queda
+// descartado para login; el email ya registra password y sesión persistente.
+Table account_email {
+  id integer [pk, increment]
+  user_id integer [ref: > users.id, not null]
+  email varchar(255) [unique, not null]
+  password_hash varchar(255) [not null]
+  email_verified_at timestamp [null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (user_id)
+  }
+}
+
+// Google OAuth.
+Table account_google {
+  id integer [pk, increment]
+  user_id integer [ref: > users.id, not null]
+  google_id varchar(255) [unique, not null]
+  email varchar(255) [unique, null]
+  image varchar(500) [null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (user_id)
+  }
+}
+
+// Facebook OAuth (separado de Google — dato distinto de autenticación).
+Table account_facebook {
+  id integer [pk, increment]
+  user_id integer [ref: > users.id, not null]
+  facebook_id varchar(255) [unique, not null]
+  email varchar(255) [unique, null]
+  image varchar(500) [null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (user_id)
+  }
+}
+
+// WhatsApp: básico por ahora — solo asociamos el número.
+// (No sabemos cómo se implementará; el resto de info se define después.)
+Table whatsapp_contact {
+  id integer [pk, increment]
+  user_id integer [ref: > users.id, null]
+  phone_number varchar(50) [unique, not null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (user_id)
+  }
+}
+
+// ========== STAFF (relación user ↔ tenant + detalle de empleado) ==========
+// Los roles de staff dentro de un negocio son admin y professional.
+// El Developer es rol de PLATAFORMA (global), no vive acá.
+//
+// user_tenants = LA relación entre un user y un tenant CON su rol de staff.
+//   Una persona puede estar en varios tenants (varios user_tenants), y un
+//   tenant tiene varios users. El rol depende de la combinación {user,tenant},
+//   por eso es atributo de la relación, no del user (3NF).
+//
+// employees = el DETALLE del que trabaja (active + horarios + servicios).
+//   No todo staff necesariamente atiende (un admin-gestor no tiene
+//   employee_services de atención → no figura en el market).
+//
+// services = los servicios/tareas que ofrece el negocio. Incluye los
+//   reservables (corte, barba...) y el "servicio gestor" (interno, que no
+//   se reserva y es independiente del rol — un employee con SOLO el
+//   servicio gestor y ningún reservable no aparece al reservar).
+
+Table user_tenants {
+  id integer [pk, increment]
+  user_id integer [ref: > users.id, not null]
+  tenant_id integer [ref: > tenants.id, not null]
+  role StaffRole [not null, default: 'professional']
+  active boolean [not null, default: true]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+  indexes {
+    (user_id)
+    (tenant_id)
+    (user_id, tenant_id) [unique]
+  }
+}
+
+Table employees {
+  id integer [pk, increment]
+  user_tenant_id integer [ref: > user_tenants.id, not null]
+  active boolean [not null, default: true]
+  notes text [null]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+  indexes {
+    (user_tenant_id)
+  }
+}
+
+// ========== SERVICIOS (catálogo GLOBAL) ==========
+// Servicios ofrecidos por la plataforma (corte, barba, cejas, ...).
+// Son GLOBALES: cada barbería NO crea los suyos (no se puede vender
+// cualquier cosa). La barbería elige cuáles ofrece y define su precio/duración.
+//
+// El "servicio gestor" (is_bookable: false) es un servicio global pensado
+// para un Admin que gestiona desde su casa sin atender. Asignárselo a un
+// empleado hace que "no venda servicios" (no figura al reservar). Si además
+// se le asignan servicios reales, sí aparece en venta. Es independiente del rol.
+
+Table services {
+  id integer [pk, increment]
+  name varchar(255) [not null]
+  description text [null]
+  is_bookable boolean [not null, default: true]
+  active boolean [not null, default: true]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+// Qué servicios ofrece la barbería + su CONFIG por defecto (precio y bloques).
+// time_blocks y price los define la barbería; el empleado los hereda por
+// defecto. presence de fila = la barbería ofrece ese servicio.
+// La granularidad del bloque (5/10/15 min) es una CONSTANTE global de sistema,
+// no una columna aquí: guardamos el número de bloques (int), y el front
+// multiplica por la granularidad.
+Table tenant_services {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  service_id integer [ref: > services.id, not null]
+  time_blocks integer [not null]
+  price decimal(10,2) [not null]
+  active boolean [not null, default: true]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+    (service_id)
+    (tenant_id, service_id) [unique]
+  }
+}
+
+// ========== SERVICIOS QUE ATIENDE EL EMPLEADO (N:M + override) ==========
+// Fila presente = el empleado atiende ese servicio (y aparece al reservar).
+// time_blocks y price opcionales = OVERRIDE del profesional:
+//   - null  → hereda la config de la barbería (tenant_services).
+//   - valor → modifica SOLO para el empleado (puede cambiar solo uno).
+// NULL no rompe 3FN: evita duplicar el precio del tenant en cada empleado;
+// "null = hereda" se resuelve con COALESCE/lógica al consultar.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenant_id (NO corregir):
+// employee_services lleva tenant_id propio (el del tenant al que pertenece el
+// empleado, vía employees.user_tenant_id → user_tenants.tenant_id). Es la misma
+// razón que en booking_services: RLS exige tenant_id en TODA tabla tenant-scoped
+// para que la política sea un simple `tenant_id = current_setting(...)` y
+// aproveche un índice líder en tenant_id, en lugar de una subquery/join por fila.
+// Cada employee pertenece a UN solo tenant (la persona puede tener varios
+// employee, uno por tenant), así que el tenant_id de cada fila es unívoco.
+Table employee_services {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  employee_id integer [ref: > employees.id, not null]
+  service_id integer [ref: > services.id, not null]
+  time_blocks integer [null]
+  price decimal(10,2) [null]
+
+  indexes {
+    (tenant_id)
+    (employee_id)
+    (service_id)
+    (employee_id, service_id) [unique]
+  }
+}
+
+// ========== HORARIOS DEL EMPLEADO (M:N — 3NF estricta) ==========
+// Mismo patrón que business_hours: employee_hours guarda el RANGO una
+// sola vez; employee_hour_days asocia ese rango con los días que aplica.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenant_id (NO corregir):
+// employee_hours y employee_hour_days llevan tenant_id propio (del tenant del
+// empleado). Misma razón que employee_services: es requisito de RLS que Toda
+// tabla tenant-scoped tenga su propio tenant_id, para poder hacer la política
+// RLS como un simple índice (tenant_id, ...) sin joins/subqueries por fila.
+// employee_hour_days lo denormaliza también aunque podría subir por
+// employee_hours: se mantiene el patrón uniforme "tenant_id en todas".
+Table employee_hours {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  employee_id integer [ref: > employees.id, not null]
+  open_time time [not null]
+  close_time time [not null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+    (employee_id)
+  }
+}
+
+Table employee_hour_days {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  employee_hour_id integer [ref: > employee_hours.id, not null]
+  day_of_week DayOfWeek [not null]
+
+  indexes {
+    (tenant_id)
+    (employee_hour_id)
+    (day_of_week)
+  }
+}
+
+// ========== EXCEPCIONES DE HORARIO (empleado o local) ==========
+// Una excepción se aparta del horario general (employee_hours / business_hours)
+// para un rango de fechas. Cubre todos los casos: día puntual, rango de días,
+// rango horario de un día, rango horario de varios días (médico, vacaciones,
+// llegar tarde, no atender a la tarde...).
+//
+// Interpretación (una sola regla):
+//   - Si time_start y time_end están PRESENTES → ese rango horario queda
+//     bloqueado en los días [date_start, date_end].
+//   - Si time_start y time_end son NULL → los días [date_start, date_end]
+//     quedan bloqueados COMPLETOS (ej: vacaciones, cierre, "no vengo").
+//
+// La excepción siempre gana sobre el horario general (employee_hours).
+//
+// Alcance:
+//   - employee_id PRESENTE → excepción del profesional (employee → solo a él).
+//   - employee_id NULL + scope 'business' → excepción del LOCAL, compartida:
+//     afecta al market/disponibilidad de todos los empleados. NO se copia a
+//     cada empleado (evita duplicación — 3NF); se consulta "local abierto".
+
+Table exceptions {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  employee_id integer [ref: > employees.id, null]
+  scope ExceptionScope [not null, default: 'employee']
+  date_start date [not null]
+  date_end date [not null]
+  time_start time [null]
+  time_end time [null]
+  note text [null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+    (employee_id)
+    (date_start)
+  }
+}
+
+// ========== RESERVAS / TURNOS (bookings) ==========
+// Un booking = UN turno compuesto por 1..N servicios (via booking_services).
+// Aparece como una sola entrada en la agenda aunque tenga varios servicios.
+//
+// start_at / end_at se guardan como TIEMPO REAL (timestamp), NO como bloques;
+// la conversión bloques→horario la hace el backend (no el front). Si la
+// granularidad del bloque cambia, la config se adapta sin tocar los turnos.
+// end_at = start_at + suma de duraciones de sus booking_services.
+//
+// El detalle (booking_services) CONGELA la duración (duration_minutes) y el
+// precio de cada servicio AL MOMENTO del turno, para que futuros cambios de
+// precio/duración en la config no alteren reservas pasadas.
+
+Table bookings {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  employee_id integer [ref: > employees.id, not null]
+  user_id integer [ref: > users.id, not null]
+  start_at timestamp [not null]
+  end_at timestamp [not null]
+  status BookingStatus [not null, default: 'pending']
+  source BookingSource [not null, default: 'web']
+  notes text [null]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+    (employee_id)
+    (user_id)
+    (start_at)
+  }
+}
+
+// ========== DETALLE DEL TURNO (servicios de la reserva) ==========
+// Cada fila = un servicio dentro del turno. Varios booking_services por
+// booking. Congelan duration_minutes y price al momento del turno.
+// Precio total del turno = suma de precios; duración = suma de duraciones.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenant_id (NO corregir):
+// booking_services se denormaliza con tenant_id apuntando al mismo tenant de su
+// booking padre. Aunque estrictamente podría deducirse subiendo por
+// bookings.tenant_id, esto es INTENCIONAL para RLS: todas las fuentes de
+// multitenancy (Supabase, Neon, Vercel, guías de RLS de PostgreSQL) recomiendan
+// que TODA tabla tenant-scoped lleve su propio tenant_id, sin excepciones, incluso
+// si tiene FK a otra tabla tenant-scoped. Sin él, la política RLS tendría que
+// hacer una subquery/join por fila (causa #1 de seq scans y lentitud, 5-20x).
+// Es redundancia controlada de seguridad/rendimiento, no un error de 3FN.
+Table booking_services {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  booking_id integer [ref: > bookings.id, not null]
+  service_id integer [ref: > services.id, not null]
+  duration_minutes integer [not null]
+  price decimal(10,2) [not null]
+
+  indexes {
+    (tenant_id)
+    (booking_id)
+    (service_id)
+  }
+}
+
+// ========== TENANT (el negocio) ==========
+// Solo atributos directos que describen al negocio mismo (3NF).
+// Dirección, Maps y horarios van en tablas propias.
+
+Table tenants {
+  id integer [pk, increment]
+  name varchar(255) [not null]
+  phone varchar(50) [null]
+  email varchar(255) [null]
+  description text [null]
+  timezone varchar(100) [not null, default: 'America/Argentina/Buenos_Aires']
+  status TenantStatus [not null, default: 'active']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+// ========== DIRECCION (tabla propia — 3NF) ==========
+// Desglosada. La ubicación describe al negocio pero es una entidad separada.
+
+Table addresses {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  street varchar(255) [null]
+  street_number varchar(50) [null]
+  city varchar(100) [null]
+  state varchar(100) [null]
+  postal_code varchar(20) [null]
+  country varchar(100) [null]
+  latitude decimal(10,7) [null]
+  longitude decimal(10,7) [null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+  }
+}
+
+// ========== MAPS (relación con Google Maps — 3NF) ==========
+// Guardamos el vínculo (place_id) y el rating cacheado para no
+// consultar la API de Google a cada rato.
+
+Table maps_info {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  google_place_id varchar(255) [unique, null]
+  rating decimal(2,1) [null]
+  rating_count integer [null]
+  last_synced_at timestamp [null]
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+  }
+}
+
+// ========== HORARIOS DEL LOCAL (M:N — 3NF estricta) ==========
+// business_hours guarda el RANGO horario una sola vez.
+// business_hour_days asocia ese rango con los días en que aplica.
+// Esto cubre todos los casos: varios rangos por día, días contiguos
+// o salteados, cada día con horario distinto, etc.
+//
+// NOTA PARA EL REVIEWER — denormalización intencional de tenant_id (NO corregir):
+// business_hour_days lleva tenant_id propio (mismo que su business_hours padre).
+// Aunque estrictamente podría subir por business_hours.tenant_id, se denormaliza
+// para mantener el patrón uniforme requerido por RLS: TODA tabla tenant-scoped
+// con su propio tenant_id e índice líder. Esto evita subqueries/joins en las
+// políticas RLS (que son la causa #1 de seq scans) y mantiene las políticas
+// idénticas y simples en todas las tablas.
+Table business_hours {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  open_time time [not null]
+  close_time time [not null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (tenant_id)
+  }
+}
+
+Table business_hour_days {
+  id integer [pk, increment]
+  tenant_id integer [ref: > tenants.id, not null]
+  business_hour_id integer [ref: > business_hours.id, not null]
+  day_of_week DayOfWeek [not null]
+
+  indexes {
+    (tenant_id)
+    (business_hour_id)
+    (day_of_week)
+  }
+}

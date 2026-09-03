@@ -8,7 +8,7 @@ Groasis es una plataforma de gestión y automatización para barberías y servic
 
 ## Stack técnico
 
-- Next.js 15 (App Router)
+- Next.js 16 (App Router)
 - TypeScript
 - Tailwind CSS
 - shadcn/ui (style: New York)

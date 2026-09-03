@@ -8,7 +8,7 @@ Su función es preservar el razonamiento, las hipótesis abiertas y las pregunta
 
 ## Líneas de razonamiento vigentes
 
-- Stack confirmado: Next.js 15 (App Router) + TypeScript + PostgreSQL (Neon) + Prisma + NextAuth.js v5 (Google OAuth + JWT + roles por tenant) + shadcn/ui (New York, base color por definir) + Tailwind + TanStack Query + Pusher/Ably (real-time, Fase 4) + Vercel. Monolito modular, multitenancy desde día 1, RLS + Middleware, API-first con SSR híbrido.
+- Stack confirmado: Next.js 16 (App Router) + TypeScript + PostgreSQL (Neon) + Prisma 7 (estable) + NextAuth.js v5 (Google, Facebook, Email con password + JWT + roles por tenant) + shadcn/ui (Nova, base-nova) + Tailwind v4 + TanStack Query + Pusher/Ably (real-time, Fase 4) + Vercel. Monolito modular, multitenancy desde día 1, RLS + Proxy, API-first con SSR híbrido.
 - Alternativa descartada: Spring Boot + React separado — multiplica infraestructura (dos repos, dos despliegues, dos lenguajes), duplica el esfuerzo de un solo dev y no alinea con el perfil de portfolio fullstack moderno.
 - Decisión de multitenancy en BD confirmada: RLS de PostgreSQL + middleware Next.js (no solo columna `tenantId` en queries). Defensa en profundidad: aislamiento garantizado a nivel de BD aunque el código de la aplicación falle.
 - La arquitectura es monolito modular con multitenancy desde el día 1, RLS en PostgreSQL + Middleware de Next.js. Confirmado en `docs/decisions.md`.
@@ -19,22 +19,27 @@ Su función es preservar el razonamiento, las hipótesis abiertas y las pregunta
 - "Automatizar lo normal y hacer visible lo extraordinario" es el principio rector de cada decisión de producto.
 - **Diseño del portal cliente:** La pantalla principal se estructura en 4 bloques invisibles (filtros, mapa, mejor opción, resultados). Sistema de colores de disponibilidad (verde/amarillo/gris). Comunicación visual con iconos ✓/✗ para servicios. Popup de reserva sin navegación. Filtros de rango para día y horario. Ver `docs/design.md`.
 - **Servicios dinámicos:** Cada barbería configura sus servicios con precios y duraciones variables. El sistema calcula disponibilidad según la combinación de servicios seleccionados por el cliente.
-- **Identidad de marca:** En proceso con Brandolia. La marca debe transmitir: calma, eficiencia, profesionalismo, modernidad. El nombre "Groasis" evoca un oasis donde convergen todos los canales de comunicación. Pendiente definir paleta, tipografía y logo.
+- **Identidad de marca:** Paleta oficial definida en `docs/design.md`: light (12 colores), dark (13 colores), logo (4 colores). Tipografía: Rubik, Fira Sans Condensed, Telex. Iconos: Lucide React. Pendiente: radius, shadows y shadcn style/color.
+- **Diseño de schema con DBML:** El usuario quiere usar DBML (Database Markup Language) y dbdiagram.io para diseñar el schema de la base de datos visualmente. Esto permite colaborar y ver el diagrama ER en tiempo real. El schema se traducirá a Prisma después de la validación visual. Ver `docs/schema.dbml`.
 
 ## Decisiones todavía no confirmadas
 
 Las decisiones pendientes están listadas en `docs/decisions.md`. Aquí se registra el razonamiento estratégico que las rodea, no la lista en sí.
 
 - **shadcn/ui (style + base color):** ✅ DECIDIDO. Estilo Nova (base-nova), color base neutral. Los colores se personalizarán después en `globals.css` con la paleta de Groasis (teal, naranja, etc.).
-- **Proveedores de autenticación:** ✅ DECIDIDO. Google + Facebook + Email (Magic Link). Instagram no ofrece OAuth (limitación de Meta). El nombre y apellido se auto-completan desde Google/Facebook.
-- **Datos mínimos del usuario:** ✅ DECIDIDO. Nombre (obligatorio), apellido (obligatorio), edad (opcional), género (opcional). Estos datos se auto-completan desde el proveedor OAuth cuando están disponibles.
+- **Proveedores de autenticación:** ✅ DECIDIDO. Google + Facebook + Email (**con `password_hash` + sesión persistente**; Magic Link descartado para login — el email transaccional solo se usa para recuperación de contraseña). Instagram no ofrece OAuth (limitación de Meta). El nombre y apellido se auto-completan desde Google/Facebook.
+- **Datos mínimos del usuario:** ✅ DECIDIDO (actualizado 2026-09-02). Nombre, apellido, edad y género son **obligatorios** (los 4 se obtienen siempre: por Google/Facebook, ingreso del usuario, o preguntando por WhatsApp). En el diseño de schema (`schema.dbml`) estos 4 campos son `not null`. La edad es un `integer` (no fecha de nacimiento) y el género un enum (`male`/`female`/`non_binary`/`undefined`). *(Antes estaba anotado que edad/género eran opcionales; la decisión nueva es que los 4 son obligatorios — ver `decisions.md`.)*
+- **Identidad de marca:** ✅ DECIDIDO. Paleta oficial en `docs/design.md`. Tipografía: Rubik, Fira Sans Condensed, Telex. Iconos: Lucide React.
 - **Real-time (Pusher vs Ably):** ambos son viables. El SDK y el precio serán el factor discriminante. No presionar la elección antes de la Fase 4.
 - **WhatsApp Cloud API vs Twilio:** la visión prioriza WhatsApp como canal. La API directa de Meta es más alineada con "no depender de intermediarios", pero requiere evaluar limitaciones de formato y costos.
 - **Identidad cross-channel del cliente:** el matching por número de teléfono es la hipótesis más ligera. Se debe mantener simple. No construir un sistema de matching complejo.
 - **Email para confirmaciones:** proveedor ligero (Resend o similar). No es decisión bloqueante para la Fase 3.
-- **Esquema de precios de servicios:** el precio es un atributo del servicio pero no debe interferir con la disponibilidad. Separar la luz del precio de la lógica de espacios utilizables.
+- **Esquema de servicios y precios:** hay un **catálogo global de servicios** (sin `tenant_id`) y una **config por-tenant** (precio, duración, activo). El precio/duración no debe interferir con la disponibilidad. Separar la luz del precio de la lógica de espacios utilizables.
 - **Ratings externos:** aprovechar información existente (mapas) sin construir sistema propio. No es prioridad antes de Fase 6.
 - **Librería de mapas:** para el portal cliente se necesita integrar un mapa. Opciones: Mapbox, Leaflet, Google Maps. Evaluar según costo, facilidad de uso y rendimiento.
+- **Roles y niveles (decidido 2026-09-02):** 4 roles / 5 niveles. Developer (plataforma, global), Admin (por tenant), Employee/Professional (por tenant, observador), Client (registrado), Usuario no registrado (visitante → reserva por WhatsApp). Developer es rol de plataforma, NO por-tenant. Detalle en `docs/decisions.md`.
+- **Perfil del usuario no registrado:** al reservar por WhatsApp (o interactuar sin cuenta), se puede generar un perfil estático asociado a su número de WhatsApp, para que la barbería lo conozca como si se hubiera registrado. Hipótesis a validar en fases posteriores (3-5). Relacionado con identidad cross-channel.
+- **Validación de dirección real:** autocompletado con API de Google Maps en el frontend; la BD solo valida estructura (no "realidad").
 
 ## Hipótesis abiertas
 
@@ -42,7 +47,7 @@ Las decisiones pendientes están listadas en `docs/decisions.md`. Aquí se regis
 - El procesamiento de mensajes de WhatsApp en Fase 5 puede ser suficiente con matching de patrones simples, sin necesidad de IA.
 - El motor de disponibilidad puede implementarse con reglas modulares desde el inicio y crecer en complejidad sin reescribirse.
 - El mercado de barberías/servicios de estética validará el producto con un MVP que incluya agenda, reservas y WhatsApp.
-- El agente de diseño definirá la identidad visual (paleta, tipografía, radius, shadows, dark mode) antes de generar cualquier componente shadcn. Esto condiciona la ejecución de la Fase 0.
+- El agente de diseño definió la identidad visual (paleta, tipografía, dark mode) en `docs/design.md`. Pendiente: radius, shadows y shadcn style/color para la implementación.
 - La agenda semana/día es la pantalla más crítica para el profesional — su UX debe reflejar el flujo "llega → consulta agenda → atiende → se va".
 - El portal cliente sin login debe ser radicalmente simple: necesidad → buscar → filtrar → elegir → reservar.
 - El diseño de 4 bloques invisibles para la pantalla principal del cliente ha sido validado. Ver `docs/design.md`.
@@ -52,6 +57,16 @@ Las decisiones pendientes están listadas en `docs/decisions.md`. Aquí se regis
 - **Preguntar antes de ejecutar comandos:** El usuario prefiere que le expliquemos qué vamos a hacer antes de ejecutar comandos. No asumir que podemos ejecutar directamente. Explicar el qué, el por qué y las alternativas antes de proceder.
 - **Planificar, no implementar:** El usuario prefiere que el Planner documente decisiones y planifique, pero NO edite archivos de código ni ejecute comandos de implementación (contract.prisma, base de datos, etc.). La implementación corresponde a otras fases del equipo.
 - **Delegar al Architect:** Las decisiones técnicas de cómo implementar se delegan al Architect. El Planner define QUÉ se hace, el Architect define CÓMO se hace técnicamente.
+
+### Cómo el usuario toma decisiones (lecciones de la conversación, 2026-09-03)
+
+- **Separa "lo que dice la investigación" de "lo mejor para este proyecto".** El usuario valora presentar primero lo que dicen las fuentes/recomendaciones estándar y después decidir explícitamente qué aplicar al caso concreto de Groasis. No toma la recomendación genérica como verdad absoluta; la pondera contra las necesidades reales del proyecto.
+- **Pondera simplicidad vs complejidad.** Ante una decisión, quiere ver las opciones y su trade-off de complejidad, y elegir la que sea suficiente sin sobre-ingeniería. Si una parte del sistema puede ser más simple sin sacrificar lo esencial, prefiere lo simple.
+- **Aclara la justificación para que un reviewer no la "corrija".** Cuando se toma una decisión que rompe una regla estándar (por ejemplo, la denormalización intencional de `tenant_id` por RLS, que técnicamente viola 3FN), quiere que el motivo quede explícito en el código/documento (ej: `// NOTA PARA EL REVIEWER — ...`) para que nadie la revierta argumentando la regla "correcta".
+- **Valora la investigación con múltiples fuentes antes de decidir.** Antes de cerrar una decisión técnica importante, aprecia que se investigue en varias fuentes (Neon, Vercel, Supabase, guías oficiales) y se compare, en lugar de elegir por intuición o moda.
+- **Busca decisiones fundamentadas, no por moda.** No quiere elegir una tecnología/patrón simplemente porque sea popular. Quiere que la decisión se justifique respecto de las necesidades del proyecto y de la visión.
+
+> **Consecuencia para el equipo:** al proponer cualquier decisión técnica o de producto, presentar (1) lo que dice la investigación/recomendación, (2) qué propongo para Groasis y por qué (con su trade-off de complejidad), y (3) dejar la justificación escrita para que un reviewer no la revierta.
 
 ## Criterios de evaluación para futuras decisiones
 
@@ -142,12 +157,10 @@ npm test          # Ejecutar tests (si existen)
 - ¿Qué formato de mensaje de WhatsApp permite mejor experiencia para reservas y consultas de disponibilidad?
 - ¿Cómo integrar valoraciones de plataformas de mapas sin construir un sistema de reseñas propio ni depender de una API compleja?
 - ¿Cuál es el impacto real de las limitaciones de conexión del free tier de Neon cuando el volumen de tenants crezca?
-- ¿Qué estilo shadcn ("Default" vs "New York") y base color (Slate, Zinc, Stone, etc.) encajan mejor con una identidad "estética crece" — profesional, limpia, calma, confianza?
 - ¿Cómo estructurar CSS variables para permitir theming por tenant futuro (brand colors por barbería) sin romper el diseño base?
 - ¿Qué librería de mapas es la más adecuada para el portal cliente (Mapbox, Leaflet, Google Maps)? Evaluar costo, facilidad de uso, rendimiento y tier gratuito.
 - ¿Cómo implementar los sliders de rango de día y horario de forma responsive y táctil en móvil?
 - ¿Cómo manejar la carga de disponibilidad en tiempo real cuando el usuario ajusta los sliders sin generar demasiadas peticiones al servidor?
-- ¿Qué resultados genera Brandolia para la identidad de marca? ¿Son utilizables o requieren refinamiento manual?
 
 ---
 
@@ -165,34 +178,44 @@ npm test          # Ejecutar tests (si existen)
 
 ---
 
-## Estado actual de ejecución (sesión 2026-09-02)
+## Estado actual de ejecución (verificación 2026-09-02 post-corte de luz)
 
 | Item | Estado |
 |------|--------|
 | `create-next-app` ejecutado: `groasis-gestion-negocio/` con TS, Tailwind, ESLint, App Router, src/, Turbopack, alias @/* | ✅ Hecho |
 | `shadcn@latest init` ejecutado con estilo Nova (base-nova), color base neutral | ✅ Hecho |
-| Neon CLI configurado, proyecto vinculado (`cool-mouse-36470944`, branch `production`) | ✅ Hecho |
-| Prisma 8 instalado, contract emitido (schema mínimo) | ✅ Hecho |
-| Base de datos conectada (Neon PostgreSQL) | ✅ Hecho |
-| GitHub configurado, repo en `AgusMS7/groasis-gestion-negocio` | ✅ Hecho |
-| Workflow actualizado para español | ✅ Hecho |
-| Prisma schema completo (Tenant, User, Role, etc.) | ⏳ Pendiente Fase 0 (solo decisiones, no implementado) |
-| NextAuth.js (Google, Facebook, Email) | ⏳ Pendiente Fase 0 (solo decisiones, no implementado) |
+| Neon PostgreSQL configurado: proyecto `cool-mouse-36470944`, branch `production`, PG v18, región `aws-sa-east-1` | ✅ Hecho |
+| Prisma 7 stable configurado: `@prisma/client` + `@prisma/adapter-pg`, generador `prisma-client`, `prisma.config.ts`, cliente único `src/lib/prisma/db.ts` | ✅ Hecho |
+| Migración desde Prisma 8 RC (`@prisma/orm-postgres`, `@prisma/cli-engine`, contract-based) | ✅ Hecho |
+| Verificación de conexión repetible `npm run db:check` (tabla `user` con id, email, name, surname, age, gender) | ✅ Hecho |
+| GitHub configurado: repo `AgusMS7/groasis-gestion-negocio`, 3 commits en `main` | ✅ Hecho |
+| Workflow de Git documentado en español | ✅ Hecho |
+| **Archivos vacíos resueltos**: `layout.tsx` y `page.tsx` mínimos creados (build + type-check OK); `globals.css` pendiente de variables de paleta | ✅ Parcial |
+| Diseño del schema de dominio en `docs/schema.dbml` (identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` | ✅ En curso (validado visualmente) |
+| Traducción del `schema.dbml` a Prisma (sin tabla `clients`; `user_tenants` con rol; servicios catálogo global) | ⏳ Pendiente Fase 0 |
+| NextAuth.js v5 (Google, Facebook, Email) | ⏳ Pendiente Fase 0 |
+| `proxy.ts` (auth + tenant, Next.js 16) | ⏳ Pendiente Fase 0 |
 | RLS y Middleware | ⏳ Pendiente Fase 0 |
 | CI/CD | ⏳ Pendiente Fase 0 |
-| Agente de diseño | 🎨 Paleta definida: light, dark y logo + tipografía (Rubik, Fira Sans Condensed, Telex) + iconos (Lucide React, sin emojis) en `docs/design.md`. Pendiente: radius, shadows, shadcn style/color |
-| Diseño pantalla principal cliente | ✅ Definido en `docs/design.md` — estructura de 4 bloques, sistema de colores, cards, popup de reserva, responsive |
+| Agente de diseño | 🎨 Paleta definida: light, dark y logo + tipografía + iconos en `docs/design.md`. Pendiente: radius, shadows, shadcn style/color |
+| Diseño pantalla principal cliente | ✅ Definido en `docs/design.md` |
 | Pantallas priorizadas para diseñar | 📋 Login → Dashboard Pro → Agenda Semana → Agenda Día → Servicios CRUD → Profesionales → Portal Cliente → Selector Turno → Confirmación |
 
-**Próximo paso inmediato:** Continuar con el Architect para definir la implementación técnica de la Fase 0 (schema Prisma, NextAuth, Middleware, RLS).
+**Próximo paso inmediato:** 
+1. Continuar con el Architect para definir la implementación técnica de la Fase 0 (traducir `schema.dbml` a Prisma, NextAuth, proxy, RLS).
+2. Definir el schema Prisma 7 completo (identidad global + canales + dominio, sin tabla `clients`) + Auth.js y generar la migración inicial (`npm run db:migrate` o `db:push`).
 
-**Estado del diseño:** La pantalla principal del cliente está completamente definida en `docs/design.md`. Incluye estructura de 4 bloques, sistema de colores de disponibilidad, cards con iconos ✓/✗, popup de reserva, filtros de rango y responsive design. Listo para ser implementado por el agente de ejecución.
+**Estado del diseño:** La pantalla principal del cliente está completamente definida en `docs/design.md`. Listo para implementación.
 
-**Identidad de marca:** Paleta oficial definida en `docs/design.md`: light (12 colores), dark (13 colores), logo (4 colores). Tipografía: Rubik (logotipo), Fira Sans Condensed (subtítulos), Telex (cuerpo). Iconos: Lucide React (sin emojis). Instrucciones para v0 en `docs/v0-instructions.md`. Pendiente: radius, shadows y shadcn style/color decision.
+**Identidad de marca:** Paleta oficial definida en `docs/design.md`: light (12 colores), dark (13 colores), logo (4 colores). Tipografía: Rubik, Fira Sans Condensed, Telex. Iconos: Lucide React. Pendiente: radius, shadows y shadcn style/color.
 
-**shadcn/ui:** Estilo Nova instalado. Color base neutral (se personalizará después). Componente Button de ejemplo creado. `globals.css` actualizado con variables CSS para theming.
+**Neon + Prisma 7:** Neon PostgreSQL v18 funcionando. Tabla `user` en BD con 6 columnas. Cliente Prisma 7 único configurado (`src/lib/prisma/db.ts` + driver adapter) y verificación repetible vía `npm run db:check` (OK). La migración desde Prisma 8 RC está completa; ya no hay `contract.prisma` ni coexistencia de dos clientes.
 
-**Neon + Prisma:** Neon CLI instalado y autenticado. Proyecto `cool-mouse-36470944` vinculado. Base de datos PostgreSQL v18.6 en `aws-sa-east-1`. Prisma 8 instalado con schema mínimo (User: id, email, name). Contract emitido. Base de datos conectada y funcional.
+**DBML + dbdiagram.io:** El usuario decidió diseñar el schema usando DBML (Database Markup Language) con la extensión de VS Code de dbdiagram.io. Esto permite ver el diagrama ER visualmente mientras se edita el código. Se creó `docs/schema.dbml` con un proyecto DBML básico. El usuario quiere empezar de 0 con las entidades principales, discutirlas con el Architect y después traducir a Prisma. La extensión de VS Code debe instalarse con: `code --install-extension dbdiagram.dbdiagram-vscode`.
+
+**GitHub:** 3 commits en `main`. Último commit: `a0a4b78` (docs: agregar documentación del proyecto y workflow en español).
+
+**📌 Migración a Prisma 7 estable (2026-09-02):** Se descartó Prisma 8 RC (`@prisma/orm-postgres`, contract-based) en favor de Prisma 7 (versión recomendada para producción hoy). Un solo cliente `@prisma/client`, driver adapter `@prisma/adapter-pg`, `prisma.config.ts` para Migrate. Se crearon scripts `db:generate`, `db:push`, `db:migrate`, `db:deploy`, `db:studio`, `db:check`. Apareció un warning benigno de SSL en `db:check` (aviso de `pg-connection-string`) que no afecta la conexión.
 
 ---
 

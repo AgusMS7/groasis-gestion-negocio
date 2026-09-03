@@ -86,7 +86,7 @@ Ejemplo:
 feat(auth): agregar login con Google
 
 - Implementa el flujo de autorización con Google mediante NextAuth.
-- Añade variables de entorno GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET.
+- Añade variables de entorno AUTH_SECRET, AUTH_GOOGLE_ID y AUTH_GOOGLE_SECRET.
 - Actualiza la página de login para mostrar el botón de Google.
 
 Closes #57

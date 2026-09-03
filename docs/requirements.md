@@ -8,11 +8,11 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 
 | Módulo | Descripción |
 |--------|------------|
-| **Auth** | Autenticación de profesionales, clientes y administradores con Google OAuth y roles por tenant. |
+| **Auth** | Autenticación de profesionales, clientes y administradores con Google OAuth, Facebook, y email (password), con roles por tenant. |
 | **Tenants** | Gestión del negocio de estética: datos del local, configuración, usuarios del equipo. |
 | **Profesionales** | Perfil del profesional que atiende, servicios que realiza, horarios de disponibilidad. |
 | **Clientes** | Identidad mínima y persistente cross-channel del cliente. |
-| **Servicios** | Catálogo de servicios que ofrece el negocio (duración, precio, descripción). |
+| **Servicios** | **Catálogo global de la plataforma** + configuración por tenant (precio, duración). El admin selecciona/activa servicios del catálogo y configura su precio/duración en su negocio. |
 | **Agenda / Disponibilidad** | Núcleo operativo: rules de disponibilidad, horarios, bloqueos, generación de espacios utilizables. |
 | **Reservas** | Creación, modificación, cancelación y estado de los turnos desde cualquier canal. |
 | **Notificaciones** | Confirmaciones, recordatorios y alertas de situaciones extraordinarias. |
@@ -44,10 +44,12 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 - **Como cliente**, quiero que Groasis me reconozca independientemente del canal que use, para no tener que repetir mi información.
 - **Como cliente**, quiero que mi identidad sea mínima y persistente, para no sentir que estoy siendo perfilado excesivamente.
 
+> **Modelo (decidido 2026-09-03):** el cliente SIEMPRE es un `user` (identidad global). No hay tabla `clients` separada. Un cliente que reserva puede hacerlo **sin loguearse** (se le pregunta el mínimo: nombre y WhatsApp); el admin puede agregar clientes manualmente creando un `user` sin canales.
+
 ### Servicios
 
-- **Como profesional**, quiero crear servicios con nombre, duración y precio, para que el sistema los ofrezca al momento de reservar.
-- **Como administrador**, quiero activar o inactivar servicios, para controlar qué se ofrece en cada momento.
+- **Como profesional**, quiero que el sistema conozca el **catálogo global de servicios** (corte, barba, color, etc.) y poder **activa**r los que ofrezco con mi duración y precio, para que el sistema los ofrezca al momento de reservar.
+- **Como administrador**, quiero activar o inactivar servicios (config por-tenant) y ajustar precio/duración, para controlar qué se ofrece en cada momento.
 
 ### Agenda / Disponibilidad
 
@@ -92,14 +94,14 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 
 ### Auth
 
-- Dado que un profesional inicia sesión con Google → entonces el sistema le asigna su rol y tenant → y lo redirige a su dashboard.
+- Dado que un administrador inicia sesión → entonces el sistema le asigna su rol y tenant → y lo redirige a su dashboard.
 - Dado que un usuario no autenticado intenta ver la agenda → entonces se le redirige al flujo de login.
-- Dado que un profesional tiene el rol "owner" → entonces puede invitar y asignar roles a otros miembros del equipo.
+- Dado que un miembro del equipo tiene el rol "admin" dentro del tenant → entonces puede invitar y asignar roles a otros miembros del equipo.
 
 ### Tenants
 
-- Dado que el dueño crea un tenant → entonces el sistema configura el negocio con sus datos básicos → y el dueño es owner por defecto.
-- Dado que un owner invita a un profesional por email → entonces el profesional recibe una invitación → y puede unirse al negocio con su cuenta de Google.
+- Dado que el Developer crea un tenant → entonces el sistema configura el negocio con sus datos básicos → y se asigna un **Admin** al tenant (no existe rol OWNER por-tenant; el "dueño" se representa como Admin).
+- Dado que un admin invita a un profesional por email → entonces el profesional recibe una invitación → y puede unirse al negocio con su cuenta de Google.
 
 ### Agenda / Disponibilidad
 
@@ -148,7 +150,7 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 - **Validación con Zod** en cada entrada: todos los inputs del usuario se validan antes de procesarse.
 - **Middleware de Next.js**: autenticación y autorización verificadas antes de servir cualquier recurso.
 - **Roles por tenant**: cada acción se verifica contra el rol del usuario dentro del tenant.
-- **JWT seguro**: sesiones firmadas con `NEXTAUTH_SECRET`, cookies con atributos de seguridad.
+- **JWT seguro**: sesiones firmadas con `AUTH_SECRET`, cookies con atributos de seguridad.
 
 ### Accesibilidad (a11y)
 

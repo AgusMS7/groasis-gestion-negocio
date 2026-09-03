@@ -1,27 +1,30 @@
 # Groasis - Gestión de Negocio
 
-> **Un ERP ligero y completo para pymes, creado por un solo desarrollador apasionado por simplificar la gestión empresarial.**
+> **Plataforma de gestión de agenda y reservas para barberías, peluquerías y estudios de estética.**
 
 ---
 
 ## 📖 Descripción
 
-**Groasis** es una aplicación web diseñada para ayudar a pequeñas y medianas empresas a administrar sus operaciones diarias de forma unificada: desde la gestión de clientes y proveedores, pasando por facturación y control de inventario, hasta reportes y análisis básicos. Construida con las mejores prácticas modernas, Groasis busca ser intuitiva, escalable y fácil de mantener.
+**Groasis** es una aplicación web que ayuda a negocios de estética y cuidado personal a administrar su operación diaria: agenda de turnos, disponibilidad de profesionales, catálogo de servicios y reservas online para clientes.
 
-> **Nota:** Este proyecto lo estoy desarrollando yo, **Agustín Sandoval**, como un esfuerzo personal para aprender, crear y ofrecer una herramienta útil a quien la necesite.
+El proyecto separa la lógica en tres áreas bien definidas: un **portal de gestión (dashboard)** para el negocio, un **portal de cliente** para reservas, y la **autenticación** compartida.
+
+> **Nota:** Proyecto desarrollado por **Agustín Sandoval** como esfuerzo personal de aprendizaje y construcción de una herramienta útil.
 
 ---
 
-## 🚀 Características principales
+## ✂️ Características principales (roadmap)
 
-- **Gestión de Clientes y Proveedores**: CRM básico con historial de interacciones.
-- **Facturación y Cotizaciones**: Generación de PDFs, numeración automática, impuestos configurables.
-- **Inventario**: Control de stock, alertas de bajo nivel, entradas/salidas.
-- **Cuentas por Cobrar y Pagar**: Seguimiento de pagos, vencimientos y conciliación.
-- **Reportes simples**: Ventas, compras, flujo de caja (exportables a CSV).
-- **Autenticación segura**: NextAuth.js con soporte para email/password y OAuth (Google).
-- **Multiempresa** (roadmap): capacidad de manejar varias compañías dentro de la misma instancia.
-- **Responsiva y accesible**: Diseño con Tailwind CSS, funciona en móvil y escritorio.
+- **Agenda y reservas**: gestión de turnos con profesionales, servicios y horarios.
+- **Catálogo de servicios**: configuración de servicios y precios por negocio.
+- **Profesionales**: gestión de empleados, sus horarios y los servicios que ofrecen.
+- **Disponibilidad**: horarios del negocio, horarios por empleado y excepciones.
+- **Portal de cliente**: reserva online de turnos.
+- **Autenticación**: email/password y OAuth (Google, Facebook) con Auth.js.
+- **Multiempresa**: un mismo usuario puede pertenecer a varios negocios con distintos roles.
+
+> El detalle de fases y avance está en `docs/roadmap.md` y `docs/progress.md`.
 
 ---
 
@@ -29,15 +32,14 @@
 
 | Área | Tecnología |
 |------|------------|
-| **Framework** | Next.js 14 (App Router) |
+| **Framework** | Next.js 16 (App Router) |
 | **Lenguaje** | TypeScript |
-| **ORM** | Prisma (PostgreSQL) |
-| **Base de datos** | PostgreSQL (≥15) |
-| **Estilos** | Tailwind CSS |
-| **Autenticación** | NextAuth.js |
-| **Estado del servidor** | React Query / SWR (según necesidad) |
-| **Deploy** | Vercel (recomendado) o cualquier host Node.js |
-| **Otros** | Zod (validación), date-fns, react-hook-form, shadcn/ui (componentes) |
+| **ORM** | Prisma 7 (cliente + driver adapter) |
+| **Base de datos** | Neon PostgreSQL (serverless) |
+| **Estilos** | Tailwind CSS v4 |
+| **Componentes** | shadcn/ui (base-nova, @base-ui/react) |
+| **Autenticación** | Auth.js v5 (email/password + OAuth) |
+| **Iconos** | lucide-react |
 
 ---
 
@@ -45,52 +47,51 @@
 
 1. **Clona el repositorio**
    ```bash
-   git clone https://github.com/tu-usuario/groasis.git
-   cd groasis
+   git clone https://github.com/AgusMS7/groasis-gestion-negocio.git
+   cd groasis-gestion-negocio
    ```
 
 2. **Configura las variables de entorno**
    ```bash
-   # Copia el ejemplo y edita con tus valores
-   cp groasis-gestion-negocio/.env.example groasis-gestion-negocio/.env
+   cp .env.example .env
    ```
-   Edita `.env` con tu URL de PostgreSQL, secrets, etc.
+   Edita `.env` con tu `DATABASE_URL` de Neon y los secrets de autenticación.
 
 3. **Instala dependencias**
    ```bash
-   # Desde la raíz del monorepo (o directamente dentro de groasis-gestion-negocio)
-   npm install   # o pnpm install / yarn
+   npm install
    ```
 
 4. **Prepara la base de datos**
    ```bash
-   npx prisma migrate dev --name init
-   # Esto creará las tablas según el esquema en src/prisma/contract.prisma
+   npm run db:deploy   # aplica migraciones a la BD
+   npm run db:generate # genera el cliente Prisma
    ```
 
-5. **Ejecuta el proyecto en desarrollo**
+5. **Verifica la conexión a la base de datos**
    ```bash
-   npm run dev   # dentro de groasis-gestion-negocio
+   npm run db:check
+   ```
+
+6. **Ejecuta el proyecto en desarrollo**
+   ```bash
+   npm run dev
    ```
    Abre <http://localhost:3000> en tu navegador.
 
-6. **(Opcional) Ejecuta pruebas / lint**
-   ```bash
-   npm run lint
-   npm run test   # si se agregan tests
-   ```
-
 ---
 
-## 🗺️ Roadmap / Próximos pasos
+## 🗺️ Documentación
 
-- **Fase 1**: Autenticación y gestión de usuarios (RBAC básico).
-- **Fase 2**: Módulo de Clientes y Facturación (CRUD, PDF).
-- **Fase 3**: Inventario y compras.
-- **Fase 4**: Reportes y dashboards.
-- **Fase 5**: Integraciones (bancos, correo electrónico, WhatsApp API).
-- **Fase 6**: Multiempresa y roles avanzados.
-- **Fase 7**: Optimización de rendimiento, testing e internacionalización (i18n).
+La documentación del proyecto (visión, arquitectura, decisiones, requisitos, roadmap) vive en la carpeta `docs/` de la raíz del proyecto:
+
+- `docs/vision.md` — visión del producto.
+- `docs/architecture.md` — cómo está construido técnicamente el sistema.
+- `docs/decisions.md` — decisiones tomadas y por qué.
+- `docs/requirements.md` — requisitos funcionales y no funcionales.
+- `docs/roadmap.md` — plan de fases.
+- `docs/progress.md` — estado de avance.
+- `docs/schema.dbml` — fuente de verdad del esquema de datos.
 
 ---
 
@@ -100,10 +101,4 @@ Este proyecto está bajo la licencia MIT. Siéntete libre de usarlo, modificarlo
 
 ---
 
-## 🙋‍♂️ Sobre mí
-
-Hola, soy **Agustín Sandoval**, desarrollador full-stack autodidacta. Este proyecto nace de mi necesidad de aprender profundamente las tecnologías modernas y de crear algo que realmente pueda ser útil. Si tienes sugerencias, encuentras un bug o simplemente quieres charlar, ¡abre un issue o contactame por los canales del repositorio!
-
----
-
-> **Gracias por visitar Groasis**. Espero que esta herramienta te sea tan útil como lo es para mí construírla.
+> **Gracias por visitar Groasis.**

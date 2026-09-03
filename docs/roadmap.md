@@ -14,7 +14,7 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 
 **Tareas:**
 
-- Inicializar repo Next.js 15 con TypeScript, App Router, Tailwind y shadcn/ui.
+- Inicializar repo Next.js 16 con TypeScript, App Router, Tailwind y shadcn/ui.
 - Configurar Prisma + Neon (Postgres serverless) con schema base.
 - Configurar NextAuth.js con Google OAuth y JWT.
 - Implementar Middleware de autenticación y tenant.

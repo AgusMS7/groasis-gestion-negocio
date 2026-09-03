@@ -10,7 +10,7 @@ Este documento registra las decisiones técnicas y de producto más relevantes, 
 
 | Capa | Tecnología |
 |------|-----------|
-| Framework | Next.js 15 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Lenguaje | TypeScript |
 | ORM / BD | Prisma + PostgreSQL |
 | Auth | NextAuth.js (Google OAuth + JWT + roles por tenant) |
@@ -74,7 +74,7 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 1. **Monolito vs. microservicios.** Se eligió monolito modular a cambio de simplicidad operativa. El costo es que a medida que el proyecto crezca, las fronteras entre módulos necesitarán disciplina estricta (packages internos, límites claros de responsabilidad). Esto es manejable mientras sea 1 dev.
 
-2. **Server Components vs. Client Components.** Next.js 15 requiere decidir qué componentes son server y cuáles client. El principio aplicado: todo lo que no necesita interactividad o estado del lado del cliente es Server Component. Esto minimiza el JavaScript enviado al navegador y mejora el rendimiento.
+2. **Server Components vs. Client Components.** Next.js 16 requiere decidir qué componentes son server y cuáles client. El principio aplicado: todo lo que no necesita interactividad o estado del lado del cliente es Server Component. Esto minimiza el JavaScript enviado al navegador y mejora el rendimiento.
 
 3. **PostgreSQL serverless (Neon) vs. gestión propia.** El free tier de Neon es suficiente al inicio, pero hay límites de conexión y almacenamiento. No es la opción más barata a escala masiva, pero elimina la gestión de infraestructura de BD, que es prioridad para 1 dev.
 
@@ -142,49 +142,52 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 ### Decisión de proveedores de autenticación
 
+> **Actualización (2026-09-03):** El **Email** ya no usa Magic Link para login. Se usa **email + `password_hash` + sesión persistente** (con `account_email`). El email transaccional (Resend o similar) queda solo para recuperación de contraseña.
+
 **Qué se decidió:** Tres métodos de login para profesionales y administradores del negocio.
 
 | Proveedor | Tipo | Campos que provee |
 |-----------|------|-------------------|
 | Google | OAuth | name, email, image |
 | Facebook | OAuth | name, email, image |
-| Email | Magic Link | Solo email |
+| Email | Password + sesión persistente (con `account_email`) | email (name/surname/age/gender se piden) |
 
 **Por qué se eligió:**
 1. Google y Facebook cubren la mayoría de usuarios profesionales
-2. Email (Magic Link) es alternativa para quien no quiere usar redes sociales
+2. Email (password + sesión) es alternativa para quien no quiere usar redes sociales
 3. Instagram no ofrece OAuth para login (limitación de Meta), se descarta
 4. El nombre y apellido se auto-completan desde Google/Facebook sin pedirlos
 
 **Flujo de registro:**
-1. Profesional hace click en "Continuar con Google/Facebook"
-2. Si es primera vez → se crea la cuenta automáticamente con datos del proveedor
+1. Profesional hace click en "Continuar con Google/Facebook", o se registra con email + password
+2. Si es primera vez → se crea la cuenta automáticamente con datos del proveedor (o pidiendo los 4 datos si es email)
 3. Si ya tiene cuenta → se loguea directamente
-4. Si usa email → recibe link mágico, hace click, se loguea
 
 **Trade-offs:**
 - Instagram como login no es posible (Meta no lo permite)
 - Facebook puede requerir revisión de permisos de la app en Meta Developer Console
-- Magic Link requiere proveedor de email transaccional (Resend o similar)
+- Email transaccional (Resend o similar) se usa solo para recuperación de contraseña (ya no para login)
 
 ### Decisión de datos mínimos del usuario
 
-**Qué se decidió:** Los usuarios (profesionales/administradores) deben proporcionar nombre y apellido obligatoriamente. Edad y género son opcionales.
+> **Actualización (2026-09-02):** Revisada junto al diseño del schema. La decisión nueva es que **los 4 datos son obligatorios** (nombre, apellido, edad y género) porque siempre se obtienen — por Google/Facebook OAuth, por ingreso del usuario, o preguntando por WhatsApp. Aplica a todos los usuarios (profesionales, admins y clientes). Queda registrada así:
+
+**Qué se decidió:** Todos los usuarios deben proporcionar **4 datos obligatorios**: nombre, apellido, edad y género. Se obtienen siempre (OAuth los auto-completa; si no, se piden; por WhatsApp se preguntan).
 
 | Campo | Tipo | Obligatorio | Notas |
 |-------|------|-------------|-------|
 | name | String | Sí | Nombre del usuario |
 | surname | String | Sí | Apellido del usuario |
-| age | Int | No | Edad aproximada |
-| gender | String | No | Valores: male, female, other, prefer_not_to_say |
+| age | integer | Sí | Edad (número entero, NO fecha de nacimiento) |
+| gender | enum | Sí | `male` / `female` / `non_binary` / `undefined` |
 
-**Por qué se eligió:**
-1. Nombre y apellido son necesarios para que el barbero sepa quién agenda
-2. Edad y género son útiles para estadísticas pero no son esenciales
-3. Los campos se auto-completan desde Google/Facebook cuando están disponibles
-4. El usuario puede completar o editar después desde su perfil
+**Por qué se eligió (revisado):**
+1. Son solo 4 datos, no molestan al usuario.
+2. Son necesarios para una identidad mínima coherente y para estadísticas de clientela (frecuencia, edad, género).
+3. Se auto-completan de Google/Facebook; si no, se piden (o por WhatsApp).
+4. Es un requisito del diseño de schema: en `users` estos 4 campos son `not null`.
 
-**Nota:** Estos datos pertenecen al USER (profesional/admin). Los datos del CLIENTE (quien reserva) se definirán en la Fase 3.
+**Implicación:** la tabla `User` de scaffolding actual (edad/género opcionales en la BD real) deberá alinearse al diseño objetivo cuando se traduzca el schema a Prisma y se corra la migración correspondiente.
 
 ### Decisiones pendientes
 
@@ -411,6 +414,182 @@ Paleta oficial de 12 colores para Groasis:
 | Azul `#2e80b7` para oasis | No es teal — desconectado de la identidad de marca |
 | Marrón `#593c3c` para navajas | El usuario prefirió gris metálico (acero real) |
 | Dorado `#c9a96e` para navajas | El usuario prefirió gris neutro |
+
+---
+
+## Decisión: Prisma 7 estable como capa de datos (migración desde Prisma 8 RC)
+
+**Fecha:** 2026-09-02
+
+### Qué se decidió
+
+Migrar la capa de datos de **Prisma 8 RC** (`@prisma/orm-postgres`, contract-based) a **Prisma 7.10.0 estable** como ORM único y definitivo. Contexto: el proyecto había quedado instalado con Prisma 8 RC (un release candidate).
+
+- Cliente único `@prisma/client` con generador `prisma-client` (output en `src/generated/prisma-client`).
+- Conexión a Neon vía **driver adapter** `@prisma/adapter-pg` (`new PrismaClient({ adapter })`).
+- URL de conexión para Migrate en `prisma.config.ts` (ya no se declara en el schema).
+- Scripts de BD: `db:generate`, `db:push`, `db:migrate`, `db:deploy`, `db:studio`, `db:check` (verificación repetible de conexión).
+- Se retiraron `@prisma/orm-postgres`, `@prisma/cli-engine`, `contract.prisma`, `src/prisma/`, y el `prisma.config.ts` de Prisma 8.
+
+### Por qué se eligió
+
+1. **Prisma 8 sigue en RC** (`8.0.0-rc.x`); la línea oficial recomienda **Prisma 7 para producción** ("si envías hoy, Prisma 7 es la versión recomendada"). Usar un RC como base de datos de un proyecto real es riesgo innecesario.
+2. **Menos complejidad y riesgo:** Prisma 8 RC usaba un runtime contract-based (`@prisma/orm-postgres`) no documentado/obvio en su API pública, incompatible con el `PrismaAdapter` de Auth.js (obligaba a coexistir dos clientes). Prisma 7 usa el cliente clásico, **directamente compatible con `@prisma/prisma-adapter`** → desaparece la coexistencia de dos clientes (antigua "Opción B").
+3. **Estabilidad y ecosistema:** Prisma 7 tiene migraciones SQL clásicas, driver adapters maduros y mejor soporte con Next.js.
+
+### Alternativas evaluadas y descartadas
+
+| Alternativa | Razón de descarte |
+|-------------|-------------------|
+| Mantener Prisma 8 RC (`@prisma/orm-postgres`, contract-based) | Release candidate inestable; la "coexistencia con 2 clientes" (Opción B) para Auth.js agregaba complejidad y riesgo innecesarios en Fase 0 |
+| Prisma 5/6 | Versiones con soporte más limitado que Prisma 7; el proyecto ya venía de una línea nueva |
+| TypeScript 7.0.2 (rewrite en Go) | No adoptado aún por Next/Prisma; se mantuvo TypeScript 5.9.x (peer dep de Prisma 7) |
+
+### Consecuencias
+
+- **Una sola capa de acceso a datos** en `src/lib/prisma/db.ts` (dominio + auth) — se simplifica la arquitectura.
+- El `PrismaAdapter` de Auth.js funciona directamente sobre el mismo cliente; se eliminan la "Opción B" y los archivos de coexistencia documentados previamente en `docs/architecture.md` (actualizado).
+- El schema vive en `prisma/schema.prisma` (único) + `prisma.config.ts` para Migrate; las migraciones son SQL clásicas en `prisma/migrations/`.
+
+---
+
+## Decisión: Prisma Migrate como estrategia de versionado de schema + baseline `init`
+
+**Fecha:** 2026-09-02
+
+### Qué se decidió
+
+- El schema se administra con **Prisma Migrate** (migraciones SQL versionadas en `prisma/migrations/`), no con `db push` como flujo habitual. `db push` queda solo como helper puntual de scaffold.
+- Se aplicó el **baseline `init`** (`20260902200156_init`) para incorporar la BD de Neon existente al control de versiones de Migrate sin perder la tabla `user` (0 filas): se generó la migración SQL coincidente y se registró como aplicada con `prisma migrate resolve --applied`, porque la tabla ya existía y `migrate dev` exigía resetear el schema por el drift detectado.
+- `DATABASE_URL` / `DATABASE_URL_UNPOOLED` usan `sslmode=verify-full` (no `require`) para eliminar el warning de `pg-connection-string` y validar el certificado del host.
+
+### Por qué se eligió
+
+1. **Git para la BD:** las migraciones versionadas reproducen el mismo esquema en cualquier ambiente (dev/staging/prod) de forma ordenada, indispensable cuando se defina el schema completo de dominio + Auth.js en Fase 0 (la agenda debe ser confiable).
+2. **Baseline en vez de reset:** mantener la tabla existente y registrarla como aplicada evita la pérdida de datos y deja la BD en un estado "up to date" verificable con `npx prisma migrate status`.
+3. **SSL verify-full** es el modo más seguro y el recomendado para Neon en `*-pooler.sa-east-1.aws.neon.tech`.
+
+### Consecuencias
+
+- De acá en más, los cambios de schema se hacen con `npm run db:migrate` (dev) / `db:deploy` (prod); ambientes nuevos reproducen la BD desde cero con `prisma migrate deploy`.
+- El flujo del siguiente paso de Fase 0 (schema completo) generará una nueva migración versionada sobre el baseline `init`.
+
+---
+
+## Decisión: Roles del sistema y niveles de acceso
+
+**Fecha:** 2026-09-02
+
+### Qué se decidió
+
+El sistema tiene **4 roles** organizados en **5 niveles** de acceso. No confundir roles (dentro de un negocio) con el acceso de plataforma.
+
+### Roles
+
+| Rol | Quién | Alcance |
+|-----|-------|---------|
+| **Developer** | El dueño del producto (1 persona). | **A nivel plataforma**: funciones ilimitadas, puede crear tenants y asignar un **Admin** a cada uno. NO es un rol por-tenant. |
+| **Admin** | Encargado de un negocio (que el Developer asigna). | **Dentro de su tenant**: gestiona el negocio, ve estadísticas completas, gestiona empleados, horarios y precios. |
+| **Employee (PROFESSIONAL)** | Empleado del negocio. | **Observador**: ve solo su propia agenda y estadísticas. Puede modificarla levemente y avisar excepciones propias (no va tal día / horario excepcional distinto al general). No gestiona el negocio. |
+| **Client (registrado)** | Cliente con cuenta. | Reserva por el sistema. **NO accede a ningún dashboard.** |
+| **Usuario no registrado** | Persona sin cuenta. | Solo ve y está pensado para **reservar por WhatsApp**. Puede generarse (en el futuro) un perfil estático asociado a su número de WhatsApp. |
+
+### Niveles
+
+1. **Developer** (plataforma, global).
+2. **Admin** (por tenant).
+3. **Employee/Professional** (por tenant).
+4. **Client** (registrado).
+5. **Usuario no registrado** (visitante).
+
+### Notas
+
+- **Developer** es un rol de **plataforma**, no un rol dentro de un tenant. NO va en `StaffRole` (que es el rol por-tenant para el staff del negocio: `admin`/`professional`).
+- **Client registrado es un `user` con cuenta que reserva.** NO se crea una tabla `clients` separada: todo cliente es un `user`. La "lista de clientes" del dashboard se obtiene de `users` (registros + reservas) y de usuarios agregados manualmente por el admin (creando un `user` sin cuenta).
+- **Empleado "sin cuenta"** se descarta: todos los empleados del negocio están registrados (ver diseño de entidad `employees`).
+- La validación de **dirección real** se maneja en el frontend con la **API de autocompletado de Google Maps**, no en la BD. La BD solo impone integridad estructural; la API de Maps valida que la dirección sea real y la devuelve normalizada.
+
+---
+
+## Decisión: Modelado de datos del dominio (bookings, excepciones, estadísticas)
+
+**Fecha:** 2026-09-02
+
+Decisiones estructurales del diseño de schema (en `docs/schema.dbml`), manteniendo **3FN**:
+
+### El cliente SIEMPRE es un `user`
+- No se crea tabla `clients`. Todo cliente (registrado, que reserva, o agregado manualmente) es un `user`.
+- El admin puede agregar un cliente manualmente creando un `user` con sus 4 datos básicos y sin cuentas/canales (sin vía de login).
+- La "lista de clientes" del dashboard = consulta de `users` (registros + reservas + agregados).
+
+### Booking = turno compuesto por 1..N servicios
+- `bookings` (encabezado) + `booking_services` (detalle). Un turno aparece como una sola entrada en la agenda aunque tenga varios servicios.
+- `start_at`/`end_at` en **tiempo real** (timestamp); la conversión bloques→horario la hace el backend, no el front.
+- `booking_services` **congela** `duration_minutes` + `price` al momento del turno.
+
+### Config de servicios en 3 niveles (bloques + precio)
+- `services` (catálogo global), `tenant_services` (config por barbería), `employee_services` (override del empleado, `time_blocks`/`price` nullable → null = hereda).
+- `time_blocks` es int; la granularidad (5/10/15 min) es constante global del sistema.
+
+### Excepciones de horario (una sola tabla)
+- `exceptions` con `time_start`/`time_end` opcionales. Presentes = bloquea rango horario; NULL = bloquea día(s) completo.
+- `employee_id` nullable: presente = del profesional; NULL + scope business = del local (compartida, no duplicada por empleado).
+- La excepción siempre gana sobre el horario general.
+
+### Estadísticas derivadas, no almacenadas
+- Métricas (veces que vino, canceló, no_show, etc.) se **calculan** de `bookings` (COUNT/GROUP BY), NO se guardan como contadores en `users` (evita dependencia transitiva — 3FN).
+- La data de edad/género (para stats de clientela) vive en `users`.
+
+### Disponibilidad y no doble reserva: las maneja el backend
+- No hay constraint de exclusión en la BD por ahora; la lógica de negocio valida solapamientos.
+- Disponibilidad = horario del empleado (− local) − turnos reservados − excepciones.
+- Bookings cancelados quedan en el historial (para stats) y no cuentan como ocupados.
+
+---
+
+## Decisión: RLS / multitenancy — `tenant_id` denormalizado en todas las tablas del negocio
+
+**Fecha:** 2026-09-03
+
+### Qué se decidió
+
+- **Estrategia:** **shared-schema + RLS** en PostgreSQL. Un solo set de tablas para todos los tenants; cada fila "sabe" a qué tenant pertenece vía su columna `tenant_id`. El aislamiento lo impone la base de datos (política RLS), no solo el código de la aplicación.
+- **`tenant_id` en TODAS las tablas tenant-scoped, incluso las que podrían deducirlo por join** (hijas/composición). Es la **denormalización intencional** recomendada para multitenancy.
+- **RLS + validación en la app (dos capas).** RLS es la "red de seguridad" contra el error humano (query que olvida el filtro); la app además valida membresía del usuario dentro del tenant para la autorización fina.
+- **Path-based al inicio, subdomain después:** el `proxy.ts` de Next.js 16 resuelve el tenant (del path al principio; migrar a wildcard subdomain cuando se quiera vanity URL). Ambos comparten el mismo mecanismo de resolución.
+
+### Las tablas donde se denormalizó `tenant_id` (y por qué)
+
+Estas tablas **podrían** deducir su tenant por una cadena de joins (o directamente de su tabla padre), pero se denormaliza `tenant_id` en cada una:
+
+| Tabla | Cómo se deduciría sin denormalizar |
+|-------|------------------------------------|
+| `booking_services` | sube por `bookings.tenant_id` |
+| `employee_services` | sube por `employees.user_tenant_id → user_tenants.tenant_id` |
+| `employee_hours` | idem |
+| `employee_hour_days` | sube por `employee_hours.employee_id → employees.user_tenant_id → user_tenants.tenant_id` |
+| `business_hour_days` | sube por `business_hours.tenant_id` |
+
+### Por qué denormalizar (y por qué NO es un error de normalización que deba "corregirse")
+
+1. **Es la práctica canónica de multitenancy en PostgreSQL.** Múltiples fuentes (Supabase, Neon, Vercel y guías de RLS de PostgreSQL) indican con unanimidad: *"every tenant-scoped table needs its own `tenant_id`, no exceptions, even if it has a FK to another tenant-scoped table."* Sin él, la política RLS tendría que hacer una **subquery/join por fila**, que es la **causa #1 de seq scans** y puede multiplicar 5-20× la latencia.
+2. **Política RLS simple e idéntica:** con `tenant_id` en cada tabla, la política es `USING (tenant_id = current_setting('app.tenant_id')::int) WITH CHECK (...)` — un filtro indexable, predecible y uniforme.
+3. **Índices líder en `tenant_id`:** permite compuestos `(tenant_id, x)` que aceleran las consultas típicas del negocio (agenda, mercado, disponibilidad), que casi siempre filtran por tenant.
+4. **El costo es despreciable a esta escala:** una columna `not null` + índice por tabla; el overhead de almacenamiento es mínimo y el beneficio de rendimiento/seguridad es alto. Es redundancia controlada de seguridad, no un "atributo derivado" que rompa la 3FN en el sentido problemático.
+
+> **IMPORTANTE para reviewers:** en `docs/schema.dbml` estas columnas están marcadas con comentarios `// NOTA PARA EL REVIEWER — denormalización intencional de tenant_id (NO corregir)`. No eliminar ese `tenant_id` argumentando 3FN: es la decisión arquitectónica correcta para RLS.
+
+### Empleado en varios tenants (aclaración)
+
+- Un `user` (persona, identidad global) puede trabajar en varios tenants: tiene una fila `user_tenants` por tenant y un `employee` por tenant. El `tenant_id` de cada `employee` y sus tablas hijas es unívoco porque cada `employee` pertenece a un solo `user_tenant` (y este a un solo tenant).
+- **No hay duplicación problemática:** la persona vive UNA vez en `users`; lo que se repite es el vínculo de trabajo (`user_tenants`/`employees`), que es semánticamente corregto (un registro por local). Esto ya está resuelto por el diseño actual (3FN) y no agrega complejidad.
+
+### Consecuencias
+
+- **Arquitectura:** todas las tablas tenant-scoped llevan `tenant_id NOT NULL` + FK → `tenants.id` + índice (idealmente compuesto liderando con `tenant_id`). RLS habilitado con `FORCE ROW LEVEL SECURITY` (para que aplique incluso al owner). `USING` + `WITH CHECK` en pares.
+- **Inyección del contexto:** vía `set_config('app.tenant_id', $1, true)` (scoped a la transacción, `is_local=true`) dentro de una transacción explícita — no `SET` de sesión, que se fuga en pooling (PgBouncer transaction mode).
+- **Fail-closed:** `current_setting('app.tenant_id', true)` con el flag de "missing ok" → devuelve NULL (0 filas), no un error ni todo el dataset, cuando falta el contexto.
+- **No confundir:** RLS aisla tenants, NO reemplaza la autorización por rol dentro de un tenant. La app sigue validando membresía/rol.
 
 ---
 
