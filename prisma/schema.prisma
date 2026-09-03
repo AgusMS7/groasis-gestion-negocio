@@ -1,0 +1,43 @@
+// Groasis - Prisma 7 (estable)
+// Schema fuente de la capa de datos. Tras editarlo: npm run db:generate
+// Para sincronizar con la BD en desarrollo: npm run db:push
+
+// --------------------------------------------------------
+// ESTADO ACTUAL DEL SCHEMA
+// --------------------------------------------------------
+// Este schema contiene solo el scaffold mínimo (modelo `User`),
+// que es lo que está aplicado en la base de datos (migración init).
+//
+// El schema completo del dominio (tenants, user_tenants, employees,
+// services, bookings, booking_services, horarios, excepciones, etc.)
+// se define en `docs/schema.dbml`, que es la fuente de verdad del
+// diseño. La traducción de ese diseño a Prisma está PENDIENTE y no
+// debe adelantarse aquí para evitar divergencias con la documentación.
+//
+// NO ingresar modelos del dominio (Service, Client, Booking, etc.)
+// hasta que se realice la traducción formal del DBML.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma-client"
+}
+
+// La URL de conexión NO va en el schema: vive en prisma.config.ts
+// (para Migrate) y se pasa como driver adapter al PrismaClient en runtime.
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --------------------------------------------------------
+// Model: User (identidad global)
+// --------------------------------------------------------
+
+model User {
+  id      Int    @id @default(autoincrement())
+  email   String @unique
+  name    String
+  surname String
+  age     Int?
+  gender  String?
+}
