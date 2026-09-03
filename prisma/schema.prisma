@@ -252,17 +252,20 @@ model UserTenant {
 model Employee {
   id           Int      @id @default(autoincrement())
   userTenantId Int      @unique
+  tenantId     Int      // Denormalized for RLS (via UserTenant)
   active       Boolean  @default(true)
   notes        String?  @db.Text
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  userTenant       UserTenant           @relation(fields: [userTenantId], references: [id], onDelete: Cascade)
+  tenant           Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userTenant       UserTenant          @relation(fields: [userTenantId], references: [id], onDelete: Cascade)
   employeeServices EmployeeService[]
   employeeHours    EmployeeHour[]
   exceptions       Exception[]
   bookings         Booking[]
 
+  @@index([tenantId])
   @@index([userTenantId])
 }
 
@@ -274,6 +277,7 @@ model Employee {
 model Tenant {
   id          Int          @id @default(autoincrement())
   name        String       @db.VarChar(255)
+  slug        String       @unique @db.VarChar(100) // URL-friendly identifier (e.g. "mi-barberia")
   phone       String?      @db.VarChar(50)
   email       String?      @db.VarChar(255)
   description String?      @db.Text
@@ -284,6 +288,7 @@ model Tenant {
 
   userTenants      UserTenant[]
   tenantServices   TenantService[]
+  employees        Employee[]
   employeeServices EmployeeService[]
   employeeHours    EmployeeHour[]
   employeeHourDays EmployeeHourDay[]
