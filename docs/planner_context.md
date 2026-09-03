@@ -188,7 +188,7 @@ npm test          # Ejecutar tests (si existen)
 | Prisma 7 stable configurado: `@prisma/client` + `@prisma/adapter-pg`, generador `prisma-client`, `prisma.config.ts`, cliente único `src/lib/prisma/db.ts` | ✅ Hecho |
 | Migración desde Prisma 8 RC (`@prisma/orm-postgres`, `@prisma/cli-engine`, contract-based) | ✅ Hecho |
 | Verificación de conexión repetible `npm run db:check` (tabla `user` con id, email, name, surname, age, gender) | ✅ Hecho |
-| GitHub configurado: repo `AgusMS7/groasis-gestion-negocio`, 3 commits en `main` | ✅ Hecho |
+| GitHub configurado: repo `AgusMS7/groasis-gestion-negocio`, rama `main`, documentación versionada | ✅ Hecho |
 | Workflow de Git documentado en español | ✅ Hecho |
 | **Archivos vacíos resueltos**: `layout.tsx` y `page.tsx` mínimos creados (build + type-check OK); `globals.css` pendiente de variables de paleta | ✅ Parcial |
 | Diseño del schema de dominio en `docs/schema.dbml` (identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` | ✅ En curso (validado visualmente) |
@@ -213,7 +213,7 @@ npm test          # Ejecutar tests (si existen)
 
 **DBML + dbdiagram.io:** El usuario decidió diseñar el schema usando DBML (Database Markup Language) con la extensión de VS Code de dbdiagram.io. Esto permite ver el diagrama ER visualmente mientras se edita el código. Se creó `docs/schema.dbml` con un proyecto DBML básico. El usuario quiere empezar de 0 con las entidades principales, discutirlas con el Architect y después traducir a Prisma. La extensión de VS Code debe instalarse con: `code --install-extension dbdiagram.dbdiagram-vscode`.
 
-**GitHub:** 3 commits en `main`. Último commit: `a0a4b78` (docs: agregar documentación del proyecto y workflow en español).
+**GitHub:** rama `main`. La documentación está integrada y versionada en `docs/` dentro del repo (2026-09-03).
 
 **📌 Migración a Prisma 7 estable (2026-09-02):** Se descartó Prisma 8 RC (`@prisma/orm-postgres`, contract-based) en favor de Prisma 7 (versión recomendada para producción hoy). Un solo cliente `@prisma/client`, driver adapter `@prisma/adapter-pg`, `prisma.config.ts` para Migrate. Se crearon scripts `db:generate`, `db:push`, `db:migrate`, `db:deploy`, `db:studio`, `db:check`. Apareció un warning benigno de SSL en `db:check` (aviso de `pg-connection-string`) que no afecta la conexión.
 

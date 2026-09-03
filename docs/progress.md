@@ -9,7 +9,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Campo | Valor |
 |------|-------|
 | **Fase actual** | 0 (setup) |
-| **Última actualización** | 2026-09-03 (consolidación de documentación: OWNER, auth, modelo de identidad) |
+| **Última actualización** | 2026-09-03 (revisión integral de coherencia + BD limpia + documentación versionada en git) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -31,8 +31,9 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 - ✅ **Datos mínimos del usuario decididos** (`docs/decisions.md`): Nombre, apellido, edad y género — **los 4 obligatorios** (actualizado 2026-09-02). Implementados en la base de datos del scaffold (edad/género existentes); el diseño objetivo de schema (`schema.dbml`) los define `not null`.
 - ✅ **Paleta de colores definida** (`docs/design.md`): 12 colores light + 13 colores dark + 4 colores logo.
 - ✅ **Tipografía definida** (`docs/design.md`): Rubik (logotipo/títulos), Fira Sans Condensed (subtítulos), Telex (cuerpo/UI).
-- ✅ **GitHub configurado** (`groasis-gestion-negocio`): Repo en `AgusMS7/groasis-gestion-negocio`. 3 commits en rama `main`.
+- ✅ **GitHub configurado** (`groasis-gestion-negocio`): Repo en `AgusMS7/groasis-gestion-negocio`, rama `main`. Documentación integrada y versionada en `docs/` dentro del repo (2026-09-03).
 - ✅ **Workflow de Git documentado** (`docs/workflow.md`): Convenciones de commits, ramas, PR y Definition of Done.
+- ✅ **Revisión integral de coherencia** (2026-09-03): se alineó el código con la documentación (schema.prisma al scaffold `User` real, README con la visión correcta, `.env.example` con variables Auth.js v5) y se limpió la BD (se eliminó el schema `prisma_contract`, residuo de Prisma 8 RC). Sin avanzar nuevas funcionalidades.
 - ✅ **shadcn/ui inicializado** (`components.json`): Estilo Nova (base-nova), color base neutral. Componente `Button` creado. `src/lib/utils.ts` con función `cn()`.
 - ✅ **Estructura de carpetas creada**: `src/app/(auth)/`, `src/app/(dashboard)/`, `src/app/(portal-cliente)/`, `src/app/api/`, `src/components/`, `src/hooks/`, `src/lib/auth/`, `src/lib/validators/`, `src/types/`, `src/styles/`. (Carpetas vacías, solo estructura).
 - ✅ **Root layout y página mínimos creados**: `src/app/layout.tsx` y `src/app/page.tsx` (antes vacíos) con un layout básico y una página de inicio. El build (`npm run build`) y `npm run type-check` pasan.
@@ -69,7 +70,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Repositorio inicializado | ✅ Next.js 16 + shadcn/ui Nova |
 | Base de datos configurada | ✅ Neon PostgreSQL v18 (region: aws-sa-east-1) |
 | Prisma configurado | ✅ Prisma 7.10.0 estable, cliente único + driver adapter, `db:check` OK |
-| GitHub configurado | ✅ AgusMS7/groasis-gestion-negocio (rama main, 3 commits) |
+| GitHub configurado | ✅ AgusMS7/groasis-gestion-negocio (rama main, documentación versionada) |
 | Tablas en BD | 1 (`user` con 6 columnas: id, email, name, surname, age, gender) |
 | Primera reserva funcional | No |
 
@@ -96,8 +97,8 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 - **Neon + Prisma 7 están configurados y funcionando.** La tabla `user` existe en la base de datos con los campos: id, email, name, surname, age, gender. `npm run db:check` confirma la conexión a Neon y que el schema está sincronizado.
 - **Migración completa a Prisma 7 estable** (2026-09-02): se retiró Prisma 8 RC (`@prisma/orm-postgres`, `@prisma/cli-engine`, `contract.prisma`, `prisma.config.ts` de Prisma 8). Ahora hay un único cliente `@prisma/client` con generador `prisma-client`, driver adapter `@prisma/adapter-pg` y `prisma.config.ts` para Migrate.
 - **Layout/Page mínimos creados** para que el build pase (`src/app/layout.tsx`, `src/app/page.tsx`).
-- **GitHub está configurado** con repo en `AgusMS7/groasis-gestion-negocio`. 3 commits en rama `main`.
-- **Última verificación:** 2026-09-02. Se verificó `npm run build`, `npm run type-check` y `npm run db:check` (todos OK).
+- **GitHub está configurado** con repo en `AgusMS7/groasis-gestion-negocio`, rama `main`. La documentación está integrada y versionada en `docs/` dentro del repo.
+- **Última verificación:** 2026-09-03. Se verificó `npm run build`, `npm run type-check` y `npm run db:check` (todos OK) tras la alineación del schema; la BD quedó con solo la tabla `User` (se eliminó el schema `prisma_contract`).
 - **SSL verificada** (2026-09-02): el `DATABASE_URL` (y `DATABASE_URL_UNPOOLED`) pasó de `sslmode=require` a `sslmode=verify-full` en `.env`, eliminando el warning de `pg-connection-string`. Conexión a Neon OK.
 - **Baseline de migraciones** (2026-09-02): `prisma migrate dev` se negaba a crear la migración inicial por detectar la tabla `user` sin historial (drift → pedía reset). Se aplicó baseline manual: `prisma/migrations/20260902200156_init/migration.sql` (CREATE TABLE "User" + índice único coincidente con la tabla existente) y `npx prisma migrate resolve --applied 20260902200156_init` para registrarla sin re-ejecutar el SQL. La BD quedó bajo gestión de Prisma Migrate sin pérdida de datos.
 
