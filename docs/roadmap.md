@@ -21,12 +21,12 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - ✅ Configurar NextAuth.js con Google OAuth y JWT.
 - ✅ Implementar Middleware de autenticación y tenant (`proxy.ts`).
 - ✅ Definir esquema base de Prisma: Tenant, User, Role (+ dominio completo traducido desde `docs/schema.dbml`).
-- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Pendiente: subir `.github/workflows/ci.yml` + sincronizar `AUTH_SECRET` + verificar primer run.**
+- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Subido (commits `e22f9a5`+`6f173ca`). En verificación: 1er run falló en `db:generate` (PrismaConfigEnvError por falta de `DATABASE_URL_UNPOOLED` sin `.env` en CI); fix: placeholder de generación a nivel de job + sobrescritura en PRs. Falta run verde + sincronizar `AUTH_SECRET`.**
 - ✅ Implementar RLS de PostgreSQL para aislamiento de tenant.
 - ✅ Documentar variables de entorno y setup de desarrollo.
 
 **Riesgos:**
-- ⚠️ CI/CD workflow rediseñado (A1+B2) pero no verificado aún (riesgo bajo, solo subir el archivo). Requiere sincronizar el nuevo `AUTH_SECRET` en GitHub.
+- ⚠️ CI/CD workflow subido y en verificación (1er run falló en `db:generate`, fix del placeholder aplicado y por pushear). Requiere sincronizar el nuevo `AUTH_SECRET` en GitHub.
 - Configuración de RLS bien implementada — validada manualmente en producción.
 
 ---

@@ -187,7 +187,7 @@ npm test          # Ejecutar tests (si existen)
 | Tenant resolution + RLS (13 tablas, `app_user`, `withTenant`) | ✅ Hecho |
 | `proxy.ts` (Next.js 16: auth + tenant slug) | ✅ Hecho |
 | Schema Prisma traducido desde `docs/schema.dbml` (dominio completo) | ✅ Hecho + migración aplicada |
-| **Workflow CI/CD** (`.github/workflows/ci.yml`, decisión **A1+B2** — branch preview de Neon en PRs, solo calidad de código en push a main) | ✅ Rediseñado + **pendiente subir a GitHub + verificar primer run** |
+| **Workflow CI/CD** (`.github/workflows/ci.yml`, decisión **A1+B2** — branch preview de Neon en PRs, solo calidad de código en push a main) | 🔄 Subido; en verificación: 1er run falló en `db:generate` (PrismaConfigEnvError sin `.env` en CI), fix del placeholder aplicado, falta subirlo + run verde |
 | Tests Vitest (45 tests pasando) | ✅ Hecho |
 | Capa de datos de referencia (`docs/data-layer.md` + `src/lib/domain.ts`) | ✅ Hecho |
 | `globals.css` con paleta | ⬜ Pendiente |
@@ -198,7 +198,7 @@ npm test          # Ejecutar tests (si existen)
 | Pantallas priorizadas para diseñar | 📋 Login → Dashboard Pro → Agenda Semana → Agenda Día → Servicios CRUD → Profesionales → Portal Cliente → Selector Turno → Confirmación |
 
 **Próximo paso inmediato:**
-1. Subir `.github/workflows/ci.yml` (rediseñado A1+B2) a GitHub + sincronizar `AUTH_SECRET` + verificar primer run (CI/CD).
+1. Subir el fix del CI (placeholder de BD + update de docs) a GitHub + sincronizar `AUTH_SECRET` + verificar run verde (CI/CD).
 2. Completar pendientes de Fase 0: `globals.css` con paleta + documentar variables de entorno.
 3. Iniciar Fase 1 con Architect: CRUD de servicios/horarios + agenda visual semana/día.
 

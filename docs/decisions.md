@@ -705,6 +705,7 @@ El workflow CI (`.github/workflows/ci.yml`) usa la estrategia **A1 + B2**:
 - **Secrets/variables de GitHub usados:** `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable), `NEON_APP_USER_PASSWORD` (heredada en branches, referencia documental), `AUTH_SECRET`/`AUTH_GOOGLE_*`/`AUTH_FACEBOOK_*`.
 - **`AUTH_SECRET`:** se regeneró en `.env` local (CSPRNG, 48 bytes). Debe sincronizarse en GitHub para que CI y local usen el mismo secreto (de lo contrario, sesiones/JWT de local no serían válidas en CI — aunque los tests de auth están mockeados, es buena práctica).
 - **Prisma:** las migraciones en CI setean `DATABASE_URL_UNPOOLED` (que es lo que lee `prisma.config.ts`); `db:check` usa `DATABASE_URL` (app_user, RLS).
+- **Corrección por `PrismaConfigEnvError` (2026-09-04, tras 1er run):** `prisma.config.ts` usa `env('DATABASE_URL_UNPOOLED')`, que lanza error si la variable no está definida. En CI no hay `.env` (gitignored), así que `db:generate` fallaba el 1er run de push a main. Fix: se definen `DATABASE_URL` y `DATABASE_URL_UNPOOLED` a **nivel de job** con un placeholder de generación (`postgresql://user:pass@localhost:5432/db`). Como `prisma generate` no conecta a la BD, el placeholder basta para generar el client; en PRs los pasos `db:deploy`/`db:check` los sobrescriben con las URL reales de la branch preview, y en push a main no se corre BD (producción intacta).
 
 ---
 

@@ -61,6 +61,16 @@ jobs:
       AUTH_FACEBOOK_SECRET: ${{ secrets.AUTH_FACEBOOK_SECRET }}
       AUTH_TRUST_HOST: "true"
 
+      # Prisma CLI (db:generate aquí, db:deploy en PRs) requiere que
+      # DATABASE_URL_UNPOOLED esté DEFINIDA al cargar prisma.config.ts (env()
+      # lanza PrismaConfigEnvError si falta). En CI no hay .env (gitignored).
+      # Como `prisma generate` NO conecta a la BD, un placeholder alcanza.
+      # En PRs, los pasos de BD (db:deploy/db:check) los SOBRESCRIBEN con las
+      # URL reales de la branch preview de Neon. En push a main no se corre
+      # nada de BD, así que esto nunca toca producción.
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/db"
+      DATABASE_URL_UNPOOLED: "postgresql://user:pass@localhost:5432/db"
+
     steps:
       # 1. Checkout del código
       - name: Checkout repository

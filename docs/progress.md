@@ -56,7 +56,8 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
   - **PR a main:** crea una **branch preview efímera** en Neon (`preview/pr-N`), corre `npm ci` + `db:generate` + **`db:deploy` (migraciones)** sobre esa branch con `neondb_owner` (`DATABASE_URL_UNPOOLED`) + **`db:check`** con `app_user` (`DATABASE_URL`, RLS activo), y luego `lint`, `type-check`, `test`, `build`. La branch se borra al cerrar el PR (job `cleanup` con `delete-branch-action`).
   - **Push a main:** solo `lint`, `type-check`, `test`, `build` (**sin** migraciones automáticas — protege la única branch `production`).
   - **Se corrigieron los 3 problemas del CI anterior:** (1) las migraciones ahora setean `DATABASE_URL_UNPOOLED` (lo que lee `prisma.config.ts`), (2) ya no se asume inyección de URLs por la Neon integration (usa `create-branch-action@v6` con sus outputs reales), (3) ya no se arma la URL a mano con `project_id` como host (las URLs salen de la action, idempotente, roles heredados de la branch).
-  - **Pendiente: subir a GitHub + verificar primer run.**
+  - **Subido a GitHub (commits `e22f9a5` + `6f173ca`, 2026-09-04).** El primer run en **push a main** falló en `db:generate` con `PrismaConfigEnvError: Cannot resolve environment variable: DATABASE_URL_UNPOOLED`, porque `prisma.config.ts` usa `env('DATABASE_URL_UNPOOLED')` y en CI no hay `.env` (gitignored). **Fix (2026-09-04):** se agregaron `DATABASE_URL` y `DATABASE_URL_UNPOOLED` a **nivel de job** con un placeholder de generación (`postgresql://user:pass@localhost:5432/db`); `prisma generate` no conecta a la BD, así que el placeholder basta para generar el client, y en PRs los pasos `db:deploy`/`db:check` los sobrescriben con las URL reales de la branch preview. En push a main no se corre BD, así que producción queda intacta.
+  - **Pendiente: subir el fix a GitHub + confirmar run verde.**
 
 ---
 
@@ -73,7 +74,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Inicializar repo Next.js 16 con TypeScript, App Router, Tailwind y shadcn/ui | ✅ Hecho |
 | Configurar Prisma 7 + Neon (Postgres serverless) + `db:check` | ✅ Hecho |
 | Configurar GitHub y workflow de Git | ✅ Hecho |
-| Configurar CI/CD (GitHub Actions) | ⬜ Pendiente (workflow creado, falta subir + verificar) |
+| Configurar CI/CD (GitHub Actions) | 🔄 En verificación (subido; 1er run falló en `db:generate`, fix del placeholder aplicado, falta run verde) |
 | Autenticación Auth.js v5 (login + registro + OAuth + dashboard protegido) | ✅ Hecho |
 | Tenant resolution + RLS system | ✅ Hecho |
 | Mejoras post-revisión (Zod 4, errores tipados, tests) | ✅ Hecho |
