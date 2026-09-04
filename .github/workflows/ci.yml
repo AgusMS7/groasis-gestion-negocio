@@ -68,8 +68,10 @@ jobs:
       # En PRs, los pasos de BD (db:deploy/db:check) los SOBRESCRIBEN con las
       # URL reales de la branch preview de Neon. En push a main no se corre
       # nada de BD, así que esto nunca toca producción.
-      DATABASE_URL: "postgresql://user:pass@localhost:5432/db"
-      DATABASE_URL_UNPOOLED: "postgresql://user:pass@localhost:5432/db"
+      # Placeholders con formato estándar local: solo para que `prisma generate`
+      # no falle por URL inválida; Prisma NO conecta en estos pasos.
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
+      DATABASE_URL_UNPOOLED: "postgresql://postgres:postgres@localhost:5432/postgres"
 
     steps:
       # 1. Checkout del código

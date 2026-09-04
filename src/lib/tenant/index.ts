@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 
 import { db } from '@/lib/prisma/db';
+import { Prisma } from '@/generated/prisma-client/client';
 import { tenantIdSchema, tenantSlugSchema } from '@/lib/validators/tenant';
 import {
   InvalidTenantIdError,
@@ -40,10 +41,10 @@ export async function getTenantIdBySlug(slug: string): Promise<number | null> {
 
 /**
  * El cliente de transacción usado por el callback de `$transaction`.
- * Se deriva de la firma de `db.$transaction` (en vez de hardcodear el tipo
- * privado Omit<...> de PrismaClient) para que siga al cliente generado.
+ * Tipo estable exportado por el cliente Prisma generado (a diferencia de
+ * derivarlo de la firma de `db.$transaction`, que es frágil si cambia).
  */
-type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+type TxClient = Prisma.TransactionClient;
 
 /**
  * Ejecuta un callback dentro de una transacción interactiva de Prisma con el

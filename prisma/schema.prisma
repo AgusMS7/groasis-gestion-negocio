@@ -148,7 +148,7 @@ enum ExceptionScope {
 // queda NULL hasta que se verifique (opcional, con email transaccional).
 model User {
   id              String    @id @default(cuid())
-  email           String?   @unique
+  email           String?   @unique // UNIQUE en PG permite MÚLTIPLES NULL; el email es único solo cuando existe.
   emailVerifiedAt DateTime?
   name            String    @db.VarChar(255)
   surname         String    @db.VarChar(255)

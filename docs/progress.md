@@ -286,3 +286,28 @@ Se rectificó el modelo de identidad durante la etapa de diseño, al detectar qu
 5. Al consolidar Zod se eliminó `src/lib/tenant/slug.ts` (helpers) → consolidado en schemas Zod `src/lib/validators/`. Verificar que no queden referencias huérfanas.
 
 **Notas de ambiente:** proyecto personal de Agustin Sandoval (sin licencia MIT). BD Neon proyecto `cool-mouse-36470944`, branch `production`, PG 18, BD `neondb`. Rama de trabajo: `main` (sin PR). Migraciones aplicadas: **6** ("up to date" confirmado).
+
+---
+
+## Revisión del Auditor (2026-09-04) — resolución del Architect
+
+Estado: **APROBADO CON OBSERVACIONES**. Resueltas las de severidad MEDIO; rechazadas/registradas las que correspondía.
+
+**Aplicado (5):**
+- **M2 (bcrypt cost):** `actions.ts` → `BCRYPT_COST = 12` (constante local con doc OWASP), usado en `bcrypt.hash`.
+- **M1 (User global sin withTenant):** JSDoc en `authorize()` de `auth/index.ts` documenta la EXCEPCIÓN intencional (User es tabla global, sin RLS) y advierte revisar si se agrega un campo tenant-scoped.
+- **B3 (TxClient frágil):** `tenant/index.ts` → reemplazado `Parameters<...>` derivado por `type TxClient = Prisma.TransactionClient` (importado de `@/generated/prisma-client/client`).
+- **B1 (email nullable unique):** comentario en `schema.prisma` sobre que UNIQUE en PG permite múltiples NULL (email único solo cuando existe).
+- **B6 (placeholder URL inválida):** `ci.yml` → placeholders con formato estándar local `postgresql://postgres:postgres@localhost:5432/postgres` + doc de propósito.
+
+**Rechazado (2, eran incorrectos):**
+- **B2 (mover NextAuth fuera del handler):** FALSO POSITIVO. `const { auth } = NextAuth(authConfig)` YA está a nivel de módulo en `proxy.ts:24`, fuera del handler. El reviewer apuntó a `proxy.ts:55` (donde se USa dentro de `proxy`), asumiendo que ahí se instanciaba. No hay nada que mover.
+- **B1 (ubicación):** el reviewer apuntó a `schema.prisma:150` (es el `id`), pero el email está en `:151`. El contenido es correcto; la línea estaba mal señalada.
+
+**Registrado como pendiente (no bloqueante):**
+- **B4 (test de integración Neon):** los tests unitarios mockean db; no validan RLS end-to-end. La validación RLS real se hizo vía smoke test de PR (auto-deploy en branch preview). Crear `test:integration` con branch Neon efímera como mejora futura.
+- **B5 (cobertura tests auth/proxy):** `code-quality.md` ~declara honestamente el alcance (`tenant/` y `validators/`). Faltan tests de `auth/actions.ts`, `auth/index.ts`, `proxy.ts`, `db.ts`.
+
+**Verificación post-correcciones:** `type-check` PASS, `lint` PASS, `test` 45/45 PASS, `db:generate` PASS (schema válido).
+
+**Pendientes menores de Fase 0 aún abiertos:** `globals.css` con paleta (a integrar con identidad Stitch), documentar variables de entorno/setup (`docs/setup.md`).

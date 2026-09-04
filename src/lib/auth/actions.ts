@@ -5,6 +5,14 @@ import { db } from '@/lib/prisma/db';
 import { registerSchema, type RegisterInput } from '@/lib/validators/auth';
 import { Gender } from '@/generated/prisma-client/enums';
 
+/**
+ * Costo de hashing bcrypt. 12 es el mínimo recomendado por OWASP en 2026
+ * para contraseñas de usuarios (costo 10 es vulnerable a GPU cracking).
+ * Revisar el valor si cambian las recomendaciones de OWASP (ver
+ * docs/decisions.md).
+ */
+const BCRYPT_COST = 12;
+
 export type RegisterResult =
   | { ok: true; userId: string }
   | { ok: false; error: string };
@@ -42,7 +50,7 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
     return { ok: false, error: 'Ya existe una cuenta con ese email.' };
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
 
   const user = await db.user.create({
     data: { email, name, surname, gender: gender as Gender, age, passwordHash },

@@ -20,6 +20,14 @@ const credentialsProvider = Credentials({
     email: { label: 'Email', type: 'email' },
     password: { label: 'Contraseña', type: 'password' },
   },
+  /**
+   * @note EXCEPCIÓN INTENCIONAL al patrón withTenant/RLS del proyecto.
+   * `User` es una tabla GLOBAL (identidad, no tenant-scoped): por eso
+   * authorize() consulta con `db.user` directo, sin withTenantContext().
+   * Las políticas RLS no aplican a User. Si en el futuro se agrega un campo
+   * tenant-scoped a User (p.ej. currentTenantId), esta query DEBE revisarse:
+   * RLS devolvería 0 filas para el tenant empty context del login.
+   */
   async authorize(credentials) {
     const email = typeof credentials?.email === 'string' ? credentials.email : null;
     const password = typeof credentials?.password === 'string' ? credentials.password : null;
