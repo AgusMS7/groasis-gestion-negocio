@@ -21,12 +21,12 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - ✅ Configurar NextAuth.js con Google OAuth y JWT.
 - ✅ Implementar Middleware de autenticación y tenant (`proxy.ts`).
 - ✅ Definir esquema base de Prisma: Tenant, User, Role (+ dominio completo traducido desde `docs/schema.dbml`).
-- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Listo y verificado (2026-09-04): run de push a main VERDE; camino A1 de PRs validado contra el Neon real (branch preview + `db:deploy` no-op + `db:check` con `app_user` + limpieza). Pendiente nimio: sincronizar `AUTH_SECRET` en GitHub y abrir el PR de smoke test.**
+- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Listo y verificado al 100% (2026-09-04):** push a main VERDE; camino A1 de PRs validado (branch preview + `db:deploy` + `db:check` con `app_user` + limpieza); smoke test del PR #1 mergeado con `cleanup` OK. `AUTH_SECRET` sincronizado en GitHub.
 - ✅ Implementar RLS de PostgreSQL para aislamiento de tenant.
 - ✅ Documentar variables de entorno y setup de desarrollo.
 
 **Riesgos:**
-- CI/CD verificado (push a main verde + camino A1 de PRs validado manualmente). Queda confirmar el wrapper de GitHub en un PR real (abrir el PR de smoke test `docs/ci-smoke-test`). Sincronizar `AUTH_SECRET` en GitHub sigue pendiente (recomendado, no bloqueante).
+- CI/CD 100% verificado (push a main verde, camino A1 de PRs validado, smoke test PR #1 mergeado con `cleanup` OK, `AUTH_SECRET` sincronizado en GitHub). Sin riesgos pendientes en esta área.
 - Configuración de RLS bien implementada — validada manualmente en producción.
 
 ---

@@ -198,7 +198,7 @@ npm test          # Ejecutar tests (si existen)
 | Pantallas priorizadas para diseñar | 📋 Login → Dashboard Pro → Agenda Semana → Agenda Día → Servicios CRUD → Profesionales → Portal Cliente → Selector Turno → Confirmación |
 
 **Próximo paso inmediato:**
-1. Abrir el PR de smoke test de la rama `docs/ci-smoke-test` (ya pusheada) para confirmar el wrapper de GitHub del pipeline (job `ci` completo + `cleanup` al cerrar). Sincronizar `AUTH_SECRET` en GitHub (recomendado).
+1. ~~Abrir el PR de smoke test~~ ✅ Hecho y mergeado (PR #1, `cleanup` OK). ~~Sincronizar `AUTH_SECRET`~~ ✅ Hecho en GitHub.
 2. Completar pendientes de Fase 0: `globals.css` con paleta + documentar variables de entorno.
 3. Iniciar Fase 1 con Architect: CRUD de servicios/horarios + agenda visual semana/día.
 

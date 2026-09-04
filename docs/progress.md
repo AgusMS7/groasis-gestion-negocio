@@ -9,7 +9,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Campo | Valor |
 |------|-------|
 | **Fase actual** | 0 (setup) → **cerrada** |
-| **Última actualización** | 2026-09-04 (CI rediseñado A1+B2 + `.env` con `AUTH_SECRET` real + `sslmode=verify-full`) |
+| **Última actualización** | 2026-09-04 (CI/CD A1+B2 verificado y smoke test de PR completado; `AUTH_SECRET` sincronizado en GitHub) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -129,7 +129,8 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 - **SSL verificada** (2026-09-02): el `DATABASE_URL` (y `DATABASE_URL_UNPOOLED`) pasó de `sslmode=require` a `sslmode=verify-full` en `.env`, eliminando el warning de `pg-connection-string`. Conexión a Neon OK.
 - **Baseline de migraciones** (2026-09-02): `prisma migrate dev` se negaba a crear la migración inicial por detectar la tabla `user` sin historial (drift → pedía reset). Se aplicó baseline manual: `prisma/migrations/20260902200156_init/migration.sql` (CREATE TABLE "User" + índice único coincidente con la tabla existente) y `npx prisma migrate resolve --applied 20260902200156_init` para registrarla sin re-ejecutar el SQL. La BD quedó bajo gestión de Prisma Migrate sin pérdida de datos.
 - **Rediseño de CI/CD (2026-09-04, decisión A1+B2):** se rediseñó el workflow para que la validación de BD (migraciones + RLS check) se haga sobre una **branch preview efímera de Neon** en cada PR (nunca sobre `production`), y que el push a main corra solo calidad de código (sin tocar la BD). Esto protege la branch `production` de migraciones automáticas no deseadas y valida el schema + RLS antes del merge. Ver `.github/workflows/ci.yml` y la decisión en `docs/decisions.md`.
-- **`.env` con `AUTH_SECRET` real (2026-09-04):** se regeneró `AUTH_SECRET` con CSPRNG (48 bytes) y se subieron `DATABASE_URL`/`DATABASE_URL_UNPOOLED` a `sslmode=verify-full` (más seguro, sin warning). **Pendiente:** sincronizar el nuevo `AUTH_SECRET` en GitHub (secret `AUTH_SECRET`) para que local y CI usen el mismo valor.
+- **`.env` con `AUTH_SECRET` real (2026-09-04):** se regeneró `AUTH_SECRET` con CSPRNG (48 bytes) y se subieron `DATABASE_URL`/`DATABASE_URL_UNPOOLED` a `sslmode=verify-full` (más seguro, sin warning). **✅ Sincronizado:** el `AUTH_SECRET` ya se actualizó en GitHub (secret `AUTH_SECRET`), así que local y CI usan el mismo valor (2026-09-04).
+- **✅ Smoke test de PR completado (2026-09-04):** el PR #1 (`docs/ci-smoke-test`) se mergeó a `main` (squash, `ab61627`), el job `ci` corrió en verde sobre su branch preview, y el job `cleanup` borró correctamente `preview/pr-1` de Neon al cerrar. Se eliminó la rama local y remota.
 
 ---
 
