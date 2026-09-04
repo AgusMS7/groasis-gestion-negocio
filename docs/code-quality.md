@@ -495,7 +495,7 @@ Basado en el análisis del proyecto, aquí están las áreas donde otros agentes
 
 1. ~~**Completar el archivo `globals.css`**~~ → **HECHO (2026-09-04)**: `src/app/globals.css` reescrito con las variables CSS (tokens) del system design de Stitch (`docs/design.md`): modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías, Material Symbols, `@theme` (Tailwind v4), `@custom-variant dark`, componentes y utilidades tipográficas.
 
-2. **Documentar variables de entorno y setup**: Crear una guía completa de setup para nuevos desarrolladores.
+2. ~~**Documentar variables de entorno y setup**~~ → **HECHO (2026-09-04)**: creado `docs/setup.md` (variables `.env`, roles BD/RLS, Auth.js, comandos, stack UI, CI/CD, troubleshooting).
 
 3. ~~**Implementar pruebas básicas**: Añadir pruebas unitarias para funciones críticas en `src/lib/`.~~ → **HECHO** (2026-09-03): Vitest configurado + 45 tests en `src/lib/tenant/` y `src/lib/validators/` (`slug`/`tenant`, `errors`, `index`, `auth`).
 

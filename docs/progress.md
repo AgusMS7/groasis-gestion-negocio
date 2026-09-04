@@ -80,7 +80,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Mejoras post-revisión (Zod 4, errores tipados, tests) | ✅ Hecho |
 | Capa de datos de referencia | ✅ Hecho |
 | `globals.css` con paleta de colores | ✅ Hecho (tokens de Stitch, 2026-09-04) |
-| Documentar variables de entorno y setup | ⬜ Pendiente |
+| Documentar variables de entorno y setup | ✅ Hecho (`docs/setup.md`, 2026-09-04) |
 | **Iniciar Fase 1 (CRUD de dominio + Agenda visual)** | ⬜ Pendiente |
 
 ---
@@ -310,6 +310,6 @@ Estado: **APROBADO CON OBSERVACIONES**. Resueltas las de severidad MEDIO; rechaz
 
 **Verificación post-correcciones:** `type-check` PASS, `lint` PASS, `test` 45/45 PASS, `db:generate` PASS (schema válido).
 
-**Pendientes menores de Fase 0 aún abiertos:** documentar variables de entorno/setup (`docs/setup.md`).
+**Cierre de Fase 0 (2026-09-04):** completados todos los pendientes nominales. `docs/setup.md` creado (variables de entorno/setup). El único trabajo restante de Fase 0 son los **pendientes no bloqueantes del auditor** registrados más arriba: **B4** (tests de integración Neon end-to-end, mejora futura) y **B5** (cobertura de tests de `auth/`/`proxy`/`db.ts`). Ambos no bloquean el inicio de la Fase 1.
 
 **Stack de UI alineado al design system de Stitch (2026-09-04):** eliminado `lucide-react`, `shadcn` (CLI) y `tw-animate-css`; instalado `material-symbols` (iconografía oficial). `src/app/globals.css` reescrito con **todos los tokens del system design** (modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías Syne/Newsreader/Space Mono/Plus Jakarta Sans, Material Symbols, scrollbar, disabled, focus, cursor, `@custom-variant dark`, componentes `surface-card`/`surface-sunken-box`/`chip`, utilidades tipográficas `@layer utilities`). `src/components/ui/button.tsx` reescrito según §6.6 (rounded-none, mono uppercase, layout con precio, `var(--token)`, sobre `@base-ui/react`). `components.json` iconLibrary → `material-symbols`. Verificación: `type-check` PASS, `lint` PASS, `build` PASS (sin warnings).

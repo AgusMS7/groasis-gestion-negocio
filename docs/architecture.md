@@ -624,7 +624,7 @@ src/
 
 ### Pendiente
 - [x] ~~`globals.css` con variables CSS de la paleta~~ → **HECHO (2026-09-04):** tokens del design system de Stitch implementados en `src/app/globals.css` (modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías Syne/Newsreader/Space Mono/Plus Jakarta Sans, Material Symbols, scrollbar, disabled, focus, cursor, `@custom-variant dark`, componentes `surface-card`/`surface-sunken-box`/`chip`, utilidades tipográficas `@layer utilities`).
-- [ ] Documentar variables de entorno y setup
+- [x] ~~Documentar variables de entorno y setup~~ → **HECHO (2026-09-04):** creado `docs/setup.md` (variables `.env`, roles BD/RLS, Auth.js, comandos, stack UI, CI/CD, troubleshooting).
 
 ---
 

@@ -191,7 +191,7 @@ npm test          # Ejecutar tests (si existen)
 | Tests Vitest (45 tests pasando) | ✅ Hecho |
 | Capa de datos de referencia (`docs/data-layer.md` + `src/lib/domain.ts`) | ✅ Hecho |
 | `globals.css` con paleta | ✅ Hecho (tokens de Stitch implementados, 2026-09-04) |
-| Variables de entorno y setup documentados | ⬜ Pendiente |
+| Variables de entorno y setup documentados | ✅ Hecho (`docs/setup.md`, 2026-09-04) |
 | **Fase 1 (CRUD de dominio + Agenda visual)** | ⬜ Siguiente fase |
 | Agente de diseño | 🎨 Identidad Stitch íntegra definida en `docs/design.md` e **implementada en el stack**: tokens (light+dark), tipografías, Material Symbols, radius/shadows y reglas de componentes en `src/app/globals.css` + `src/components/ui/button.tsx` (2026-09-04) |
 | Diseño pantalla principal cliente | ✅ Definido en `docs/design.md` |
@@ -199,7 +199,7 @@ npm test          # Ejecutar tests (si existen)
 
 **Próximo paso inmediato:**
 1. ~~Abrir el PR de smoke test~~ ✅ Hecho y mergeado (PR #1, `cleanup` OK). ~~Sincronizar `AUTH_SECRET`~~ ✅ Hecho en GitHub.
-2. Completar pendiente de Fase 0: documentar variables de entorno/setup.
+2. ~~Completar pendiente de Fase 0~~ ✅ Hecho (2026-09-04): `docs/setup.md` creado.
 3. Iniciar Fase 1 con Architect: CRUD de servicios/horarios + agenda visual semana/día.
 
 **Estado del diseño:** La pantalla principal del cliente está completamente definida en `docs/design.md`. Listo para implementación.
