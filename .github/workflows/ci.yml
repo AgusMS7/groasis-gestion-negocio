@@ -1,0 +1,158 @@
+# .github/workflows/ci.yml
+# CI para Groasis: lint, type-check, test, build + validación real de BD sobre una
+# branch preview efímera de Neon (solo en PRs).
+#
+# Estrategia (A1 + B2, 2026-09-04):
+#   - PR a main  -> crea una branch preview efímera en Neon, corre migraciones
+#                   (db:deploy) y valida conexión/RLS (db:check) sobre ella con el
+#                   rol app_user. Luego lint/type-check/test/build. La branch se
+#                   limpia al cerrar el PR (job `cleanup`).
+#   - Push a main -> NO corre migraciones automáticas (protege la única branch de
+#                   producción `production`). Solo lint/type-check/test/build.
+#
+# Secrets/variables de GitHub que usa:
+#   - NEON_API_KEY (secret)   -> creado por la Neon GitHub Integration.
+#   - NEON_PROJECT_ID (var)   -> creado por la Neon GitHub Integration.
+#   - NEON_APP_USER_PASSWORD  -> password del rol `app_user` (heredado a la branch).
+#   - AUTH_SECRET / AUTH_GOOGLE_* / AUTH_FACEBOOK_* -> para build/type-check si toca auth.
+#
+# Notas de arquitectura confirmadas con Neon (2026-09-04):
+#   - Las branches de Neon heredan los roles Y las contraseñas del padre.
+#     Por eso `app_user` y `neondb_owner` existen en la branch preview con las
+#     mismas passwords que en production, sin crearlos a mano.
+#   - Prisma CLI (migraciones) lee `DATABASE_URL_UNPOOLED` (prisma.config.ts),
+#     por eso el paso de migraciones la setea con la URL directa del owner.
+#   - db:check conecta con `DATABASE_URL` = rol `app_user` (sin BYPASSRLS, RLS activo).
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================
+  # Validación principal: código + (en PR) base de datos preview
+  # ============================================================
+  ci:
+    name: Validar código y base de datos
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # No correr en el cierre del PR (ese evento es solo para el cleanup).
+    if: github.event_name == 'push' || github.event.action != 'closed'
+
+    env:
+      # Auth.js (necesario para build + type-check si se toca auth). Valores dummy
+      # alcanzan en CI (los tests de auth están mockeados). AUTH_SECRET sí es real.
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      AUTH_GOOGLE_ID: ${{ secrets.AUTH_GOOGLE_ID }}
+      AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET }}
+      AUTH_FACEBOOK_ID: ${{ secrets.AUTH_FACEBOOK_ID }}
+      AUTH_FACEBOOK_SECRET: ${{ secrets.AUTH_FACEBOOK_SECRET }}
+      AUTH_TRUST_HOST: "true"
+
+    steps:
+      # 1. Checkout del código
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Node 20 (versión del proyecto) + cache de npm
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # 3. Instalar dependencias (con cache)
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Generar Prisma Client (requerido para build + db:check)
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      # ============================================================
+      # SOLO en PRs: validación real de BD sobre branch preview
+      # Crea la branch una vez (idempotente si ya existe en re-runs).
+      # ============================================================
+      - name: Crear branch preview de Neon (rol neondb_owner, para migraciones)
+        if: github.event_name == 'pull_request'
+        id: create-branch-owner
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: preview/pr-${{ github.event.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          role: neondb_owner
+          ssl: verify-full
+
+      # Reusa la misma branch preview, pero pide la URL del rol app_user (RLS).
+      - name: Obtener URL de conexión de app_user en la branch preview
+        if: github.event_name == 'pull_request'
+        id: create-branch-app
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: preview/pr-${{ github.event.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          role: app_user
+          ssl: verify-full
+
+      # 5. Migraciones sobre la branch preview (rol neondb_owner, URL directa/unpooled)
+      - name: Run database migrations (preview)
+        if: github.event_name == 'pull_request'
+        run: npm run db:deploy
+        env:
+          DATABASE_URL_UNPOOLED: ${{ steps.create-branch-owner.outputs.db_url }}
+
+      # 6. Validar conexión y RLS contra app_user sobre la branch preview
+      - name: Database connection & RLS check (preview)
+        if: github.event_name == 'pull_request'
+        run: npm run db:check
+        env:
+          DATABASE_URL: ${{ steps.create-branch-app.outputs.db_url_pooled }}
+
+      # ============================================================
+      # Común a PR y push a main: calidad de código (sin BD)
+      # ============================================================
+
+      # 7. Lint (ESLint)
+      - name: Lint
+        run: npm run lint
+
+      # 8. Type-check (TypeScript)
+      - name: Type-check
+        run: npm run type-check
+
+      # 9. Tests (Vitest - mocks de BD, no tocan Neon)
+      - name: Test
+        run: npm run test
+
+      # 10. Build Next.js (valida SSR, types, pages, API routes)
+      - name: Build
+        run: npm run build
+
+  # ============================================================
+  # Limpieza: borra la branch preview al cerrar el PR
+  # ============================================================
+  cleanup:
+    name: Limpiar branch preview
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    steps:
+      - name: Eliminar branch preview de Neon
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: preview/pr-${{ github.event.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
