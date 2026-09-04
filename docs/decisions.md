@@ -14,7 +14,7 @@ Este documento registra las decisiones técnicas y de producto más relevantes, 
 | Lenguaje | TypeScript |
 | ORM / BD | Prisma + PostgreSQL |
 | Auth | NextAuth.js (Google OAuth + JWT + roles por tenant) |
-| UI | shadcn/ui + Tailwind CSS |
+| UI | Sistema de diseño propio "Ateliers de Autor & Cuidado Botánico" (Stitch) + Tailwind CSS. ✓ ~~shadcn/ui~~ (descartado 2026-09-04) |
 | Client-side state | TanStack Query (React Query) |
 | Real-time | Pusher o Ably (channels por tenant) |
 | BD serverless | Neon (Postgres serverless) |
@@ -44,7 +44,7 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 7. **NextAuth.js.** Solución probada para autenticación en el ecosistema Next.js. Soporta OAuth social (Google), sesiones JWT y permisos basados en roles — necesario para diferenciar profesional, cliente y administrador dentro del mismo tenant.
 
-8. **shadcn/ui + Tailwind.** Componentes accesibles, personalizables y construidos sobre Radix UI. Permiten construir la experiencia del profesional y del cliente sin gastar tiempo en diseño base. La simplicidad visual refuerza el principio de "la complejidad debe permanecer detrás".
+8. ~~**shadcn/ui + Tailwind.**~~ **SUPERSEDIDO (2026-09-04).** El usuario eligió como identidad definitiva el sistema de diseño **"Ateliers de Autor & Cuidado Botánico"** (variante Neo-Swiss Atelier, generado con Google Stitch), definido en `docs/design.md`. Groasis **no** usa shadcn/ui como base: componentes propios sobre tokens CSS (esquinas rectas, sin bordes, Micro Symbols / Material Symbols Outlined), con Tailwind v4 y opcional `@base-ui/react` solo para primitives accesibles. El motivo original (acelerar sin gastar en diseño base) queda cubierto por la espec de Stitch, que es la fuente de autoridad. **Estado de implementación (2026-09-04):** `lucide-react`, `shadcn` (CLI) y `tw-animate-css` eliminados; `material-symbols` instalado; tokens + utilidades + componentes del system design materializados en `src/app/globals.css` y `src/components/ui/button.tsx` (§6.6).
 
 9. **TanStack Query.** Gestión del estado del servidor del lado del cliente. Elimina la carga manual de estados de carga, errores y caché de la agenda. El profesional ve siempre la información actualizada sin esfuerzos de sincronización manual.
 
@@ -80,7 +80,7 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 4. **NextAuth.js vs. auth自建.** NextAuth.js es robusto y rápido de implementar, pero su flexibilidad para autenticación sin proveedor social puede requerir workarounds. Se acepta este trade-off por la velocidad que aporta.
 
-5. **shadcn/ui como base de UI.** No es un framework de componentes "completo" como Material UI o Ant Design. Requiere construir los componentes desde una base, lo que da más control pero más trabajo inicial. Se acepta porque la experiencia de usuario de Groasis debe ser propia, no genérica.
+5. ~~**shadcn/ui como base de UI.**~~ **SUPERSEDIDO (2026-09-04).** No es un framework de componentes "completo" como Material UI o Ant Design. Requiere construir los componentes desde una base, lo que da más control pero más trabajo inicial. Se acepta porque la experiencia de usuario de Groasis debe ser propia, no genérica. *(Este argumento —"la experiencia debe ser propia"— se mantiene y es exactamente lo que motivó adoptar el system design de Stitch en lugar de shadcn; ver decisión 8 y `docs/design.md`.)*
 
 ### Decisión de estrategia de multitenancy
 

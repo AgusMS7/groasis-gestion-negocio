@@ -1,614 +1,304 @@
-# Diseño de Groasis
+# GROASIS [OS] — Design System
 
-Este documento establece las decisiones de diseño de interfaz de usuario para Groasis. Define la estructura visual, los patrones de interacción y los principios de comunicación visual que guían la experiencia del cliente.
-
----
-
-## Principios de diseño
-
-### 1. Comunicación visual antes que texto
-
-Cada elemento visual debe comunicar información sin depender de palabras. Los colores, iconos y badges transmiten estado, disponibilidad y jerarquía. El texto se usa solo cuando es estrictamente necesario. Se usa **Lucide React** para todos los iconos — no se usan emojis.
-
-### 2. Sin fricción
-
-El usuario debe poder encontrar y reservar un turno con la menor cantidad de clicks posible. Cada paso innecesario es una oportunidad de abandono.
-
-### 3. Diseño invisible
-
-Los bloques de interfaz no tienen bordes visibles ni separaciones marcadas. La línea de diseño es continua y limpia. El contenido fluye de forma natural sin que el usuario perciba la estructura técnica.
-
-### 4. Responsive sin scroll horizontal
-
-Toda la interfaz debe adaptarse a cualquier tamaño de pantalla sin generar scroll horizontal. Los bloques se reorganizan verticalmente en pantallas pequeñas.
-
-### 5. Exploración opcional
-
-El usuario puede reservar directamente si sabe qué quiere, o explorar opciones si no. Ambos caminos coexisten sin entrarse en conflicto.
+> **Versión definitiva del sistema de diseño de Groasis.**
+> Fuente: `stitch-design.md` (identidad elegida por el usuario, prioridad absoluta).
+> Cancela y reemplaza por completo la spec de diseño anterior (paleta teal/menta, tipografía Rubik/Fira Sans Condensed/Telex, iconos Lucide React). Esas decisiones quedan descartadas.
+>
+> Sistema de diseño "Ateliers de Autor & Cuidado Botánico".
+> Variante tipográfica: **Neo-Swiss Atelier**.
+>
+> **Relación con pantallas:** este documento define el *look* (tokens, componentes, animación). Las **pantallas / estructura / UX** viven en `docs/screens.md`, que referencia este sistema sin duplicar sus valores.
 
 ---
 
-## Pantalla principal del cliente
+## 1. Filosofía visual
 
-### Estructura de bloques (desktop)
-
-La pantalla principal se divide en 4 bloques:
-
-```
-┌─────────────────────────┬─────────────────────────────────────┐
-│                         │                                     │
-│  FILTROS                │  MAPA                               │
-│  Servicios + Sliders    │  [pins con colores de disponibilidad]│
-│                         │                                     │
-├─────────────────────────┼─────────────────────────────────────┤
-│                         │                                     │
-│  MEJOR OPCIÓN           │  RESULTADOS                         │
-│  Card destacada         │  Cards + filtros de ordenamiento    │
-│                         │                                     │
-└─────────────────────────┴─────────────────────────────────────┘
-```
-
-**Regla clave:** Los bloques son invisibles. No hay bordes, sombras ni separadores entre ellos. La separación se logra mediante espacio en blanco y jerarquía visual.
+- Estética **editorial de lujo / clínica-botánica**: tipografía display expresiva (Syne) combinada con serif itálica (Newsreader) y datos técnicos en monoespaciada (Space Mono).
+- Superficies **planas, sin bordes** (`border: none` en todo componente) — la profundidad se logra únicamente con `box-shadow` y cambios de `background-color`.
+- **Cero elementos redondeados**, sin excepciones: todo control usa `rounded-sm` (4px) como máximo, o `rounded-none`. Ningún componente del sistema —incluidos switches, indicadores o avatares— usa `rounded-full`.
+- Soporta **modo claro y oscuro** mediante variables CSS conmutadas por clase (`.light` / `.dark`) en el elemento raíz. Cada modo tiene una única fuente de verdad para sus tokens.
+- Microcopy en **mayúsculas + tracking amplio** para elementos de sistema (labels, badges, metadatos), contrastando con títulos en itálica elegante para nombres propios.
 
 ---
 
-### Bloque 1: Filtros (izquierda superior)
+## 2. Sistema de color (CSS Custom Properties)
 
-**Contenido:**
+Todo el color se gestiona vía variables en `:root` (modo oscuro) y `html.light` (modo claro). Cada modo se define **una sola vez**; no debe existir más de un bloque de variables por tema. Nunca se usan valores hex directamente en los componentes: siempre `var(--token)`.
 
-| Elemento | Tipo | Descripción |
+### 2.1 Modo oscuro (`:root`, default)
+
+| Token | Valor | Uso |
 |---|---|---|
-| Servicios | Checklist vertical | Todos los servicios que ofrece el negocio (configurados por el profesional) |
-| Slider de día | Rango | Desde (hoy, mañana, etc.) hasta (sin límite). El usuario define el rango o lo deja en todos |
-| Slider de horario | Rango | Desde 00:00 hasta 23:59. El usuario define el rango o lo deja en todos |
+| `--bg-main` | `#070d16` | Fondo general de la página |
+| `--bg-header` | `rgba(7,13,22,0.88)` | Header con blur |
+| `--bg-surface` | `#0a121e` | Tarjetas / superficies elevadas |
+| `--bg-surface-elevated` | `#0e1826` | Superficies con más énfasis |
+| `--bg-sunken` | `#09111c` | Cajas hundidas (inputs, chips) |
+| `--bg-sunken-inner` | `#060b13` | Nivel más hundido aún |
+| `--bg-hover-surface` | `#0f1c2d` | Hover sobre superficies |
+| `--bg-footer` | `#050910` | Footer |
+| `--text-main` | `#dbe3f4` | Texto principal |
+| `--text-muted` | `#64748b` | Texto secundario / metadatos |
+| `--text-secondary` | `#94a3b8` | Texto intermedio |
+| `--primary` | `#d4a359` | Color de marca (dorado/ámbar) |
+| `--primary-hover` | `#e5b76c` | Hover de primary |
+| `--primary-dim` | `rgba(212,163,89,0.15)` | Fondos tenues de marca |
+| `--on-primary` | `#070d16` | Texto/iconos sobre fondo primary |
+| `--accent-live` | `#9afcd5` | Verde menta — estados "en vivo"/disponibilidad |
+| `--accent-live-bg` | `rgba(154,252,213,0.12)` | Fondo tenue del accent |
 
-**Comportamiento:**
-- Los filtros son opcionales. Si el usuario no los usa, se muestran todas las opciones.
-- Los sliders filtran en tiempo real sobre el mapa y las cards.
-- Los servicios se muestran como ítems de checklist con icono y nombre.
+### 2.2 Modo claro (`html.light`) — paleta botánica, única versión válida
 
-**Responsive:** En pantallas pequeñas, los filtros se apilan verticalmente sobre el mapa.
-
----
-
-### Bloque 2: Mapa (derecha superior)
-
-**Contenido:**
-
-| Elemento | Descripción |
+| Token | Valor |
 |---|---|
-| Mapa | Ocupa toda la disponible del bloque |
-| Pins | Marcadores de cada barbería con color que indica disponibilidad |
-| Tooltip | Al hacer hover/click en un pin, muestra nombre y rating |
+| `--bg-main` | `#edf5f1` |
+| `--bg-header` | `rgba(237,245,241,0.92)` |
+| `--bg-surface` | `#ffffff` |
+| `--bg-surface-elevated` | `#f4faf6` |
+| `--bg-sunken` | `#e3ede7` |
+| `--bg-sunken-inner` | `#dae7df` |
+| `--bg-hover-surface` | `#ffffff` |
+| `--bg-footer` | `#e2ece6` |
+| `--text-main` | `#0e1e17` |
+| `--text-muted` | `#536960` |
+| `--text-secondary` | `#314b40` |
+| `--primary` | `#c69246` |
+| `--primary-hover` | `#b88636` |
+| `--primary-dim` | `rgba(198,146,70,0.18)` |
+| `--on-primary` | `#ffffff` |
+| `--accent-live` | `#0284c7` |
+| `--accent-live-bg` | `rgba(2,132,199,0.12)` |
 
-**Sistema de colores del mapa:**
+**Regla de diseño clave:** el acento "live" cambia de familia de color entre temas (menta en oscuro → azul en claro) para mantener contraste y legibilidad, no solo luminosidad. El resto de tokens (`--primary`, superficies, texto) sí mantienen la misma identidad tonal entre modos — dorado/ámbar como constante de marca, verde botánico como base de fondo en claro.
 
-| Color | Significado |
-|---|---|
-| ● Verde `#27b32b` | Cumple todos los requisitos: servicios seleccionados + horario en el rango |
-| ● Amarillo `#f1a600` | Cumple parcialmente: tiene horario pero no todos los servicios |
-| ● Gris `#a0a0a0` | No coincide con los filtros, pero se muestra por si el usuario no encuentra opciones |
+### 2.3 Sombras — misma jerarquía proporcional en ambos modos
 
-**Comportamiento:**
-- El mapa se actualiza cuando el usuario ajusta servicios o sliders.
-- Los pins se reorganizan según la disponibilidad calculada.
-- Al hacer click en un pin, se resalta la card correspondiente en los resultados.
+Los tres niveles de sombra mantienen siempre la misma relación relativa entre sí (`sunken` es la más marcada por ser inset, `dropdown` es la de mayor alcance); lo único que cambia entre temas es el color base y la intensidad absoluta, nunca el orden de profundidad:
 
-**Responsive:** En pantallas pequeñas, el mapa ocupa la parte superior completa.
+```css
+/* Oscuro — sombra en negro puro */
+--shadow-surface:  0 4px 16px rgba(0,0,0,0.45);
+--shadow-sunken:   inset 0 2px 6px rgba(0,0,0,0.65);
+--shadow-dropdown: 0 10px 30px rgba(0,0,0,0.70);
+
+/* Claro — sombra tintada con el tono de texto principal */
+--shadow-surface:  0 4px 18px rgba(14,30,23,0.06);
+--shadow-sunken:   inset 0 1px 4px rgba(14,30,23,0.09);
+--shadow-dropdown: 0 12px 30px rgba(14,30,23,0.14);
+```
+
+Proporción fija a respetar al crear nuevos niveles: `sunken ≈ surface × 1.4`, `dropdown ≈ surface × 2` (en intensidad de opacidad), en ambos modos.
+
+### 2.4 Mapa (SVG decorativo)
+
+Tokens dedicados: `--map-bg`, `--map-block`, `--map-road`, `--map-road-subtle`, `--map-vignette` (radial-gradient de viñeta). Se ajustan por tema siguiendo la misma paleta de fondo/superficie de cada modo.
 
 ---
 
-### Bloque 3: Mejor opción (izquierda inferior)
+## 3. Tipografía
 
-**Contenido:**
+4 familias, cada una con un rol semántico fijo. Google Fonts: `Newsreader`, `Plus Jakarta Sans`, `Space Mono`, `Syne`, más `Material Symbols Outlined` para iconografía.
 
-| Elemento | Tipo | Descripción |
-|---|---|---|
-| Badge | Estático | "★ Mejor opción para vos" |
-| Nombre | Variable | Nombre de la barbería |
-| Rating | Variable | Estrella + número + cantidad de reseñas |
-| Servicios | Variable | Iconos de servicios que ofrece, destacando los que el usuario seleccionó |
-| Horario | Variable | Rango general de horarios del negocio |
-| Disponibilidad | Variable | Badge verde o amarillo con indicador de disponibilidad |
-| Botón | Estático | "Reservar" |
-
-**Comportamiento:**
-- Se muestra la barbería con mayor rating que cumple PERFECTAMENTE con los requisitos.
-- Si ninguna cumple perfectamente, se muestra la que más se aproxima (amarillo).
-- La card es clickeable y abre el popup de reserva.
-
-**Responsive:** En pantallas pequeñas, se muestra debajo del mapa antes de la lista de resultados.
-
----
-
-### Bloque 4: Resultados (derecha inferior)
-
-**Contenido:**
-
-| Elemento | Tipo | Descripción |
-|---|---|---|
-| Filtros de ordenamiento | Estático | "Ordenar: [Rating ▼] [Precio ▼]" |
-| Sección verde | Dinámico | Cards que cumplen todos los requisitos |
-| Sección amarilla | Dinámico | Cards que cumplen parcialmente |
-| Sección gris | Dinámico | Cards que no cumplen (opciones alternativas) |
-
-**Comportamiento:**
-- Las cards se organizan por secciones de color.
-- El usuario puede ordenar por rating o precio dentro de cada sección.
-- Las secciones se muestran solo si tienen contenido.
-
-**Responsive:** En pantallas pequeñas, las cards se apilan verticalmente.
-
----
-
-## Cards de barberías
-
-### Estructura de la card
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Nombre de la barbería             ★ 4.8 (124)     │
-│                                                     │
-│  ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐    │
-│  │ ✂  ✓ │ │ 🪒 ✓ │ │ 🖌   │ │ ✋   │ │ ✦   │    │
-│  │Corte │ │Barba │ │Color │ │ Uñas │ │Facial│    │
-│  └──────┘ └──────┘ └──────┘ └──────┘ └──────┘    │
-│                                                     │
-│  ◷ 09:00 - 18:00   ● Disponible                    │
-│                                                     │
-│  ┌─────────────────────────────────────────────┐   │
-│  │                 Reservar                    │   │
-│  └─────────────────────────────────────────────┘   │
-│                                                     │
-└─────────────────────────────────────────────────────┘
-```
-
-### Información estática vs. variable
-
-| Elemento | Tipo | Descripción |
-|---|---|---|
-| Nombre | Variable | Nombre del negocio |
-| Rating | Variable | Estrella + número + reseñas (viene de Google Maps) |
-| Servicios | Variable | Iconos de todos los servicios que ofrece el negocio |
-| Horario general | Variable | Rango de horarios del negocio |
-| Badge de disponibilidad | Variable | Indica si hay turnos disponibles |
-| Botón "Reservar" | Estático | Siempre visible, siempre igual |
-
-### Comunicación visual de servicios
-
-**Servicios que el usuario seleccionó:**
-
-| Situación | Visual |
-|---|---|
-| La barbería lo tiene | Icono con ✓ (ej: ✂ ✓) |
-| La barbería NO lo tiene | Icono con ✗ (ej: 🪒 ✗) |
-
-**Servicios que la barbería ofrece pero el usuario NO seleccionó:**
-- Se muestran sin ✓ ni ✗ (ej: 🖌)
-- No se destacan ni se ocultan
-
-**Sin texto explicativo.** Solo iconos y símbolos.
-
-### Badge de disponibilidad
-
-| Badge | Significado |
-|---|---|
-| ● Disponible | Hay turnos para los servicios seleccionados en el horario indicado |
-| ● Disponible (parcial) | Hay turnos pero faltan servicios |
-| Sin badge | No hay turnos disponibles en ese rango |
-
----
-
-## Popup de reserva
-
-### Estructura
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  Reservar en [Nombre barbería]                        [✕]      │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  Servicios                                                      │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  ✂  Corte    $3.500    30 min        [✓]              │   │
-│  │  🪒  Barba    $2.000    15 min        [✓]              │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ¿Cuándo?                                                       │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  ◷  Día: [ HOY ▼ ]                                    │   │
-│  │  ◷  Horario: [ Seleccionar turno ▼ ]                   │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ¿Quién te atiende? (opcional)                                 │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  ○  Cualquier barbero disponible                      │   │
-│  │  ○  Juan (★ 4.9)                                     │   │
-│  │  ○  Pedro (★ 4.7)                                    │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                 │
-│  RESUMEN                                                       │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │  ◷ [Nombre barbería]                                   │   │
-│  │  ✂ Corte + Barba                                      │   │
-│  │  ◷ Hoy · ◷ 10:00                                      │   │
-│  │  ○ Juan                                                │   │
-│  │  ─────────────────────────────────────────────────────  │   │
-│  │  $5.500 · 45 min                                       │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ┌───────────────────────┐  ┌───────────────────────┐          │
-│  │   Reservar en sitio   │  │   ↗ WhatsApp          │          │
-│  └───────────────────────┘  └───────────────────────┘          │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### Comportamiento
-
-**Servicios:**
-- Pre-seleccionados según lo que el usuario eligió en los filtros.
-- El usuario puede agregar o quitar servicios.
-- Cada servicio muestra precio y duración (configurados por el barbería).
-
-**Día y horario:**
-- Independiente de los filtros principales.
-- El usuario puede cambiar el día y horario sin afectar los filtros de la pantalla principal.
-- Los turnos disponibles se cargan según el día seleccionado.
-
-**Barbero:**
-- Opcional. Solo se muestra si la barbería lo permite.
-- Por defecto: "Cualquier barbero disponible".
-- Si el usuario elige un barbero específico, se filtran los turnos de ese barbero.
-
-**Resumen:**
-- Se actualiza en tiempo real a medida que el usuario completa los datos.
-- Muestra: barbería, servicios, día, hora, barbero, precio total, duración total.
-
-**Botones finales:**
-- **Reservar en sitio:** Botón primario. Completa la reserva dentro de Groasis.
-- **WhatsApp:** Botón secundario. Envía un mensaje pre-armado a la barbería.
-
----
-
-## Selector de rango de día
-
-### Estructura
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Día                                                │
-│                                                     │
-│  ┌─────────────────────────────────────────────┐   │
-│  │  ●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━○    │   │
-│  │  Hoy                                  Sin límite │
-│  └─────────────────────────────────────────────┘   │
-│                                                     │
-└─────────────────────────────────────────────────────┘
-```
-
-### Comportamiento
-
-| Acción | Resultado |
-|---|---|
-| Ambos extremos en default | Muestra todos los turnos disponibles (sin filtro de día) |
-| Punto izquierdo en "Hoy", derecho en "Sin límite" | Muestra desde hoy en adelante |
-| Ambos puntos en el mismo día | Muestra solo ese día |
-| Rango personalizado | Muestra turnos dentro de ese rango |
-
-**Sin límite** significa que no hay tope superior. El usuario puede ver turnos de cualquier día en el futuro.
-
----
-
-## Selector de rango de horario
-
-### Estructura
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Horario                                            │
-│                                                     │
-│  ┌─────────────────────────────────────────────┐   │
-│  │  ○━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │   │
-│  │  00:00                                23:59  │   │
-│  └─────────────────────────────────────────────┘   │
-│                                                     │
-└─────────────────────────────────────────────────────┘
-```
-
-### Comportamiento
-
-| Acción | Resultado |
-|---|---|
-| Ambos extremos en default | Muestra todos los turnos (sin filtro de horario) |
-| Rango personalizado | Muestra turnos dentro de esa franja horaria |
-
----
-
-## Paleta de colores
-
-### Paleta del logo
-
-| HEX | Color | Elemento |
-|---|---|---|
-| `#686766` | Gris metal | Navajas — acero, herramientas, barbería |
-| `#227883` | Teal | Oasis — agua, calma, corazón de la marca |
-| `#429b6e` | Verde | Planta — naturaleza, crecimiento, frescura |
-| `#282f32` | Gris oscuro | Borde/texto — legible, profesional, marco del logo |
-
-### Paleta oficial
-
-#### Modo claro
-
-| HEX | Color | Rol |
-|---|---|---|
-| `#144b53` | Teal oscuro | Primary / background dark |
-| `#227883` | Teal medio | Primary |
-| `#5ec0a3` | Menta claro | Accent / disponible |
-| `#96d5c9` | Menta suave | Surface |
-| `#baded5` | Menta muy claro | Background light |
-| `#a0f9f9` | Cian brillante | Highlight |
-| `#ff8d42` | Naranja cálido | Accent / dorado |
-| `#ffc89a` | Durazno claro | Surface cálido |
-| `#593c3c` | Marrón oscuro | Texto principal |
-| `#ea1717` | Rojo | Error / destructive |
-| `#f1a600` | Dorado/ámbar | Accent premium |
-| `#27b32b` | Verde | Success / disponible |
-
-#### Modo oscuro
-
-| HEX | Color | Rol | Equivalente light |
+| Clase utilitaria | Familia | Peso/Estilo | Uso |
 |---|---|---|---|
-| `#0a1a1a` | Teal muy oscuro | Background dark | `#baded5` |
-| `#0f2424` | Teal oscuro profundo | Card / Surface 1 | `#ffffff` |
-| `#153030` | Teal medio oscuro | Surface 2 / hover | `#f8f8f8` |
-| `#1a3a3a` | Teal borde | Border | `#dcdeDA` |
-| `#e0e0e0` | Gris cálido claro | Texto principal | `#593c3c` |
-| `#a0a0a0` | Gris medio | Texto secundario | `#7a7a7a` |
-| `#70e0b0` | Menta brillante | Accent / disponible | `#5ec0a3` |
-| `#88c8a8` | Menta suave dark | Surface teal | `#96d5c9` |
-| `#ffb866` | Naranja brillante | Accent dorado | `#ff8d42` |
-| `#ffc080` | Durazno dark | Surface cálido | `#ffc89a` |
-| `#ff5555` | Rojo brillante | Error / destructive | `#ea1717` |
-| `#ffcc33` | Dorado brillante | Accent premium | `#f1a600` |
-| `#55dd55` | Verde brillante | Success / disponible | `#27b32b` |
+| `.font-serif-cormorant` | Syne | 700, `letter-spacing: -0.03em` | Titulares grandes (H1/H2) |
+| `.font-serif-playfair` | Newsreader | 400 itálica, `letter-spacing: 0.005em` | Palabra(s) de énfasis dentro de un titular, en `--primary`, a `1.12em` |
+| `.font-cinzel` | Syne | 800, `letter-spacing: 0.14em` | Logotipo / wordmark |
+| `.font-syne` | Syne | 700 | Uso general display |
+| `.font-mono-tech` | Space Mono | `letter-spacing: -0.02em` | Datos técnicos: precios, horas, labels de sistema, coordenadas, badges |
+| `.font-sans-app` | Plus Jakarta Sans | `letter-spacing: -0.01em` | Cuerpo de texto / UI general (fuente base del `<body>`) |
 
-### Uso por categoría
+**Patrón de titular compuesto** (obligatorio para todo H1/H2 de sección):
+```html
+<h2 class="font-serif-cormorant ...">
+  Texto normal <span class="italic font-serif-playfair text-[var(--primary)] font-normal text-[1.12em]">Texto énfasis</span>
+</h2>
+```
 
-| Categoría | Light | Dark | Notas |
-|---|---|---|---|
-| Background | `#baded5` | `#0a1a1a` | Light: menta muy claro / Dark: teal muy oscuro |
-| Card | `#ffffff` | `#0f2424` | Light: blanco / Dark: teal oscuro profundo |
-| Primary | `#144b53`, `#227883` | `#153030`, `#1a3a3a` | Teal — evoca oasis, agua, calma |
-| Accent | `#ff8d42`, `#f1a600` | `#ffb866`, `#ffcc33` | Naranja/dorado — elegancia barbería |
-| Disponibilidad | `#27b32b`, `#f1a600`, `#ea1717` | `#55dd55`, `#ffcc33`, `#ff5555` | Semáforo — más brillante en dark |
-| Superficies | `#baded5`, `#96d5c9`, `#ffc89a` | `#1a3a3a`, `#88c8a8`, `#ffc080` | Fondos suaves |
-| Texto | `#593c3c` | `#e0e0e0` | Light: marrón oscuro / Dark: gris cálido claro |
-| Error | `#ea1717` | `#ff5555` | Rojo — más brillante en dark para contraste |
-| Highlight | `#a0f9f9` | `#b8fafa` | Cian brillante — se mantiene en ambos modos |
-
-### Principios de dark mode aplicados
-
-1. **Sin negro puro.** El background `#0a1a1a` tiene tinte teal, no es #000000
-2. **Texto off-white.** `#e0e0e0` en lugar de #ffffff para reducir fatiga visual
-3. **Elevación por luminosidad.** Superficies más altas = más claras (no más oscuras)
-4. **Aumento de saturación.** Los colores de disponibilidad son más brillantes en dark
-5. **Superficies con tinte.** Las superficies dark mantienen el tinte teal de la marca
-6. **Contraste WCAG.** Todos los pares texto/superficie pasan AA (4.5:1 mínimo)
+**Escala tipográfica** (mobile → desktop):
+- H1 hero: `text-3xl sm:text-[38px] lg:text-[42px]`, `leading-tight` / `leading-[46px]`
+- H2 sección: `text-3xl sm:text-[40px] lg:text-[44px]`
+- H3 tarjeta de listado: `text-[20px] sm:text-[23px]`
+- Cuerpo: `text-[11.5px]` a `text-[13.5px]`
+- Micro/labels mono: `text-[8px]` a `text-[10.5px]`, siempre `uppercase`, `tracking-[0.14em]` a `tracking-[0.28em]`
 
 ---
 
-## Tipografía
+## 4. Espaciado y layout
 
-### Fuentes seleccionadas
-
-| Fuente | Uso | Google Fonts |
-|---|---|---|
-| **Rubik** | Logotipo / títulos principales | Sí |
-| **Fira Sans Condensed** | Subtítulos / headings | Sí |
-| **Telex** | Cuerpo de texto / UI | Sí |
-
-### Jerarquía tipográfica
-
-| Nivel | Fuente | Peso | Uso |
-|---|---|---|---|
-| H1 | Rubik | Bold (700) | Títulos de página |
-| H2 | Rubik | Medium (500) | Subtítulos de sección |
-| H3 | Fira Sans Condensed | Regular (400) | Subtítulos menores |
-| Body | Telex | Regular (400) | Texto de la app |
-| Small | Telex | Regular (400) | Labels, captions, metadata |
-| Button | Fira Sans Condensed | Medium (500) | Botones, CTAs |
-
-### Características de cada fuente
-
-| Fuente | Estilo | Por qué funciona |
-|---|---|---|
-| Rubik | Geométrica, redondeada | Moderna, friendly, tiene presencia en bold |
-| Fira Sans Condensed | Condensada, limpia | Eficiente, buena para headings, ocupa menos espacio |
-| Telex | Monoespaciada suave | Unique, tech, legible a tamaños pequeños |
+- Contenedor máximo: `max-w-max-width` (`88rem`), centrado con `mx-auto`, padding horizontal `px-4 sm:px-6 lg:px-12`.
+- Grid maestro: `grid-cols-1 xl:grid-cols-12`, con secciones en proporción `5/7` y `7/5` alternadas — ritmo asimétrico, nunca columnas iguales.
+- Gaps: `gap-8 xl:gap-12` entre secciones mayores; `gap-2` a `gap-4` en agrupaciones internas.
+- Header fijo: `h-20`, `fixed top-0`, `z-50`, `backdrop-blur-xl`. El contenido principal compensa con `pt-28 lg:pt-32`.
+- Radios de borde: `rounded-sm` (4px) como máximo en toda la interfaz; `rounded-none` en indicadores, badges y checkboxes. **No existe ningún componente con `rounded-full` o `rounded-lg/xl`.**
 
 ---
 
-## Sistema de icons
+## 5. Regla de agrupación: las secciones no llevan caja
 
-### Librería: Lucide React
+Regla estructural obligatoria:
 
-Se utiliza **Lucide React** como librería de iconos. Es la recomendada por shadcn/ui, ligera, mantenida y con buena cobertura.
-
-```bash
-npm install lucide-react
-```
-
-### Servicios
-
-| Servicio | Icono Lucide | Nombre |
-|---|---|---|
-| Corte | ✂️ | `Scissors` |
-| Barba | 🪒 | `Razor` |
-| Color | 💇 | `Paintbrush` |
-| Uñas | 💅 | `Hand` |
-| Facial | 🧖 | `Sparkles` |
-| Cejas | ✨ | `Star` |
-
-### Disponibilidad
-
-| Estado | Icono Lucide | Nombre | Color |
-|---|---|---|---|
-| Disponible | ● | `Circle` | `#27b32b` |
-| Parcial | ● | `Circle` | `#f1a600` |
-| No disponible | ● | `Circle` | `#ea1717` |
-
-### Acciones
-
-| Acción | Icono Lucide | Nombre |
-|---|---|---|
-| Reservar | → | `ArrowRight` |
-| WhatsApp | 💬 | `MessageCircle` |
-| Calendario | 📅 | `Calendar` |
-| Reloj | 🕐 | `Clock` |
-| Estrella | ⭐ | `Star` |
-| Ubicación | 📍 | `MapPin` |
-| Cerrar | ✕ | `X` |
-| Editar | ✏️ | `Pencil` |
-| Eliminar | 🗑️ | `Trash2` |
-| Agregar | + | `Plus` |
-| Buscar | 🔍 | `Search` |
-| Filtrar | 🔽 | `SlidersHorizontal` |
-| Ordenar | ↕️ | `ArrowUpDown` |
-| Menu | ☰ | `Menu` |
-| Configuración | ⚙️ | `Settings` |
-| Usuario | 👤 | `User` |
-| Notificación | 🔔 | `Bell` |
-| Volver | ← | `ArrowLeft` |
-| Expandir | ⬇️ | `ChevronDown` |
-| Colapsar | ⬆️ | `ChevronUp` |
+- Los bloques macro de una página (encabezados de sección tipo `01 // Nombre de Sección`) **nunca** reciben `surface-card`, fondo propio ni sombra. Quedan transparentes sobre `--bg-main`.
+- La separación entre secciones se logra solo con espaciado (`gap-8 xl:gap-12`, `pt-4 xl:pt-8`), un encabezado en `font-mono-tech uppercase tracking-[0.2em]`, y opcionalmente un separador de texto (`·`, `|`). Nunca con `border`, contenedor redondeado, ni cambio de `background-color` a nivel de sección.
+- Solo el **contenido atómico** dentro de una sección recibe tratamiento de caja: una tarjeta de resumen, una fila de servicio, un ítem de listado, un slot horario. El componente que agrupa varias de estas piezas se mantiene siempre transparente.
+- Al agregar una sección nueva: no envolverla en `surface-card` para "darle cuerpo". La caja va en sus elementos internos, no en el contenedor.
 
 ---
 
-## Responsive design
+## 6. Componentes y patrones
 
-### Breakpoints
+### 6.1 `surface-card` / `surface-card-interactive`
+```css
+.surface-card {
+  background-color: var(--bg-surface);
+  border: none;
+  box-shadow: var(--shadow-surface);
+  transition: background-color .2s cubic-bezier(0.16,1,0.3,1),
+              box-shadow .2s cubic-bezier(0.16,1,0.3,1),
+              transform .2s cubic-bezier(0.16,1,0.3,1);
+}
+.surface-card-interactive:hover {
+  background-color: var(--bg-hover-surface);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-dropdown);
+}
+```
+Toda propiedad que cambia en el mismo hover comparte **duración y curva de easing** (`.2s cubic-bezier(0.16,1,0.3,1)`), de modo que el fondo, la sombra y la elevación resuelven en el mismo instante — un solo movimiento, no varios desincronizados. Toda tarjeta clickeable se eleva 2px al hover; nunca cambia de borde (no hay bordes) ni de radio.
 
-| Tamaño | Breakpoint | Comportamiento |
+### 6.2 `surface-sunken-box`
+Caja con sombra **interior** (`--shadow-sunken`) sobre `--bg-sunken-inner`. Se usa para inputs, chips de filtro, badges de datos — comunica "hundido en la superficie", en contraste con `surface-card` que "flota".
+
+### 6.3 Checkboxes personalizados
+`<input class="peer sr-only">` + `<div>` cuadrado (`rounded-none`) que se rellena con `--primary` y revela un ícono `check` vía `peer-checked:opacity-100`. Checkbox nativo oculto, control 100% visual, siempre cuadrado.
+
+### 6.4 Chips / botones de selección (fecha, slots horarios)
+Inactivo: `bg-[var(--bg-sunken)] text-[var(--text-muted)]`.
+Activo: `bg-[var(--primary)] text-[var(--on-primary)]` + `shadow-sm`.
+Transición uniforme `.2s cubic-bezier(0.16,1,0.3,1)` en color y fondo, igual que las tarjetas.
+
+### 6.5 Slider doble de rango horario
+Dos `<input type="range">` superpuestos y transparentes (`opacity-0`) controlan el estado; el track relleno y los thumbs se dibujan aparte como elementos posicionados en `%`. Thumbs diferenciados por color según extremo (`--accent-live` inicio, `--primary` fin), cuadrados de 14px con esquina `rounded-sm`, nunca circulares.
+
+### 6.6 Botón primario (CTA principal)
+```html
+class="h-11 sm:h-12 rounded-none bg-[var(--primary)] text-[var(--on-primary)]
+hover:bg-[var(--primary-hover)] font-mono-tech uppercase tracking-[0.16em] font-bold
+flex items-center justify-between shadow-lg cursor-pointer"
+```
+Estructura fija: ícono + texto a la izquierda, precio a la derecha, una sola fila `justify-between`. Siempre `rounded-none`. El ícono lleva micro-animación en hover (`translate-x-0.5 -translate-y-0.5`), con la misma duración `.2s` que el resto del sistema.
+
+### 6.7 Tarjetas de listado (ítems)
+Estructura repetida: número de orden en caja `w-9/10 h-9/10` con `bg-sunken`, bloque de info (título compuesto serif + itálica, rating badge, dirección, badges de estado en mono), y precio + botón secundario a la derecha/abajo.
+Jerarquía visual por grupo de resultados:
+1. Grupo destacado (`--accent-live`, punto pulsante) = coincidencia total
+2. Grupo secundario (`--primary`) = próximos en horario
+3. Grupo neutro (`--text-muted`) = alternativas
+
+### 6.8 Badges / pills de estado
+`font-mono-tech`, `text-[8px]` a `text-[10.5px]`, `uppercase`, tracking amplio, `px-2 py-0.5`, `rounded-sm`, fondo `bg-sunken` o color sólido de estado (`--accent-live` para "disponible ahora").
+
+### 6.9 Toggle de tema
+Switch tipo pastilla, pero **cuadrado**, no circular: track `w-10 sm:w-13 h-5 bg-sunken-inner rounded-sm`, knob `w-4 h-4 bg-primary rounded-sm` que se desplaza con `transform: translateX(28px)` en modo claro. Transición `.3s cubic-bezier(0.34,1.56,0.64,1)` (único componente del sistema con efecto de rebote, reservado para este control de encendido/apagado).
+
+### 6.10 Toast de confirmación
+Posición fija `bottom-6 right-6`. Entra/sale con `translate-y-24 opacity-0` ↔ visible, `transition-all .3s cubic-bezier(0.16,1,0.3,1)`, permanece 3.6s antes de ocultarse.
+
+### 6.11 Mapa decorativo (SVG)
+Fondo plano + `radialGradient` de brillo central + rectángulos como manzanas urbanas (`--map-block`) + líneas gruesas como avenidas (`--map-road`) + líneas finas como calles secundarias (`--map-road-subtle`) + círculos concéntricos punteados alrededor del punto activo + un pulso animado en el punto de ubicación. Pines HTML superpuestos, posicionados en `%`.
+
+---
+
+## 7. Iconografía
+
+- **Material Symbols Outlined**, variable en peso (`wght,FILL@100..700,0..1`).
+- Tamaños en `text-[Npx]`, rango `11px–17px`.
+- Set base: `verified`, `verified_user`, `location_on`, `star`, `check`, `north_east` (CTA principal), `arrow_forward` (links/CTAs secundarios), `restart_alt` (reset), `search`, `diamond` (VIP).
+
+> **Nota de integración:** las pantallas de `docs/screens.md` referencian iconografías (servicios, disponibilidad, acciones). La librería oficial de iconos del sistema es **Material Symbols Outlined** (esta sección). No se usa Lucide React ni emojis en la UI.
+
+---
+
+## 8. Micro-interacciones
+
+Duración y curva **unificadas** para todo hover que combine varias propiedades (fondo, sombra, transformación): `.2s cubic-bezier(0.16,1,0.3,1)`. Excepciones deliberadas y únicas:
+
+| Elemento | Transición | Motivo de la excepción |
 |---|---|---|
-| Desktop | ≥1024px | Layout de 4 bloques (2x2) |
-| Tablet | 768px - 1023px | Filtros + mapa arriba, resultados abajo |
-| Móvil | <768px | Todo apilado verticalmente |
+| Cambio de tema global (`html`, `body`) | `background-color .3s ease, color .3s ease` | Cambio de paleta completa, necesita ser más lento que un hover puntual |
+| Knob del toggle de tema | `.3s cubic-bezier(0.34,1.56,0.64,1)` (rebote) | Único control tipo interruptor físico del sistema |
+| Imagen destacada (retrato) | `grayscale contrast-125` → `hover:grayscale-0 hover:scale-105`, `.7s` | Efecto editorial deliberadamente lento, no es feedback de UI |
+| Toast | `.3s` traslado + opacidad | Entrada/salida de notificación, no hover |
 
-### Comportamiento por tamaño
+Todo lo demás (tarjetas, chips, botones, badges) usa la transición unificada de `.2s cubic-bezier(0.16,1,0.3,1)`.
 
-**Desktop (≥1024px):**
-```
-┌─────────────────┬─────────────────────────┐
-│ FILTROS         │ MAPA                    │
-├─────────────────┼─────────────────────────┤
-│ MEJOR OPCIÓN    │ RESULTADOS              │
-└─────────────────┴─────────────────────────┘
-```
+**Cursor:** todo elemento interactivo (botón, chip, pin de mapa, toggle) lleva `cursor-pointer` explícito en su clase, sin depender del comportamiento por defecto del navegador.
 
-**Tablet (768px - 1023px):**
-```
-┌───────────────────────────────────────────┐
-│ FILTROS                                  │
-├───────────────────────────────────────────┤
-│ MAPA                                     │
-├───────────────────────────────────────────┤
-│ MEJOR OPCIÓN                             │
-├───────────────────────────────────────────┤
-│ RESULTADOS                               │
-└───────────────────────────────────────────┘
-```
-
-**Móvil (<768px):**
-```
-┌───────────────────────────────────────────┐
-│ SERVICIOS                                │
-├───────────────────────────────────────────┤
-│ SLIDERS                                  │
-├───────────────────────────────────────────┤
-│ MAPA                                     │
-├───────────────────────────────────────────┤
-│ MEJOR OPCIÓN                             │
-├───────────────────────────────────────────┤
-│ RESULTADOS                               │
-└───────────────────────────────────────────┘
-```
-
-### Reglas de responsive
-
-1. **Sin scroll horizontal.** Nunca. En ningún tamaño.
-2. **Bloques invisibles.** No hay bordes ni separadores visibles en ningún breakpoint.
-3. **Jerarquía por espacio.** La separación entre bloques se logra con espacio en blanco, no con líneas.
-4. **Cards horizontales.** En desktop, las cards de resultados pueden mostrarse en fila. En móvil, se apilan.
-5. **Slider completo.** Los sliders siempre muestran todo su rango, sin importar el tamaño de pantalla.
+**Foco de teclado:** todo control interactivo define `outline: none` pero debe ir acompañado siempre de un estado `:focus-visible` equivalente al hover (mismo `background-color: var(--bg-hover-surface)` o `box-shadow` con `--primary` al 30% de opacidad) — el sistema no depende del outline nativo del navegador, pero sí debe dar una señal visual de foco por teclado en todo componente.
 
 ---
 
-## Flujo del usuario
+## 9. Escala de z-index
 
-### Flujo principal (reserva rápida)
+Capas fijas para evitar colisiones entre elementos flotantes (en el código original, header y toast comparten `z-50` sin necesidad):
 
-```
-1. Entra a la app
-2. Selecciona servicios (opcional)
-3. Ajusta sliders de día/horario (opcional)
-4. Ve el mapa con pins de disponibilidad
-5. Ve la mejor opción (card destacada)
-6. Ve cards de resultados
-7. Toca "Reservar" en una card
-8. Se abre popup de reserva
-9. Confirma servicios, elige día/horario/barbero
-10. Toca "Reservar en sitio" o "WhatsApp"
-11. Reserva confirmada
-```
-
-### Flujo alternativo (exploración)
-
-```
-1. Entra a la app
-2. No selecciona servicios
-3. No ajusta sliders
-4. Ve todas las barberías en el mapa
-5. Explora opciones
-6. Selecciona una card
-7. Toca "Reservar"
-8. Se abre popup
-9. Selecciona servicios dentro del popup
-10. Elige día/horario
-11. Reserva
-```
-
----
-
-## Decisiones de diseño confirmadas
-
-| Decisión | Opción elegida | Alternativas descartadas |
+| Capa | z-index | Uso |
 |---|---|---|
-| Layout principal | 4 bloques invisibles | Sidebar + contenido, tabs, acordeones |
-| Comunicación de disponibilidad | Colores (semáforo) | Texto, badges numéricos, icons sin color |
-| Filtros | Sliders de rango | Date picker, dropdown, botones por día |
-| Cards de servicios | Iconos con ✓/✗ | Checklist con texto, toggles |
-| Reserva | Popup/modal | Navegación a nueva página, drawer lateral |
-| Botones de reserva | Dos botones (sitio + WhatsApp) | Un solo botón, menú desplegable |
-| Ordenamiento | Toggle rating/precio | Dropdown, tabs |
-| Responsive | Apilamiento vertical | Scroll horizontal, layout alternativo |
+| Contenido base | `z-0` – `z-10` | Pines de mapa, elementos posicionados dentro de una sección |
+| Header fijo | `z-40` | Barra superior con blur |
+| Dropdowns / menús | `z-50` | Buscador expandido, selectores |
+| Toast / notificaciones | `z-[60]` | Siempre por encima de header y dropdowns |
+| Modales / overlays | `z-[70]` | Reservado para diálogos a pantalla completa |
+
+## 10. Estados de control: disabled
+
+Todo botón o input puede recibir un estado deshabilitado, con tratamiento uniforme en ambos temas:
+
+```css
+[disabled], .is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+```
+
+No se aplica `grayscale` ni cambio de color de fondo — solo opacidad reducida y cursor `not-allowed`, para mantener el mismo lenguaje tonal del componente en su estado inactivo.
+
+## 11. Scrollbar
+
+```css
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(198,146,70,0.3); border-radius: 2px; }
+::-webkit-scrollbar-track { background: var(--bg-main); }
+```
+Scrollbar minimalista, coloreada en `--primary` al 30% de opacidad, siempre ultra-fina (4px), con el único radio permitido fuera de `rounded-sm`/`rounded-none` estándar (2px, por ser un detalle microscópico del thumb).
 
 ---
 
-## Nota para ejecución
+## 12. Stack técnico y convenciones
 
-Este documento define la estructura y la lógica del diseño. Los detalles visuales finales (tipografía exacta, espaciados, animaciones, sombras, bordes de radius) serán determinados por el agente de ejecución en coordinación con el sistema de componentes shadcn/ui.
+> **Adaptación al proyecto (Next.js / App Router):** la spec de Stitch se escribió sobre Tailwind CDN (prototipo). En Groasis, la **identidad** de Stitch (tokens, componentes, animación, reglas) se preserva intacta; se implementa con el stack del proyecto (Next.js + Tailwind + TypeScript) materializando los tokens como variables CSS en `globals.css` y los componentes en `src/components/`. Los valores visuales son los de esta guía, sin excepción.
 
-El agente de ejecución debe:
+- **Tailwind**: `darkMode: "class"` (`.light` / `.dark` en el raíz).
+- `tailwind.config` mapea los tokens CSS a nombres Tailwind (`background`, `surface`, `primary`, `secondary` → `accent-live`, `on-surface`, `outline`) y añade `spacing.max-width: 88rem`.
+- Todo color en componentes se referencia como `var(--token)` dentro de clases arbitrarias (`bg-[var(--bg-sunken)]`), nunca clases Tailwind de color estándar — es lo que permite el theming dinámico.
+- `font-mono-tech` reservado exclusivamente para datos/UI de sistema; nunca para contenido editorial.
+- Cada tema (`:root` y `html.light`) se define en **un único bloque** de variables; no debe coexistir más de una fuente de verdad por modo.
 
-1. Respetar la estructura de 4 bloques.
-2. Mantener el sistema de colores de disponibilidad.
-3. Implementar los sliders de rango para día y horario.
-4. Crear las cards con el sistema de iconos ✓/✗.
-5. Implementar el popup de reserva con resumen en tiempo real.
-6. Garantizar responsive sin scroll horizontal.
-7. Mantener la línea de diseño invisible (sin bordes entre bloques).
-8. Usar **Lucide React** para todos los iconos (no emojis).
-9. No usar emojis en ninguna parte de la interfaz — usar iconos de Lucide React.
+---
+
+## 13. Checklist de reglas de oro
+
+1. Sin bordes, nunca. Profundidad = sombra + cambio de superficie.
+2. Esquinas rectas siempre: `rounded-sm` máximo, `rounded-none` en indicadores/badges/checkboxes. Cero `rounded-full` en todo el sistema, incluido el toggle de tema.
+3. Todo color pasa por variable CSS — cero hex hardcodeado en componentes, un único bloque de definición por tema.
+4. Titulares combinan Syne (peso fuerte, tracking negativo) + Newsreader itálica dorada para la palabra clave.
+5. Toda métrica/dato/hora/precio va en Space Mono, mayúsculas, tracking amplio.
+6. El accent "live" cambia de matiz entre modo claro/oscuro (menta ↔ azul); el resto de tokens mantiene la misma identidad tonal en ambos modos.
+7. Hover en tarjetas = elevación (`translateY(-2px)`) + sombra más profunda, misma duración/curva que el resto de propiedades del hover (`.2s cubic-bezier(0.16,1,0.3,1)`). Nunca cambia borde ni radio.
+8. Botones primarios: `rounded-none`, mono uppercase, layout `justify-between` con precio a la derecha, `cursor-pointer` explícito.
+9. Estados (disponible / coincidencia / alternativa) se codifican por color de punto + texto, agrupados en secciones jerárquicas explícitas.
+10. Las secciones no llevan caja: solo el contenido atómico (tarjeta, fila, slot) recibe `surface-card`/`surface-sunken-box`.
+11. La proporción entre niveles de sombra (`surface` / `sunken` / `dropdown`) es la misma en claro y en oscuro — solo cambian color e intensidad absoluta.
+12. Todo control interactivo lleva `cursor-pointer` explícito y un estado `:focus-visible` equivalente a su hover.
+13. Los elementos flotantes respetan la escala de z-index (§9): header, dropdowns, toast y modales nunca comparten capa.
+14. Los controles deshabilitados solo bajan opacidad y cambian el cursor a `not-allowed` — nunca cambian de color ni pierden la forma del componente.

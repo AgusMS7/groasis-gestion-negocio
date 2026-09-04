@@ -154,7 +154,7 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 
 ### Accesibilidad (a11y)
 
-- **Componentes shadcn/ui** sobre Radix UI: accesibilidad garantizada por defecto.
+- **Componentes propios del system design de Stitch** sobre la primitiva accesible `@base-ui/react` (accesibilidad de base) + patrones a11y propios (`focus-visible`, ARIA en checkbox/slider/toggle): accesibilidad garantizada por defecto.
 - **Navegación por teclado** funcional en toda la aplicación.
 - **Contraste adecuado** según estándares WCAG.
 - **Screen reader compatible**: semántica HTML correcta en todas las páginas.

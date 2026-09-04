@@ -31,7 +31,7 @@ Decisiones que NO se cambian:
 | ORM | **Prisma 7.10.0 (estable)** | Ahora con `@prisma/client` clásico + driver adapter (`@prisma/adapter-pg`). **NO** Prisma 5/6. Se descartó Prisma 8 RC (`@prisma/orm-postgres`, contract-based) |
 | Base de datos | **Neon PostgreSQL 18.6** | Via `@neon/config` + `@neon/env` |
 | Estilos | **Tailwind v4** (`@tailwindcss/postcss`) | No Tailwind v3 |
-| UI | **shadcn v4** (`base-nova`), `@base-ui/react` | |
+| UI | **Sin shadcn/ui como base.** Sistema de diseño propio "Ateliers de Autor & Cuidado Botánico" (Neo-Swiss Atelier) definido en `docs/design.md`: tokens CSS variables, esquinas rectas (cero `rounded-full`), iconos **Material Symbols Outlined**, Tailwind v4 + opcional `@base-ui/react` para primitives accesibles. La decisión previa "shadcn v4 (`base-nova`)" queda **descartada** (ver `docs/decisions.md`). |
 | CLI Prisma | **Prisma 7 CLI** (`prisma` + `prisma.config.ts`) | Migraciones SQL clásicas en `prisma/migrations/` (`prisma migrate` / `db push`) |
 | Auth | **NO instalado** | `next-auth` no está en package.json (pendiente Fase 0) |
 
@@ -576,7 +576,7 @@ src/
 │       ├── auth/[...nextauth]/route.ts
 │       └── webhooks/whatsapp/route.ts
 ├── components/
-│   ├── ui/                    # shadcn base (button, etc.)
+│   ├── ui/                    # primitives del design system propio (button, input, etc.) — NO shadcn
 │   ├── atoms/
 │   ├── molecules/
 │   ├── organisms/
@@ -623,7 +623,7 @@ src/
 - [x] **CI/CD diseñado, subido y verificado (2026-09-04, A1+B2):** `.github/workflows/ci.yml`. PR→branch preview en Neon (migraciones con `neondb_owner` + RLS check con `app_user`) + lint/type-check/test/build; push a main→solo calidad de código. **Run de push a main VERDE (2026-09-04).** Camino A1 de PRs verificado manualmente contra el Neon real (branch preview + `db:deploy` no-op OK + `db:check` con `app_user` OK + limpieza OK). Nota técnica: `DATABASE_URL_UNPOOLED`/`DATABASE_URL` se definen a **nivel de job** con placeholder de generación (el `env()` de `prisma.config.ts` lanza `PrismaConfigEnvError` si falta) y se sobrescriben en PRs con las URL reales de la action. Actions `checkout`/`setup-node` en v5 (runtime Node 24, sin warning de deprecación).
 
 ### Pendiente
-- [ ] `globals.css` con variables CSS de la paleta
+- [x] ~~`globals.css` con variables CSS de la paleta~~ → **HECHO (2026-09-04):** tokens del design system de Stitch implementados en `src/app/globals.css` (modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías Syne/Newsreader/Space Mono/Plus Jakarta Sans, Material Symbols, scrollbar, disabled, focus, cursor, `@custom-variant dark`, componentes `surface-card`/`surface-sunken-box`/`chip`, utilidades tipográficas `@layer utilities`).
 - [ ] Documentar variables de entorno y setup
 
 ---

@@ -79,7 +79,7 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 | Tenant resolution + RLS system | ✅ Hecho |
 | Mejoras post-revisión (Zod 4, errores tipados, tests) | ✅ Hecho |
 | Capa de datos de referencia | ✅ Hecho |
-| `globals.css` con paleta de colores | ⬜ Pendiente |
+| `globals.css` con paleta de colores | ✅ Hecho (tokens de Stitch, 2026-09-04) |
 | Documentar variables de entorno y setup | ⬜ Pendiente |
 | **Iniciar Fase 1 (CRUD de dominio + Agenda visual)** | ⬜ Pendiente |
 
@@ -310,4 +310,6 @@ Estado: **APROBADO CON OBSERVACIONES**. Resueltas las de severidad MEDIO; rechaz
 
 **Verificación post-correcciones:** `type-check` PASS, `lint` PASS, `test` 45/45 PASS, `db:generate` PASS (schema válido).
 
-**Pendientes menores de Fase 0 aún abiertos:** `globals.css` con paleta (a integrar con identidad Stitch), documentar variables de entorno/setup (`docs/setup.md`).
+**Pendientes menores de Fase 0 aún abiertos:** documentar variables de entorno/setup (`docs/setup.md`).
+
+**Stack de UI alineado al design system de Stitch (2026-09-04):** eliminado `lucide-react`, `shadcn` (CLI) y `tw-animate-css`; instalado `material-symbols` (iconografía oficial). `src/app/globals.css` reescrito con **todos los tokens del system design** (modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías Syne/Newsreader/Space Mono/Plus Jakarta Sans, Material Symbols, scrollbar, disabled, focus, cursor, `@custom-variant dark`, componentes `surface-card`/`surface-sunken-box`/`chip`, utilidades tipográficas `@layer utilities`). `src/components/ui/button.tsx` reescrito según §6.6 (rounded-none, mono uppercase, layout con precio, `var(--token)`, sobre `@base-ui/react`). `components.json` iconLibrary → `material-symbols`. Verificación: `type-check` PASS, `lint` PASS, `build` PASS (sin warnings).

@@ -44,7 +44,7 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - CRUD de Servicios: crear, editar, inactivar servicios del negocio.
 - CRUD de Horarios/Disponibilidad: definir horario de apertura/cierre por día, por profesional.
 - Agenda visual: vista de semana y día del profesional con espacios marcados.
-- UI profesional con shadcn/ui + Tailwind.
+- UI profesional con el system design propio de Stitch + Tailwind (sin shadcn).
 - Server Components para el dashboard y la agenda.
 - Navegación básica entre módulos.
 
@@ -189,7 +189,7 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - Dashboard con métricas: turnos atendidos, ocupación, facturación aproximada.
 - Fuentes de reservas: webapp, WhatsApp, manual.
 - Clientes nuevos vs. recurrentes (identidad mínima).
-- Gráficos simples y accesibles (shadcn/ui).
+- Gráficos simples y accesibles (componentes propios del system design de Stitch, en Space Mono/tokens).
 - Información accionable, no abundancia de estadísticas.
 - Server Components para renderizar datos agregados del servidor.
 

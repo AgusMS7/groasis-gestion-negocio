@@ -25,7 +25,7 @@ src/
 │   ├── page.tsx            # Página de inicio
 │   └── globals.css         # Estilos globales
 ├── components/             # Componentes de UI reutilizables
-│   ├── ui/                 # Componentes base (shadcn/ui primitives)
+│   ├── ui/                 # Primitives del system design propio (button, input, etc.) — NO shadcn
 │   ├── atoms/              # Componentes atómicos simples
 │   ├── molecules/          # Grupos de átomos
 │   ├── organisms/          # Grupos de moléculas
@@ -493,7 +493,7 @@ Basado en el análisis del proyecto, aquí están las áreas donde otros agentes
 
 ### 10.1. Inmediatas (Alta Prioridad)
 
-1. **Completar el archivo `globals.css`**: Actualmente falta definir las variables CSS de la paleta de colores oficial documentada en `docs/design.md`.
+1. ~~**Completar el archivo `globals.css`**~~ → **HECHO (2026-09-04)**: `src/app/globals.css` reescrito con las variables CSS (tokens) del system design de Stitch (`docs/design.md`): modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías, Material Symbols, `@theme` (Tailwind v4), `@custom-variant dark`, componentes y utilidades tipográficas.
 
 2. **Documentar variables de entorno y setup**: Crear una guía completa de setup para nuevos desarrolladores.
 
@@ -521,7 +521,7 @@ Basado en el análisis del proyecto, aquí están las áreas donde otros agentes
 
 3. **Añadir feature flags**: Para lanzamiento gradual de funcionalidades.
 
-4. **Mejorar accesibilidad (a11y)**: Revisar y mejorar la accesibilidad de componentes UI más allá de lo que brinda shadcn/ui por defecto.
+4. **Mejorar accesibilidad (a11y)**: Revisar y mejorar la accesibilidad de los componentes del system design propio (constructor de `focus-visible`, ARIA, controles personalizados como checkbox/slider/toggle) más allá de lo que brinda la primitiva `@base-ui/react` por defecto.
 
 ---
 

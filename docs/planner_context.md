@@ -8,7 +8,7 @@ Su función es preservar el razonamiento, las hipótesis abiertas y las pregunta
 
 ## Líneas de razonamiento vigentes
 
-- Stack confirmado: Next.js 16 (App Router) + TypeScript + PostgreSQL (Neon) + Prisma 7 (estable) + NextAuth.js v5 (Google, Facebook, Email con password + JWT + roles por tenant) + shadcn/ui (Nova, base-nova) + Tailwind v4 + TanStack Query + Pusher/Ably (real-time, Fase 4) + Vercel. Monolito modular, multitenancy desde día 1, RLS + Proxy, API-first con SSR híbrido.
+- Stack confirmado: Next.js 16 (App Router) + TypeScript + PostgreSQL (Neon) + Prisma 7 (estable) + NextAuth.js v5 (Google, Facebook, Email con password + JWT + roles por tenant) + Tailwind v4 + system design de Stitch propio (sin shadcn; `@base-ui/react` opcional para primitives accesibles, iconos Material Symbols) + TanStack Query + Pusher/Ably (real-time, Fase 4) + Vercel. Monolito modular, multitenancy desde día 1, RLS + Proxy, API-first con SSR híbrido.
 - Alternativa descartada: Spring Boot + React separado — multiplica infraestructura (dos repos, dos despliegues, dos lenguajes), duplica el esfuerzo de un solo dev y no alinea con el perfil de portfolio fullstack moderno.
 - Decisión de multitenancy en BD confirmada: RLS de PostgreSQL + middleware Next.js (no solo columna `tenantId` en queries). Defensa en profundidad: aislamiento garantizado a nivel de BD aunque el código de la aplicación falle.
 - La arquitectura es monolito modular con multitenancy desde el día 1, RLS en PostgreSQL + Middleware de Next.js. Confirmado en `docs/decisions.md`.
@@ -19,17 +19,17 @@ Su función es preservar el razonamiento, las hipótesis abiertas y las pregunta
 - "Automatizar lo normal y hacer visible lo extraordinario" es el principio rector de cada decisión de producto.
 - **Diseño del portal cliente:** La pantalla principal se estructura en 4 bloques invisibles (filtros, mapa, mejor opción, resultados). Sistema de colores de disponibilidad (verde/amarillo/gris). Comunicación visual con iconos ✓/✗ para servicios. Popup de reserva sin navegación. Filtros de rango para día y horario. Ver `docs/design.md`.
 - **Servicios dinámicos:** Cada barbería configura sus servicios con precios y duraciones variables. El sistema calcula disponibilidad según la combinación de servicios seleccionados por el cliente.
-- **Identidad de marca:** Paleta oficial definida en `docs/design.md`: light (12 colores), dark (13 colores), logo (4 colores). Tipografía: Rubik, Fira Sans Condensed, Telex. Iconos: Lucide React. Pendiente: radius, shadows y shadcn style/color.
+- **Identidad de marca:** ✅ DECIDIDO (versión definitiva = Stitch). Sistema "Ateliers de Autor & Cuidado Botánico", variante tipográfica Neo-Swiss Atelier. Fonts: Syne + Newsreader (itálica) + Space Mono + Plus Jakarta Sans. Iconos: Material Symbols Outlined. Esquinas rectas (cero `rounded-full`), sin bordes (profundidad por sombra), tokens en CSS variables (`:root` dark / `html.light`). Paleta y tokens completos en `docs/design.md`. La identidad anterior (Rubik/Fira/Telex, Lucide, paleta teal/menta) queda **descartada**.
 - **Diseño de schema con DBML:** El usuario quiere usar DBML (Database Markup Language) y dbdiagram.io para diseñar el schema de la base de datos visualmente. Esto permite colaborar y ver el diagrama ER en tiempo real. El schema se traducirá a Prisma después de la validación visual. Ver `docs/schema.dbml`.
 
 ## Decisiones todavía no confirmadas
 
 Las decisiones pendientes están listadas en `docs/decisions.md`. Aquí se registra el razonamiento estratégico que las rodea, no la lista en sí.
 
-- **shadcn/ui (style + base color):** ✅ DECIDIDO. Estilo Nova (base-nova), color base neutral. Los colores se personalizarán después en `globals.css` con la paleta de Groasis (teal, naranja, etc.).
+- **shadcn/ui (style + base color):** ~~✅ DECIDIDO. Estilo Nova (base-nova), color base neutral.~~ **SUPERSEDIDO (2026-09-04).** Groasis NO usa shadcn/ui como base; la identidad definitiva es el system design de Stitch ("Ateliers de Autor & Cuidado Botánico") implementado con componentes propios sobre tokens CSS en `globals.css` (ver `docs/decisions.md` y `docs/design.md`).
 - **Proveedores de autenticación:** ✅ DECIDIDO. Google + Facebook + Email (**con `password_hash` + sesión persistente**; Magic Link descartado para login — el email transaccional solo se usa para recuperación de contraseña). Instagram no ofrece OAuth (limitación de Meta). El nombre y apellido se auto-completan desde Google/Facebook.
 - **Datos mínimos del usuario:** ✅ DECIDIDO (actualizado 2026-09-02). Nombre, apellido, edad y género son **obligatorios** (los 4 se obtienen siempre: por Google/Facebook, ingreso del usuario, o preguntando por WhatsApp). En el diseño de schema (`schema.dbml`) estos 4 campos son `not null`. La edad es un `integer` (no fecha de nacimiento) y el género un enum (`male`/`female`/`non_binary`/`undefined`). *(Antes estaba anotado que edad/género eran opcionales; la decisión nueva es que los 4 son obligatorios — ver `decisions.md`.)*
-- **Identidad de marca:** ✅ DECIDIDO. Paleta oficial en `docs/design.md`. Tipografía: Rubik, Fira Sans Condensed, Telex. Iconos: Lucide React.
+- **Identidad de marca:** ✅ DECIDIDO (versión definitiva = Stitch). Sistema "Ateliers de Autor & Cuidado Botánico", variante Neo-Swiss Atelier. Fonts: Syne + Newsreader + Space Mono + Plus Jakarta Sans. Iconos: Material Symbols Outlined. Esquinas rectas, sin bordes, tokens CSS variables. Ver `docs/design.md`. La identidad anterior queda descartada.
 - **Real-time (Pusher vs Ably):** ambos son viables. El SDK y el precio serán el factor discriminante. No presionar la elección antes de la Fase 4.
 - **WhatsApp Cloud API vs Twilio:** la visión prioriza WhatsApp como canal. La API directa de Meta es más alineada con "no depender de intermediarios", pero requiere evaluar limitaciones de formato y costos.
 - **Identidad cross-channel del cliente:** el matching por número de teléfono es la hipótesis más ligera. Se debe mantener simple. No construir un sistema de matching complejo.
@@ -190,21 +190,21 @@ npm test          # Ejecutar tests (si existen)
 | **Workflow CI/CD** (`.github/workflows/ci.yml`, decisión **A1+B2** — branch preview de Neon en PRs, solo calidad de código en push a main) | ✅ Listo y verificado: push a main verde (2026-09-04); camino A1 de PRs validado contra el Neon real (branch preview + migraciones + RLS check + limpieza). Actions en v5 (sin warning Node 20) |
 | Tests Vitest (45 tests pasando) | ✅ Hecho |
 | Capa de datos de referencia (`docs/data-layer.md` + `src/lib/domain.ts`) | ✅ Hecho |
-| `globals.css` con paleta | ⬜ Pendiente |
+| `globals.css` con paleta | ✅ Hecho (tokens de Stitch implementados, 2026-09-04) |
 | Variables de entorno y setup documentados | ⬜ Pendiente |
 | **Fase 1 (CRUD de dominio + Agenda visual)** | ⬜ Siguiente fase |
-| Agente de diseño | 🎨 Paleta definida: light, dark y logo + tipografía + iconos en `docs/design.md`. Pendiente: radius, shadows, shadcn style/color |
+| Agente de diseño | 🎨 Identidad Stitch íntegra definida en `docs/design.md` e **implementada en el stack**: tokens (light+dark), tipografías, Material Symbols, radius/shadows y reglas de componentes en `src/app/globals.css` + `src/components/ui/button.tsx` (2026-09-04) |
 | Diseño pantalla principal cliente | ✅ Definido en `docs/design.md` |
 | Pantallas priorizadas para diseñar | 📋 Login → Dashboard Pro → Agenda Semana → Agenda Día → Servicios CRUD → Profesionales → Portal Cliente → Selector Turno → Confirmación |
 
 **Próximo paso inmediato:**
 1. ~~Abrir el PR de smoke test~~ ✅ Hecho y mergeado (PR #1, `cleanup` OK). ~~Sincronizar `AUTH_SECRET`~~ ✅ Hecho en GitHub.
-2. Completar pendientes de Fase 0: `globals.css` con paleta + documentar variables de entorno.
+2. Completar pendiente de Fase 0: documentar variables de entorno/setup.
 3. Iniciar Fase 1 con Architect: CRUD de servicios/horarios + agenda visual semana/día.
 
 **Estado del diseño:** La pantalla principal del cliente está completamente definida en `docs/design.md`. Listo para implementación.
 
-**Identidad de marca:** Paleta oficial definida en `docs/design.md`: light (12 colores), dark (13 colores), logo (4 colores). Tipografía: Rubik, Fira Sans Condensed, Telex. Iconos: Lucide React. Pendiente: radius, shadows y shadcn style/color.
+**Identidad de marca:** ✅ DECIDIDO (versión definitiva = Stitch). Sistema "Ateliers de Autor & Cuidado Botánico" (Neo-Swiss Atelier). Paleta/tokens (light+dark), tipografía (Syne + Newsreader itálica + Space Mono + Plus Jakarta Sans), iconos (Material Symbols Outlined) y reglas de componentes en `docs/design.md`. La identidad anterior (Rubik/Fira/Telex, Lucide, paleta teal/menta) queda descartada.
 
 **Neon + Prisma 7:** Neon PostgreSQL v18 funcionando. Tabla `user` en BD con 6 columnas. Cliente Prisma 7 único configurado (`src/lib/prisma/db.ts` + driver adapter) y verificación repetible vía `npm run db:check` (OK). La migración desde Prisma 8 RC está completa; ya no hay `contract.prisma` ni coexistencia de dos clientes.
 
