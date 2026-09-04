@@ -620,9 +620,10 @@ src/
 - [x] **Lookup tenant→slug:** resolución por path con `extractTenantSlug()` en proxy (Edge, sin DB) + `getTenantIdBySlug()` en la capa de aplicación (1 query indexed).
 - [x] **Inyección RLS con Prisma 7:** Interactive Transaction (`$transaction` + `SET LOCAL app.tenant_id`). Implementado en `src/lib/tenant/index.ts`.
 - [x] **RLS policies en 13 tablas** tenant-scoped vía DO block migration.
+- [x] **CI/CD diseñado (2026-09-04, A1+B2):** `.github/workflows/ci.yml`. PR→branch preview en Neon (migraciones con `neondb_owner` + RLS check con `app_user`) + lint/type-check/test/build; push a main→solo calidad de código. Pendiente: subir a GitHub y verificar primer run.
 
 ### Pendiente
-- [ ] CI/CD (GitHub Actions)
+- [ ] CI/CD (GitHub Actions) — **workflow rediseñado (A1+B2), falta subir + verificar primer run**
 - [ ] `globals.css` con variables CSS de la paleta
 - [ ] Documentar variables de entorno y setup
 

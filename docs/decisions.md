@@ -674,6 +674,40 @@ Estas tablas **podrían** deducir su tenant por una cadena de joins (o directame
 
 ---
 
+## Decisión: Estrategia de CI/CD con branch preview de Neon (A1 + B2)
+
+**Fecha:** 2026-09-04
+
+### Qué se decidió
+
+El workflow CI (`.github/workflows/ci.yml`) usa la estrategia **A1 + B2**:
+
+- **A1 — RLS validado en los PRs sobre una branch preview efímera:** en cada PR a `main` se crea una branch de Neon (`preview/pr-N`) con `create-branch-action@v6`, se corren las **migraciones** (`db:deploy`) sobre ella con `neondb_owner`, y luego `db:check` con `app_user` (rol sin `BYPASSRLS` → RLS activo). Así se valida que el schema migra limpio y que `app_user` puede conectar/buscar bajo RLS **antes** de tocar producción. La branch se borra al cerrar el PR (`delete-branch-action`).
+- **B2 — el push a `main` NO corre migraciones automáticas:** solo `lint`, `type-check`, `test`, `build`. La única branch de Neon en producción (`production`) queda protegida: no se le aplican migraciones desde CI sin pasar por el flujo de PR + decisión manual.
+
+### Por qué se eligió
+
+1. **Proteger `production` (B2).** El rediseño anterior corría `db:deploy` en el push a main, lo que aplicaba migraciones automáticamente sobre la branch de producción. Ante el riesgo de romper la única branch de producción con migraciones no revisadas, se decidió que la BD solo se modifique explícitamente (dev local / decisión manual de merge), no por el trigger de push.
+2. **Validación real de BD sin ensuciar producción (A1).** Crear una branch efímera por PR permite probar migraciones y RLS contra una copia de los datos/roles **sin riesgo** para producción, y con **cleanup automático** al cerrar el PR.
+3. **Los roles/contraseñas se heredan en las branches (hallazgo clave de Neon).** Al crear una branch, esta hereda los roles Y las passwords del padre. Por eso `app_user` (RLS) y `neondb_owner` (migraciones) ya existen en la branch preview sin crearlos por SQL: basta pedir la URL de cada rol a la action.
+4. **Los 3 problemas del CI anterior quedan resueltos:** (a) las migraciones leen `DATABASE_URL_UNPOOLED` (lo que realmente usa `prisma.config.ts`), (b) ya no se asume que la Neon integration inyecta URLs (usa los outputs reales de `create-branch-action`), (c) ya no se arma la URL a mano (salía inválida al usar `project_id` como host).
+
+### Alternativas evaluadas y descartadas
+
+| Alternativa | Razón de descarte |
+|-------------|-------------------|
+| **B1 — correr migraciones automáticas en el push a main** | Aplicaría DDL directamente sobre la branch `production` de Neon en cada push. Riesgo de romper la única branch de producción sin revisión. Se eligió **B2** (solo código en main; BD por PR + decisión manual). |
+| **A2 — validar BD solo en local / no validarla en CI** | No da red de seguridad: una migración rota llegaría a producción sin detectarse. Se eligió **A1** (branch preview por PR, que valida migraciones + RLS). |
+
+### Consecuencias
+
+- **Contratos de la action:** `create-branch-action@v6` → `branch_name`, `project_id`, `api_key`, `role` (`neondb_owner`/`app_user`), `ssl: verify-full`; outputs `db_url` (directo/unpooled → migraciones) y `db_url_pooled` (→ check). `delete-branch-action@v3` → `project_id`, `api_key`, `branch`.
+- **Secrets/variables de GitHub usados:** `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable), `NEON_APP_USER_PASSWORD` (heredada en branches, referencia documental), `AUTH_SECRET`/`AUTH_GOOGLE_*`/`AUTH_FACEBOOK_*`.
+- **`AUTH_SECRET`:** se regeneró en `.env` local (CSPRNG, 48 bytes). Debe sincronizarse en GitHub para que CI y local usen el mismo secreto (de lo contrario, sesiones/JWT de local no serían válidas en CI — aunque los tests de auth están mockeados, es buena práctica).
+- **Prisma:** las migraciones en CI setean `DATABASE_URL_UNPOOLED` (que es lo que lee `prisma.config.ts`); `db:check` usa `DATABASE_URL` (app_user, RLS).
+
+---
+
 ## Decisiones futuras por tomar
 
 Se irán documentando conforme se tomen. El criterio para documentar una decisión: si afecta la arquitectura, la experiencia de usuario o la estructura del código, merece registro aquí.

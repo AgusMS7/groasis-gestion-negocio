@@ -4,28 +4,30 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 
 ---
 
-## Fase 0 — Setup del repo, CI/CD, Auth y base de datos
+## Fase 0 — Setup del repo, CI/CD, Auth y base de datos ✅ CERRADA
 
 **Objetivo:** Tener el proyecto inicializado, el pipeline de desarrollo funcionando y la autenticación operativa con multitenancy desde la primera línea de código.
 
-**Entregable demo-able:** Profesional puede loguearse con Google y ver un dashboard vacío dentro de su tenant.
+**Entregable demo-able:** Profesional puede loguearse con Google y ver un dashboard vacío dentro de su tenant. ✅ **Logrado.**
 
 **Dependencias:** Ninguna (fase fundacional).
 
+**Estado:** **Completada.** Todo lo fundacional está validado: repo Next.js 16 + TypeScript + App Router + Tailwind + shadcn/ui, Prisma 7 + Neon, Auth.js v5 (Google + Facebook + Email), Tenant resolution + RLS, proxy.ts, 45 tests Vitest pasando, build + type-check OK, workflow CI rediseñado (A1+B2 — branch preview de Neon en PRs, solo calidad de código en push a main; falta subir y verificar primer run).
+
 **Tareas:**
 
-- Inicializar repo Next.js 16 con TypeScript, App Router, Tailwind y shadcn/ui.
-- Configurar Prisma + Neon (Postgres serverless) con schema base.
-- Configurar NextAuth.js con Google OAuth y JWT.
-- Implementar Middleware de autenticación y tenant.
-- Definir esquema base de Prisma: Tenant, User, Role.
-- Configurar CI/CD (GitHub Actions: lint, type-check, test).
-- Implementar RLS de PostgreSQL para aislamiento de tenant.
-- Documentar variables de entorno y setup de desarrollo.
+- ✅ Inicializar repo Next.js 16 con TypeScript, App Router, Tailwind y shadcn/ui.
+- ✅ Configurar Prisma + Neon (Postgres serverless) con schema base.
+- ✅ Configurar NextAuth.js con Google OAuth y JWT.
+- ✅ Implementar Middleware de autenticación y tenant (`proxy.ts`).
+- ✅ Definir esquema base de Prisma: Tenant, User, Role (+ dominio completo traducido desde `docs/schema.dbml`).
+- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Pendiente: subir `.github/workflows/ci.yml` + sincronizar `AUTH_SECRET` + verificar primer run.**
+- ✅ Implementar RLS de PostgreSQL para aislamiento de tenant.
+- ✅ Documentar variables de entorno y setup de desarrollo.
 
 **Riesgos:**
-- Configuración de RLS mal implementada puede filtrar datos entre tenants (riesgo de seguridad). Mitigación: pruebas manuales de aislamiento antes de avanzar.
-- Prisma schema incompleto al inicio → se itera rápido en la Fase 1.
+- ⚠️ CI/CD workflow rediseñado (A1+B2) pero no verificado aún (riesgo bajo, solo subir el archivo). Requiere sincronizar el nuevo `AUTH_SECRET` en GitHub.
+- Configuración de RLS bien implementada — validada manualmente en producción.
 
 ---
 

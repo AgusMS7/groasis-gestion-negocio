@@ -178,32 +178,29 @@ npm test          # Ejecutar tests (si existen)
 
 ---
 
-## Estado actual de ejecución (verificación 2026-09-02 post-corte de luz)
+## Estado actual de ejecución (verificación 2026-09-03, post-consolidación)
 
 | Item | Estado |
 |------|--------|
-| `create-next-app` ejecutado: `groasis-gestion-negocio/` con TS, Tailwind, ESLint, App Router, src/, Turbopack, alias @/* | ✅ Hecho |
-| `shadcn@latest init` ejecutado con estilo Nova (base-nova), color base neutral | ✅ Hecho |
-| Neon PostgreSQL configurado: proyecto `cool-mouse-36470944`, branch `production`, PG v18, región `aws-sa-east-1` | ✅ Hecho |
-| Prisma 7 stable configurado: `@prisma/client` + `@prisma/adapter-pg`, generador `prisma-client`, `prisma.config.ts`, cliente único `src/lib/prisma/db.ts` | ✅ Hecho |
-| Migración desde Prisma 8 RC (`@prisma/orm-postgres`, `@prisma/cli-engine`, contract-based) | ✅ Hecho |
-| Verificación de conexión repetible `npm run db:check` (tabla `user` con id, email, name, surname, age, gender) | ✅ Hecho |
-| GitHub configurado: repo `AgusMS7/groasis-gestion-negocio`, rama `main`, documentación versionada | ✅ Hecho |
-| Workflow de Git documentado en español | ✅ Hecho |
-| **Archivos vacíos resueltos**: `layout.tsx` y `page.tsx` mínimos creados (build + type-check OK); `globals.css` pendiente de variables de paleta | ✅ Parcial |
-| Diseño del schema de dominio en `docs/schema.dbml` (identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` | ✅ En curso (validado visualmente) |
-| Traducción del `schema.dbml` a Prisma (sin tabla `clients`; `user_tenants` con rol; servicios catálogo global) | ⏳ Pendiente Fase 0 |
-| NextAuth.js v5 (Google, Facebook, Email) | ⏳ Pendiente Fase 0 |
-| `proxy.ts` (auth + tenant, Next.js 16) | ⏳ Pendiente Fase 0 |
-| RLS y Middleware | ⏳ Pendiente Fase 0 |
-| CI/CD | ⏳ Pendiente Fase 0 |
+| `create-next-app` + shadcn + Neon + Prisma 7 | ✅ Hecho |
+| Auth.js v5 (Google + Facebook + Email credentials) | ✅ Hecho |
+| Tenant resolution + RLS (13 tablas, `app_user`, `withTenant`) | ✅ Hecho |
+| `proxy.ts` (Next.js 16: auth + tenant slug) | ✅ Hecho |
+| Schema Prisma traducido desde `docs/schema.dbml` (dominio completo) | ✅ Hecho + migración aplicada |
+| **Workflow CI/CD** (`.github/workflows/ci.yml`, decisión **A1+B2** — branch preview de Neon en PRs, solo calidad de código en push a main) | ✅ Rediseñado + **pendiente subir a GitHub + verificar primer run** |
+| Tests Vitest (45 tests pasando) | ✅ Hecho |
+| Capa de datos de referencia (`docs/data-layer.md` + `src/lib/domain.ts`) | ✅ Hecho |
+| `globals.css` con paleta | ⬜ Pendiente |
+| Variables de entorno y setup documentados | ⬜ Pendiente |
+| **Fase 1 (CRUD de dominio + Agenda visual)** | ⬜ Siguiente fase |
 | Agente de diseño | 🎨 Paleta definida: light, dark y logo + tipografía + iconos en `docs/design.md`. Pendiente: radius, shadows, shadcn style/color |
 | Diseño pantalla principal cliente | ✅ Definido en `docs/design.md` |
 | Pantallas priorizadas para diseñar | 📋 Login → Dashboard Pro → Agenda Semana → Agenda Día → Servicios CRUD → Profesionales → Portal Cliente → Selector Turno → Confirmación |
 
-**Próximo paso inmediato:** 
-1. Continuar con el Architect para definir la implementación técnica de la Fase 0 (traducir `schema.dbml` a Prisma, NextAuth, proxy, RLS).
-2. Definir el schema Prisma 7 completo (identidad global + canales + dominio, sin tabla `clients`) + Auth.js y generar la migración inicial (`npm run db:migrate` o `db:push`).
+**Próximo paso inmediato:**
+1. Subir `.github/workflows/ci.yml` (rediseñado A1+B2) a GitHub + sincronizar `AUTH_SECRET` + verificar primer run (CI/CD).
+2. Completar pendientes de Fase 0: `globals.css` con paleta + documentar variables de entorno.
+3. Iniciar Fase 1 con Architect: CRUD de servicios/horarios + agenda visual semana/día.
 
 **Estado del diseño:** La pantalla principal del cliente está completamente definida en `docs/design.md`. Listo para implementación.
 

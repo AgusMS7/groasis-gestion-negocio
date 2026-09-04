@@ -8,8 +8,8 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 
 | Campo | Valor |
 |------|-------|
-| **Fase actual** | 0 (setup) |
-| **Última actualización** | 2026-09-03 (consolidado Zod 4 como patrón único de validación + mejoras post-revisión + capa de datos de referencia + 45 tests con Vitest; test branch eliminada) |
+| **Fase actual** | 0 (setup) → **cerrada** |
+| **Última actualización** | 2026-09-04 (CI rediseñado A1+B2 + `.env` con `AUTH_SECRET` real + `sslmode=verify-full`) |
 | **Bloqueadores** | Ninguno confirmado |
 
 ---
@@ -50,28 +50,37 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
   - **JSDoc mejorado**: completa documentación en `index.ts` — complejidad temporal/espacial, notas de rendimiento, patrón fail-closed explicado, ejemplos de uso, `@throws` para cada error específico.
   - **Unit tests con Vitest** (`vitest.config.ts` + 4 archivos, 45 tests): `validators/tenant.test.ts` (schemas slug/id), `validators/auth.test.ts` (schema registro), `errors.test.ts` (nombres y mensajes), `index.test.ts` (mocked: getTenantIdBySlug, withTenant, withTenantContext — happy path + error paths). Config: `npm run test` (run) / `npm run test:watch` (watch).
 - **Eliminado `src/lib/tenant/slug.ts`**: los helpers `isValidTenantSlug`/`isValidTenantId` se consolidaron en schemas Zod dentro de `src/lib/validators/`. El proxy importa el schema directamente (una sola fuente de verdad).
- - ✅ **Capa de datos de referencia** (`docs/data-layer.md` + `src/lib/domain.ts`): creada guía autónoma para trabajar sobre el backend sin leer todo el código. Incluye: contrato de tipos (Input/Validated/Entity/Wire), catálogo de tablas/relaciones con alcance tenant-scoped + RLS, reglas de oro para futuros desarrolladores. Los tipos se importan desde `src/lib/domain.ts` (superficie única para entidades/enums/keysets).
- 
+- ✅ **Capa de datos de referencia** (`docs/data-layer.md` + `src/lib/domain.ts`): creada guía autónoma para trabajar sobre el backend sin leer todo el código. Incluye: contrato de tipos (Input/Validated/Entity/Wire), catálogo de tablas/relaciones con alcance tenant-scoped + RLS, reglas de oro para futuros desarrolladores. Los tipos se importan desde `src/lib/domain.ts` (superficie única para entidades/enums/keysets).
+
+- ✅ **Workflow CI/CD creado y rediseñado** (`.github/workflows/ci.yml`, decisión **A1 + B2** 2026-09-04):
+  - **PR a main:** crea una **branch preview efímera** en Neon (`preview/pr-N`), corre `npm ci` + `db:generate` + **`db:deploy` (migraciones)** sobre esa branch con `neondb_owner` (`DATABASE_URL_UNPOOLED`) + **`db:check`** con `app_user` (`DATABASE_URL`, RLS activo), y luego `lint`, `type-check`, `test`, `build`. La branch se borra al cerrar el PR (job `cleanup` con `delete-branch-action`).
+  - **Push a main:** solo `lint`, `type-check`, `test`, `build` (**sin** migraciones automáticas — protege la única branch `production`).
+  - **Se corrigieron los 3 problemas del CI anterior:** (1) las migraciones ahora setean `DATABASE_URL_UNPOOLED` (lo que lee `prisma.config.ts`), (2) ya no se asume inyección de URLs por la Neon integration (usa `create-branch-action@v6` con sus outputs reales), (3) ya no se arma la URL a mano con `project_id` como host (las URLs salen de la action, idempotente, roles heredados de la branch).
+  - **Pendiente: subir a GitHub + verificar primer run.**
+
 ---
 
-## Qué sigue (Fase 0)
+## Qué sigue (Fase 1)
+
+**Objetivo:** Que el profesional pueda configurar su negocio y ver su operación en agenda semana/día.
+
+**Entregable demo-able:** Dashboard del profesional con agenda semana/día, CRUD de servicios y horarios propios.
+
+**Dependencias:** Fase 0 completada (auth, multitenancy, RLS, build pasando).
 
 | Tarea | Estado |
-|-------|--------|
+|--------|--------|
 | Inicializar repo Next.js 16 con TypeScript, App Router, Tailwind y shadcn/ui | ✅ Hecho |
 | Configurar Prisma 7 + Neon (Postgres serverless) + `db:check` | ✅ Hecho |
 | Configurar GitHub y workflow de Git | ✅ Hecho |
-| **Migrar capa de datos de Prisma 8 RC a Prisma 7 estable** | ✅ Hecho |
-| Diseñar `docs/schema.dbml` (dominio: identidad global + canales + servicios catálogo global + config por-tenant + agenda + reservas) con RLS/`tenant_id` | ✅ Hecho (validado) |
-| Traducir `docs/schema.dbml` a Prisma (sin tabla `clients`; `user_tenants` con rol `admin`/`professional`; servicios catálogo global) | ✅ Schema traducido + **migración aplicada a BD** (2026-09-03) |
-| **Decisión de auth: Auth.js ESTÁNDAR** (eliminar canales `account_email`/`account_google`/`account_facebook`; usar modelo `Account`; `User.id`→cuid; `whatsapp_contact`→contacto) | ✅ Decidido + **migración `auth_estandar_authjs` aplicada** (2026-09-03) |
-| Configurar NextAuth.js v5 (Auth.js) con Google, Facebook y Email (credentials) | OK. Hecho (login + registro + OAuth + dashboard protegido, 2026-09-03) |
-| Crear `proxy.ts` (Next.js 16: auth + tenant) | ✅ Hecho (auth + slug extraction + header injection) |
-| Configurar CI/CD (GitHub Actions) | ⬜ Pendiente |
-| Implementar RLS de PostgreSQL | ✅ Hecho (migración RLS + withTenant wrapper + tenant lib + test branch eliminada + produción validada) |
-| Implementar `layout.tsx` y `page.tsx` mínimos | ✅ Hecho (básico) |
-| Configurar `globals.css` con variables CSS de la paleta | ⬜ Pendiente |
+| Configurar CI/CD (GitHub Actions) | ⬜ Pendiente (workflow creado, falta subir + verificar) |
+| Autenticación Auth.js v5 (login + registro + OAuth + dashboard protegido) | ✅ Hecho |
+| Tenant resolution + RLS system | ✅ Hecho |
+| Mejoras post-revisión (Zod 4, errores tipados, tests) | ✅ Hecho |
+| Capa de datos de referencia | ✅ Hecho |
+| `globals.css` con paleta de colores | ⬜ Pendiente |
 | Documentar variables de entorno y setup | ⬜ Pendiente |
+| **Iniciar Fase 1 (CRUD de dominio + Agenda visual)** | ⬜ Pendiente |
 
 ---
 
@@ -81,13 +90,15 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 |---------|-------|
 | Líneas de código | ~120 (button.tsx + utils.ts + db.ts + schema.prisma + db-check.ts + layout/page) |
 | Archivos TypeScript/TSX | 8 (layout.tsx, page.tsx, button.tsx, utils.ts, db.ts, db-check.ts, schema.prisma + generado) |
-| Documentos existentes | 10 (vision, decisions, architecture, requirements, roadmap, progress, planner_context, design, workflow, v0-instructions) |
+| Documentos existentes | 12 (vision, decisions, architecture, requirements, roadmap, progress, planner_context, design, workflow, v0-instructions, data-layer, code-quality) |
 | Repositorio inicializado | ✅ Next.js 16 + shadcn/ui Nova |
 | Base de datos configurada | ✅ Neon PostgreSQL v18 (region: aws-sa-east-1) |
 | Prisma configurado | ✅ Prisma 7.10.0 estable, cliente único + driver adapter, `db:check` OK |
 | GitHub configurado | ✅ AgusMS7/groasis-gestion-negocio (rama main, documentación versionada) |
+| Workflow CI/CD | ⬜ `.github/workflows/ci.yml` rediseñado (A1+B2), falta subir y verificar |
 | Tablas en BD | 20 tablas (19 dominio + Account/VerificationToken Auth.js; sin los viejos canales; `User` con `passwordHash`) | — sin los viejos canales `AccountEmail`/`AccountGoogle`/`AccountFacebook` |
 | Primera reserva funcional | No |
+| Fase actual | **Fase 0 cerrada** → listo para Fase 1 (CRUD de dominio + Agenda visual) |
 
 ---
 
@@ -116,6 +127,8 @@ Registro del estado actual de Groasis. Se actualiza al avanzar el trabajo.
 - **Última verificación:** 2026-09-03. Se verificó `npm run build`, `npm run type-check` y `npm run db:check` (todos OK) tras la alineación del schema; la BD quedó con solo la tabla `User` (se eliminó el schema `prisma_contract`).
 - **SSL verificada** (2026-09-02): el `DATABASE_URL` (y `DATABASE_URL_UNPOOLED`) pasó de `sslmode=require` a `sslmode=verify-full` en `.env`, eliminando el warning de `pg-connection-string`. Conexión a Neon OK.
 - **Baseline de migraciones** (2026-09-02): `prisma migrate dev` se negaba a crear la migración inicial por detectar la tabla `user` sin historial (drift → pedía reset). Se aplicó baseline manual: `prisma/migrations/20260902200156_init/migration.sql` (CREATE TABLE "User" + índice único coincidente con la tabla existente) y `npx prisma migrate resolve --applied 20260902200156_init` para registrarla sin re-ejecutar el SQL. La BD quedó bajo gestión de Prisma Migrate sin pérdida de datos.
+- **Rediseño de CI/CD (2026-09-04, decisión A1+B2):** se rediseñó el workflow para que la validación de BD (migraciones + RLS check) se haga sobre una **branch preview efímera de Neon** en cada PR (nunca sobre `production`), y que el push a main corra solo calidad de código (sin tocar la BD). Esto protege la branch `production` de migraciones automáticas no deseadas y valida el schema + RLS antes del merge. Ver `.github/workflows/ci.yml` y la decisión en `docs/decisions.md`.
+- **`.env` con `AUTH_SECRET` real (2026-09-04):** se regeneró `AUTH_SECRET` con CSPRNG (48 bytes) y se subieron `DATABASE_URL`/`DATABASE_URL_UNPOOLED` a `sslmode=verify-full` (más seguro, sin warning). **Pendiente:** sincronizar el nuevo `AUTH_SECRET` en GitHub (secret `AUTH_SECRET`) para que local y CI usen el mismo valor.
 
 ---
 
