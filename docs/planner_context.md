@@ -187,7 +187,7 @@ npm test          # Ejecutar tests (si existen)
 | Tenant resolution + RLS (13 tablas, `app_user`, `withTenant`) | ✅ Hecho |
 | `proxy.ts` (Next.js 16: auth + tenant slug) | ✅ Hecho |
 | Schema Prisma traducido desde `docs/schema.dbml` (dominio completo) | ✅ Hecho + migración aplicada |
-| **Workflow CI/CD** (`.github/workflows/ci.yml`, decisión **A1+B2** — branch preview de Neon en PRs, solo calidad de código en push a main) | 🔄 Subido; en verificación: 1er run falló en `db:generate` (PrismaConfigEnvError sin `.env` en CI), fix del placeholder aplicado, falta subirlo + run verde |
+| **Workflow CI/CD** (`.github/workflows/ci.yml`, decisión **A1+B2** — branch preview de Neon en PRs, solo calidad de código en push a main) | ✅ Listo y verificado: push a main verde (2026-09-04); camino A1 de PRs validado contra el Neon real (branch preview + migraciones + RLS check + limpieza). Actions en v5 (sin warning Node 20) |
 | Tests Vitest (45 tests pasando) | ✅ Hecho |
 | Capa de datos de referencia (`docs/data-layer.md` + `src/lib/domain.ts`) | ✅ Hecho |
 | `globals.css` con paleta | ⬜ Pendiente |
@@ -198,7 +198,7 @@ npm test          # Ejecutar tests (si existen)
 | Pantallas priorizadas para diseñar | 📋 Login → Dashboard Pro → Agenda Semana → Agenda Día → Servicios CRUD → Profesionales → Portal Cliente → Selector Turno → Confirmación |
 
 **Próximo paso inmediato:**
-1. Subir el fix del CI (placeholder de BD + update de docs) a GitHub + sincronizar `AUTH_SECRET` + verificar run verde (CI/CD).
+1. Abrir el PR de smoke test de la rama `docs/ci-smoke-test` (ya pusheada) para confirmar el wrapper de GitHub del pipeline (job `ci` completo + `cleanup` al cerrar). Sincronizar `AUTH_SECRET` en GitHub (recomendado).
 2. Completar pendientes de Fase 0: `globals.css` con paleta + documentar variables de entorno.
 3. Iniciar Fase 1 con Architect: CRUD de servicios/horarios + agenda visual semana/día.
 

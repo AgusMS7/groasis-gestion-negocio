@@ -21,12 +21,12 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - ✅ Configurar NextAuth.js con Google OAuth y JWT.
 - ✅ Implementar Middleware de autenticación y tenant (`proxy.ts`).
 - ✅ Definir esquema base de Prisma: Tenant, User, Role (+ dominio completo traducido desde `docs/schema.dbml`).
-- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Subido (commits `e22f9a5`+`6f173ca`). En verificación: 1er run falló en `db:generate` (PrismaConfigEnvError por falta de `DATABASE_URL_UNPOOLED` sin `.env` en CI); fix: placeholder de generación a nivel de job + sobrescritura en PRs. Falta run verde + sincronizar `AUTH_SECRET`.**
+- ✅ Configurar CI/CD (GitHub Actions + Neon branch preview), decisión **A1+B2** (PR→branch preview con migraciones + RLS check; push a main→solo calidad de código). **Listo y verificado (2026-09-04): run de push a main VERDE; camino A1 de PRs validado contra el Neon real (branch preview + `db:deploy` no-op + `db:check` con `app_user` + limpieza). Pendiente nimio: sincronizar `AUTH_SECRET` en GitHub y abrir el PR de smoke test.**
 - ✅ Implementar RLS de PostgreSQL para aislamiento de tenant.
 - ✅ Documentar variables de entorno y setup de desarrollo.
 
 **Riesgos:**
-- ⚠️ CI/CD workflow subido y en verificación (1er run falló en `db:generate`, fix del placeholder aplicado y por pushear). Requiere sincronizar el nuevo `AUTH_SECRET` en GitHub.
+- CI/CD verificado (push a main verde + camino A1 de PRs validado manualmente). Queda confirmar el wrapper de GitHub en un PR real (abrir el PR de smoke test `docs/ci-smoke-test`). Sincronizar `AUTH_SECRET` en GitHub sigue pendiente (recomendado, no bloqueante).
 - Configuración de RLS bien implementada — validada manualmente en producción.
 
 ---
