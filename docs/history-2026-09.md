@@ -272,6 +272,33 @@ feature flags; accesibilidad más allá de `@base-ui/react`.
   cualquier propuesta y las cierra el usuario. Reviewer y Skills sin cambios
   (las sugerencias no aprobadas mueren como iteración puntual sin documentar).
 
+## Limpieza de workflow 2026-09-22 (Reviewer, por orden del usuario)
+
+Hallazgos de la auditoría de calidad del mismo día, resueltos tras autorización
+("lo demás hacelo"):
+
+- **Informe `revision-frontend-m0m1-2026-09-22.md` eliminado tras uso** (estaba en
+  la raíz del workspace, fuera del conjunto cerrado). Su contenido útil ya vivía en
+  `progress.md`/`history-2026-09.md` (decisiones D1-D4, tareas, criterios §5). Regla
+  establecida: los informes de revisión son transitorios y se eliminan cuando su
+  información útil fue consolidada.
+- **`code-quality.md` §7 actualizado**: intro deja de decir "pocas pruebas"
+  (82/82 gate); §7.3 exige `.test.ts` adyacente para toda lógica nueva/modificada en
+  `src/lib/`; §7.4 agrega `npm test` al checklist de verificación continua y la regla
+  de verificación visual declarada (Skill `groasis-design`). §10.2 vigente: crece por
+  decisión (aprobada por el usuario en esta sesión).
+- **`reviewer.md`**: nueva sección "Auto-reverificación tras corregir" — cuando el
+  Reviewer corrige por autorización, la verificación final queda declarada como
+  auto-revisión y se recomienda segunda lectura de Developer/Architect para lógica de
+  contrato; se separan los hallazgos propios de los del resto del código.
+- **`planner.md` Paso 7**: énfasis en verificar las métricas de `progress.md` contra
+  la realidad al cerrar sesión (evita métricas desactualizadas como la de 60/6).
+- **`.opencode/prompts/` eliminada** (categoría declarada pero sin archivos);
+  mención eliminada de `AGENTS.md` y `workflow-architect.md` para no mantener
+  carpetas/categorías vacías.
+- Cierre de T9 en `progress.md`: verificación declarada con límites (server-side
+  completo; confirmación visual del usuario pendiente).
+
 ## Revisión de calidad 2026-09-22 (Reviewer)
 
 Revisión completa del codebase tocado en M0/M1 + validators/mocks, más ronda de
@@ -316,11 +343,9 @@ todos resueltos el mismo día.**
   `console.*`, sin archivos `.log`/`.bak`/`.tmp`/`.swp` en el workspace.
 - **Consolidado en `docs/progress.md`** (sección "Revisión de calidad de código
   (2026-09-22) — cerrada").
-- **Pendiente declarado (ya en progress):** T9 verificación visual (requiere
-  navegador). **Derivado a workflow-architect:** ver hallazgos de workflow del
-  cierre (informe de revisión en la raíz del workspace, gates de `code-quality.md`
-  §7.4 sin `npm test`, carpeta `.opencode/prompts/` vacía, ciclo
-  corrección-rerevisión no formalizado).
+- **Pendiente declarado (ya en progress):** T9 verificación visual (server-side
+  verificado; confirmación en navegador a cargo del usuario). **Workflow mismo día:**
+  ver entrada "Limpieza de workflow 2026-09-22" más arriba.
 
 ## Workflow Git establecido (2026-09-22, workflow-architect)
 
@@ -358,11 +383,15 @@ enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió e
 4. `feature/favoritas-validators` → validators reservas/favoritas/whatsapp +
    borrador Favorita en schema.prisma (de3447c).
 
-**Hallazgos de workflow del reviewer 2026-09-22 (pendientes):**
-- Informe de revisión del reviewer en la raíz del workspace (arquitectura de
-  salida de la revisión no formalizada).
-- `code-quality.md` §7.4: gates sin `npm test` en la lista — revisar.
-- `.opencode/prompts/` existe vacío — decidir si se usa o se elimina.
-- Ciclo corrección-rerevisión no formalizado en el reviewer — formalizar.
+**Hallazgos de workflow del reviewer 2026-09-22 (cerrados el mismo día, ver
+"Limpieza de workflow 2026-09-22" arriba):**
+- Informe de revisión del reviewer en la raíz del workspace → **resuelto**:
+  el informe se eliminó tras consolidar su contenido en `progress.md`/`history-2026-09.md`.
+- `code-quality.md` §7.4: gates sin `npm test` → **resuelto**: agregado a §7.4 + regla de
+  `.test.ts` adyacente en §7 + verificación visual declarada.
+- `.opencode/prompts/` existe vacío → **resuelto**: eliminada junto con su mención en
+  `AGENTS.md` y `workflow-architect.md`.
+- Ciclo corrección-rerevisión no formalizado → **resuelto**: nueva sección
+  "Auto-reverificación tras corregir" en `reviewer.md`.
 - `CLAUDE.md` (alias de `AGENTS.md`) desapareció del working tree durante la
-  sesión; no se commiteó. Recrear si se quiere mantener la compatibilidad.
+  sesión; no se commiteó. **Pendiente:** recrear si se quiere mantener la compatibilidad.

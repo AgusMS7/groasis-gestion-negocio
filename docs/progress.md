@@ -127,7 +127,7 @@ Ver `docs/drafts.md`: favoritas, slots, search, precios (Fase 2/3) y WhatsApp V1
 | Frontend | T3: Registro de faltantes del port (iconos SOLAR) en `docs/drafts.md` §7 (D2) | ✅ Hecho |
 | Frontend | T6: `clearAll` eliminado de `src/hooks/use-hero-filters.ts` | ✅ Hecho |
 | Frontend | T7: Comentarios de `src/app/layout.tsx` y `port.css` corregidos (orden globals→port) | ✅ Hecho |
-| Frontend | T9: Verificación visual declarada — correr `npm run dev`, revisar desktop + mobile + `prefers-reduced-motion`, declarar qué se pudo verificar | ⏳ Pendiente — requiere browser |
+| Frontend | T9: Verificación visual declarada — correr `npm run dev`, revisar desktop + mobile + `prefers-reduced-motion`, declarar qué se pudo verificar | ✅ Hecho 2026-09-22 — declarada con límites: server-side verificado (SSR `/`, H1 + filtros en HTML inicial, sin bailout, build OK). Pendiente de confirmación visual del usuario en navegador (`npm run dev`): desktop/mobile/reduced-motion |
 | Developer | T5: `tailwind-merge` desinstalado de `package.json` | ✅ Hecho |
 | Developer | D1: `src/proxy.ts` limpio — sin redirecciones a `/dashboard` ni `/login`; sin `/portal.html`; solo tenant slug + auth básica | ✅ Hecho |
 | Developer | D4: `package.json` `_reserved` documenta `@base-ui/react` y dependencias de M2/M5 | ✅ Hecho |
@@ -156,7 +156,7 @@ esta sección quedó eliminado en la revisión de calidad (fila de arriba).
 
 **Precondición de M2:** el orden DOM actual (Hero antes de `SiteHeader`) no rompe hoy (esqueleto M0), pero `screens.md` exige header sticky transparente→sólido sobre el hero → **dejar anotado como precondición de M2** (reordenar DOM si es necesario).
 
-**Criterios de cierre de la iteración (ver `revision-frontend-m0m1-2026-09-22.md` — en la raíz del workspace, §5):**
+**Criterios de cierre de la iteración (cumplidos; el informe de revisión que los listaba en §5 se eliminó al quedar usado):**
 - `GET /` devuelve Hero completo en HTML inicial (sin bailout ni salto de layout).
 - Proxy consistente con D1 (sin redirecciones a 404; sin `/portal.html`).
 - `docs/drafts.md` registra excepción de iconos SOLAR (D2).

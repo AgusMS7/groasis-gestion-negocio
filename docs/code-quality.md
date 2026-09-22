@@ -389,7 +389,11 @@ export async function getTenantServices(tenantId: number): Promise<TenantService
 
 ## 7. Pruebas y Verificación
 
-Aunque actualmente el proyecto tiene pocas pruebas automatizadas, cuando se implementen, seguir estos estándares:
+El proyecto usa Vitest (unitarias e integración, lógica pura de `lib/`). Toda lógica
+de aplicación nueva o modificada en `src/lib/` debe llegar con su `.test.ts` adyacente
+(misma carpeta, mismo nombre base): un cambio de contrato sin test adjunto es un hallazgo
+del reviewer por sí mismo. Los tests que dependen de datos fijos del mock declaran esa
+dependencia en su header y se actualizan cuando cambian los datos.
 
 ### 7.1. Tipos de Pruebas
 
@@ -416,9 +420,14 @@ Antes de crear un PR, siempre ejecutar:
 ```bash
 npm run type-check   # TypeScript
 npm run lint         # ESLint
+npm test             # Pruebas Vitest (obligatorio: el suite es el gate de 82 tests)
 npm run build        # Build de Next.js
 npm run db:check     # Verificación de conexión a base de datos
 ```
+
+Verificación visual declarada (regla de la Skill `groasis-design`): todo cambio con
+impacto visual exige declarar qué se verificó y qué no (qué device/reduced-motion se
+pudo probar). Sin impacto visual, basta la compilación. El reviewer la exige antes de aprobar UI.
 
 ---
 
