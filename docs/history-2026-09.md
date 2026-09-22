@@ -436,3 +436,25 @@ enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió e
   quedó sin conflicto y con commitlint verde (post-reword ac20673); queda
   pendiente post-merges local: `git pull --rebase` + `npm install` (activa el
   hook local) + sanity final de gates.
+
+## Cierre de la intervención de workflow (2026-09-22)
+
+- Verificación final completa: `main` limpio y sincronizado (solo rama
+  restante), 3 ramas locales muertas borradas (subconjunto verificado por
+  árbol, no por SHA), gates 82/82 + type-check + lint + build en verde,
+  hook local confirmado vía `core.hooksPath` (husky v9).
+- Auditoría de instrucciones de agentes (`.opencode/agents/`): los 5 agentes
+  que tocan Git ya referenciaban `docs/workflow.md` + `AGENTS.md`. Faltaba:
+  - `workflow-architect.md`: no referenciaba `docs/workflow.md` en sus reglas
+    custodiadas; descripción de `docs/` decía "12 + histórico" sin listar los
+    aprobados entre sesión. Actualizado: regla Git con referencia al flujo
+    operativo (GitHub Flow, Camino a main, Conventional Commits, squash) y
+    conjunto cerrado descripto completo (12 del planner + setup.md +
+    workflow.md + dbml-reference.md + historical).
+  - `ui-curator.md`: tenía la regla de autorización pero no la referencia a
+    `docs/workflow.md`. Alineada con la sección estándar de los demás agentes.
+- Hallazgo menor abierto (sin tocar, requiere decisión del usuario): el set de
+  `docs/` en filesystem tiene 16 .md — los 12 del planner + setup.md +
+  workflow.md + dbml-reference.md + history-2026-09.md — mientras que
+  `AGENTS.md` aún dice "12 listados en el planner"; verificar si `dbml-reference.md`
+  pertenece al conjunto oficial o es drift.
