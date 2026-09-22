@@ -424,6 +424,15 @@ enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió e
   es exactamente el de `main`) → `npm install` de verificación → gates verdes
   (type-check/lint/82 tests) → `chore(deps): resolver conflicto de lock tras
   merge con main` (eb7daca) → push.
-- Resultado: los 3 PRs mergeados y el lock de `main` es el canónico; queda
+- Segunda vuelta: el job `commitlint` del CI marcó el PR porque el header del
+  commit original `feat(validation)` tenía 80 chars — fue creado **antes** de
+  que existiera el hook, y el CI valida el rango completo del PR (funciona,
+  tapa el hueco). Fix: reescritura de historia pre-merge (única práctica
+  aceptable) — rama recreada sobre `main`, `cherry-pick -n de3447c` y commit
+  con header conforme (`feat(validation): validators de reservas, favoritas
+  y whatsapp`, 62 chars → ac20673) → gates verdes → `push --force-with-lease`.
+  El diffs de código es idéntico, solo cambió el mensaje.
+- Resultado: los 3 PRs mergeados y el lock de `main` es el canónico; el PR #4
+  quedó sin conflicto y con commitlint verde (post-reword ac20673); queda
   pendiente post-merges local: `git pull --rebase` + `npm install` (activa el
   hook local) + sanity final de gates.
