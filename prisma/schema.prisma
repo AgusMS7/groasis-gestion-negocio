@@ -54,6 +54,55 @@
 //    `VerificationToken` (contrato del adapter; VerificationToken queda para
 //    OTP/recuperación de contraseña por email transaccional, no para login).
 // =====================================================================
+//
+// ⚠️ BORRADOR 2026-09-05 — NO APLICAR A PRODUCCIÓN (propuestas de Architect):
+//   El bloque de abajo (modelo Favorita) es una PROPUESTA de contrato para la
+//   feature "Favoritas + Solo favoritas" de la main. NO está aplicada ni
+//   aceptada. NO correr migraciones con estos cambios. Detalle en
+//   docs/architecture.md §“Favoritas (propuesta borrador)”.
+//   Decisiones de diseño:
+//   - Favorita es un PAR único { userId (cuid String), tenantId (Int) }.
+//   - NO es tenant-scoped: pertenece a la identidad GLOBAL del cliente (la
+//     lista de favoritos es del usuario, no del negocio). Por eso NO lleva el
+//     patrón tenant_id denormalizado + RLS (el aislamiento lo da `userId`, que
+//     proviene de la sesión, no del path del tenant). Si esto cambiara (ej:
+//     favoritas por-tenant), habría que revisarlo.
+//   - Índice líder en userId (cliente consulta SUS favoritas), no en tenantId
+//     (el backend NUNCA consulta "quienes favoritearon a X" en la main).
+//   model Favorita {
+//     id        Int      @id @default(autoincrement())
+//     userId    String   // cuid String → User.id (identidad global)
+//     tenantId  Int      // → Tenant.id (el negocio favorito)
+//     createdAt DateTime @default(now())
+//
+//     user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+//     tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+//
+//     @@unique([userId, tenantId]) // toggle: upsert por par
+//     @@index([userId])            // listar favoritas del user
+//     @@map("favoritas")
+//   }
+//   Endpoints (draft):
+//     POST /api/favorites            body { tenantId } → { favorite: bool } (toggle)
+//     GET  /api/favorites            → { tenantIds: number[], total: number }
+//     GET  /api/search?favoritas=1   → filter "Solo favoritas" (ver validators/search.ts)
+//
+// ⚠️ BORRADOR WhatsApp 2026-09-05 — NO APLICAR A PRODUCCIÓN (propuestas de Architect):
+//   1. `WhatsappContact` queda como identidad mínima del canal: el par único
+//      es `phoneNumber` (E.164). La decisión de "User vs WhatsappContact":
+//      - Un cliente WEB con cuenta → User (id cuid), reserva con BookingSource.WEB.
+//      - Un cliente WHATSAPP (vía wa.me V1) → llega al chat del negocio; ahí
+//        el Bot (V2) le pide name/surname/age en el CHAT → generates/actualiza
+//        un User (sin cuenta) y asocia su WhatsappContact.phoneNumber.
+//      - SIEMPRE se crea el User (regla "el cliente siempre es un user"); el
+//        WhatsappContact es el PUENTE de identidad cross-channel (matching por
+//        número). Ver docs/architecture.md §“WhatsApp sin cuenta”.
+//   2. `Booking.source = WHATSAPP` ya existe (enum BookingSource) ✓. No hay
+//      que cambiar el enum.
+//   3. `Tenant.phone` (origen del negocio para wa.me) ya existe ✓.
+//   4. POSIBLE FUTURO (NO ahora): chat_context para el bot (sesión de diálogo
+//      por whatsapp_contact_id) — ver pendientes en architecture.md.
+// =====================================================================
 
 generator client {
   provider = "prisma-client"
