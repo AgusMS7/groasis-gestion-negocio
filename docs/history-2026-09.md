@@ -411,3 +411,19 @@ enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió e
   `import/no-anonymous-default-export` en `commitlint.config.mjs` (config
   — 0 errores, no rompe CI). Fix cosmético pendiente: asignar a variable
   antes del export.
+
+## Segundo conflicto: favoritas (#4) — lock viejo por base anterior (2026-09-22)
+
+- `feature/favoritas-validators` nació de `a2a0cbe` (estado de la rama UI
+  **anterior** a su resolución de lock), por eso arrastraba el
+  `package-lock.json` pre-husky y chocó con el lock ya regenerado de `main`.
+- Simulación read-only con `git merge-tree --write-tree` confirmó el único
+  archivo en conflicto (`package-lock.json`; `package.json` auto-mergeó).
+- Resolución: `git merge origin/main` → `git checkout --theirs
+  package-lock.json` (la rama no cambia `package.json`, así que el lock final
+  es exactamente el de `main`) → `npm install` de verificación → gates verdes
+  (type-check/lint/82 tests) → `chore(deps): resolver conflicto de lock tras
+  merge con main` (eb7daca) → push.
+- Resultado: los 3 PRs mergeados y el lock de `main` es el canónico; queda
+  pendiente post-merges local: `git pull --rebase` + `npm install` (activa el
+  hook local) + sanity final de gates.
