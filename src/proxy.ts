@@ -7,11 +7,12 @@ import authConfig from '@/lib/auth/config';
  * Proxy (ex-middleware, Next.js 16). Corre en el EDGE → NO puede usar Prisma
  * ni la BD. Por eso usa SOLO authConfig (db-free): lee el JWT de la cookie.
  *
- * Responsabilidades:
- * 1. Auth check global: no logueado → /login (con callbackUrl), salvo que la
- *    ruta sea de autenticación (/login, /register) o pública.
- * 2. Logueado y va a /login o /register → /dashboard (ya tiene sesión).
- * 3. Tenant resolution: extrae el slug del path y lo inyecta como header
+ * Responsabilidades (decisión 2026-09-22 — "Limpieza del middleware — rutas
+ * muertas", docs/decisions.md):
+ * 1. Auth básica: la envoltura `auth()` decodifica el JWT y deja `req.auth`
+ *    disponible; NO redirige a /login ni /dashboard (el login es un modal que
+ *    se auto-gestiona; el dashboard es Fase 1).
+ * 2. Tenant resolution: extrae el slug del path y lo inyecta como header
  *    para que los Server Components y API routes lo resuelvan (Edge no tiene
  *    acceso a Prisma/DB).
  *
@@ -31,7 +32,6 @@ const { auth } = NextAuth(authConfig);
  *   /mi-barberia/bookings         → "mi-barberia"
  *   /mi-barberia/api/services     → "mi-barberia"
  *   /dashboard (no tenant)        → null
- *   /login                        → null (auth routes are skipped)
  *
  * Slugs are lowercase alphanumeric with hyphens (validated by regex).
  */
@@ -54,25 +54,11 @@ function extractTenantSlug(pathname: string): string | null {
 
 export const proxy = auth((req) => {
   const { nextUrl } = req;
-  const isLoggedIn = !!req.auth;
-  const isAuthRoute =
-    nextUrl.pathname === '/login' || nextUrl.pathname === '/register';
 
-  // Logueado + va a login/register → dashboard (ya tiene sesión).
-  if (isLoggedIn && isAuthRoute) {
-    return NextResponse.redirect(new URL('/dashboard', nextUrl));
-  }
-
-  // No logueado + ruta protegida (no es login/register) → /login con callbackUrl.
-  if (!isLoggedIn && !isAuthRoute) {
-    const loginUrl = new URL('/login', nextUrl);
-    loginUrl.searchParams.set('callbackUrl', nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
-  }
-
-  // Tenant resolution: extract slug from path and inject as header.
-  // The slug will be resolved to a tenant ID by withTenantContext()
-  // in each Server Component / API route (Edge can't access Prisma).
+  // Tenant resolution: extrae el slug del path y lo inyecta como header.
+  // withTenantContext() lo resuelve a un tenant ID en cada Server Component /
+  // API route (el Edge no puede acceder a Prisma). Sin redirecciones de auth:
+  // el modal de login se gestiona solo (decisión 2026-09-22).
   const slug = extractTenantSlug(nextUrl.pathname);
   const response = NextResponse.next();
 
@@ -84,5 +70,5 @@ export const proxy = auth((req) => {
 });
 
 export const config = {
-  matcher: ['/((?!api/auth|_next/static|_next/image|favicon.ico|$).*)'],
+  matcher: ['/((?!api/auth|_next/static|_next/image|favicon.ico).*)'],
 };

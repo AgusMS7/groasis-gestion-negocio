@@ -1,0 +1,225 @@
+/**
+ * Groasis — Adaptador mock de búsqueda del explorer (`GET /api/search` futuro).
+ *
+ * Implementa la MISMA forma que `src/lib/validators/search.ts`:
+ * bloques fijos (recomendada / coincidencias / parciales / explorando),
+ * `fit` por card, orden dentro del bloque por `priorizarPor` y paginación
+ * por conteo ("Mostrar más"). Los datos son de prueba; el cálculo real
+ * (disponibilidad Fase 2) reemplaza esta función sin tocar la UI.
+ *
+ * Reglas aplicadas (screens.md):
+ * - El filtro informa y nunca excluye: lo no ajustado va a "explorando".
+ * - Precio = suma de los elegidos disponibles vs `hastaPrecio` (el máximo manda).
+ * - Búsqueda `q` solo matchea nombre del local; lo que no matchea se degrada,
+ *   no se oculta.
+ */
+
+import { getAvailability } from '@/lib/mock/availability'
+import { getTenantServiceOptions } from '@/lib/mock/tenantServices'
+import { mockTenants } from '@/lib/mock/tenants'
+import type { DayOfWeek } from '@/lib/domain'
+import type { SearchFit, SearchResultCardDTO } from '@/lib/validators/search'
+
+export type PrioritizeKey = 'favoritas' | 'rating' | 'precio' | 'distancia'
+
+export interface MockSearchInput {
+  serviceIds: number[]
+  query: string
+  hastaPrecio?: number
+  priorizarPor: PrioritizeKey
+  soloFavoritas: boolean
+  favorites: Set<number>
+  userLocation?: { lat: number; lng: number }
+  /** Rango de día por offsets desde hoy (toOffset null = sin límite, tope 13). */
+  dayRange?: { fromOffset: number; toOffset: number | null }
+  /** Rango horario HH:mm (null = abierto). */
+  timeRange?: { from: string | null; to: string | null }
+  /** Distancia máxima en km (requiere userLocation). */
+  hastaKm?: number
+}
+
+export interface MockSearchResponse {
+  recomendada?: SearchResultCardDTO
+  coincidencias: SearchResultCardDTO[]
+  parciales: SearchResultCardDTO[]
+  explorando: SearchResultCardDTO[]
+  total: number
+  /** Misma forma que `SearchResponseDTO` (contrato de M3): el mock corta
+   *  client-side con `total`, por eso el cursor queda siempre null. */
+  nextCursor: string | null
+}
+
+function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const toRad = (d: number): number => (d * Math.PI) / 180
+  const earthKm = 6371
+  const dLat = toRad(bLat - aLat)
+  const dLng = toRad(bLng - aLng)
+  const h =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
+  return 2 * earthKm * Math.asin(Math.sqrt(h))
+}
+
+function totalForSelected(tenantId: number, serviceIds: number[]): number | undefined {
+  if (serviceIds.length === 0) return undefined
+  const offered = getTenantServiceOptions(tenantId)
+  let sum = 0
+  let matched = 0
+  for (const id of serviceIds) {
+    const opt = offered.find((o) => o.serviceId === id)
+    if (opt) {
+      sum += opt.price
+      matched += 1
+    }
+  }
+  return matched > 0 ? sum : undefined
+}
+
+function baseFit(tenantId: number): SearchFit {
+  const availability = getAvailability(tenantId)
+  if (availability === 'green') return 'full'
+  if (availability === 'yellow') return 'partial'
+  return 'exploring'
+}
+
+function sortWithinBlock(cards: SearchResultCardDTO[], priorizarPor: PrioritizeKey): SearchResultCardDTO[] {
+  const sorted = [...cards]
+  switch (priorizarPor) {
+    case 'favoritas':
+      sorted.sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite) || (b.rating ?? 0) - (a.rating ?? 0))
+      break
+    case 'rating':
+      sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      break
+    case 'precio':
+      sorted.sort((a, b) => (a.totalPrice ?? Number.MAX_SAFE_INTEGER) - (b.totalPrice ?? Number.MAX_SAFE_INTEGER))
+      break
+    case 'distancia':
+      sorted.sort((a, b) => (a.distanceKm ?? Number.MAX_SAFE_INTEGER) - (b.distanceKm ?? Number.MAX_SAFE_INTEGER))
+      break
+  }
+  return sorted
+}
+
+const WEEKDAYS_SUN_FIRST: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+
+/** Weekdays cubiertos por el rango (tope 14 días). */
+function weekdaysInRange(fromOffset: number, toOffset: number | null): Set<DayOfWeek> {
+  const days = new Set<DayOfWeek>()
+  const end = toOffset ?? 13
+  const today = new Date().getDay()
+  for (let offset = fromOffset; offset <= Math.min(end, 13); offset += 1) {
+    const weekday = WEEKDAYS_SUN_FIRST[(today + offset) % 7]
+    if (weekday !== undefined) days.add(weekday)
+  }
+  return days
+}
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
+
+/**
+ * Ejecuta la búsqueda mock y devuelve los 4 bloques ordenados.
+ * La Recomendada es la primera de Coincidencias (o de Parciales si no hay).
+ */
+export function runMockSearch(input: MockSearchInput): MockSearchResponse {
+  const q = input.query.trim().toLowerCase()
+  const cards: SearchResultCardDTO[] = mockTenants.map((tenant) => {
+    const services = getTenantServiceOptions(tenant.id)
+    const offeredIds = new Set(services.map((s) => s.serviceId))
+    const matchedCount = input.serviceIds.filter((id) => offeredIds.has(id)).length
+
+    let fit: SearchFit = baseFit(tenant.id)
+    if (input.serviceIds.length > 0) {
+      if (matchedCount === input.serviceIds.length) fit = 'full'
+      else if (matchedCount > 0) fit = 'partial'
+      else fit = 'exploring'
+    }
+
+    const totalPrice = totalForSelected(tenant.id, input.serviceIds)
+    if (fit === 'full' && input.hastaPrecio !== undefined && totalPrice !== undefined && totalPrice > input.hastaPrecio) {
+      fit = 'partial'
+    }
+    if (q.length > 0 && !tenant.name.toLowerCase().includes(q)) {
+      fit = 'exploring'
+    }
+
+    const lat = tenant.location.latitude ?? 0
+    const lng = tenant.location.longitude ?? 0
+    const distanceKm =
+      input.userLocation !== undefined && lat !== 0 && lng !== 0
+        ? haversineKm(input.userLocation.lat, input.userLocation.lng, lat, lng)
+        : undefined
+    if (fit !== 'exploring' && input.hastaKm !== undefined && distanceKm !== undefined && distanceKm > input.hastaKm) {
+      fit = 'exploring'
+    }
+
+    if (fit !== 'exploring' && input.dayRange !== undefined) {
+      const wanted = weekdaysInRange(input.dayRange.fromOffset, input.dayRange.toOffset)
+      const openDays = new Set(tenant.businessHours.flatMap((h) => h.days))
+      const intersects = [...wanted].some((d) => openDays.has(d))
+      if (!intersects) fit = 'exploring'
+    }
+    if (fit !== 'exploring' && input.timeRange !== undefined) {
+      const from = input.timeRange.from !== null ? toMinutes(input.timeRange.from) : 0
+      const to = input.timeRange.to !== null ? toMinutes(input.timeRange.to) : 24 * 60
+      const overlaps = tenant.businessHours.some(
+        (h) => toMinutes(h.openTime) < to && toMinutes(h.closeTime) > from,
+      )
+      if (!overlaps) fit = 'exploring'
+    }
+
+    const firstHour = tenant.businessHours[0]
+    return {
+      tenantId: tenant.id,
+      slug: tenant.slug,
+      name: tenant.name,
+      rating: tenant.location.rating,
+      ratingCount: tenant.location.ratingCount,
+      services: services.map((s) => ({
+        serviceId: s.serviceId,
+        name: s.name,
+        icon: s.icon,
+        price: s.price,
+        durationMinutes: s.durationMinutes,
+      })),
+      businessHours: tenant.businessHours.map((h) => ({
+        openTime: h.openTime,
+        closeTime: h.closeTime,
+        days: [...h.days],
+      })),
+      distanceKm,
+      totalPrice,
+      nextSlot: firstHour !== undefined ? { date: 'Hoy', time: firstHour.openTime } : undefined,
+      fit,
+      isFavorite: input.favorites.has(tenant.id),
+      location: { lat, lng },
+    }
+  })
+
+  const visible = input.soloFavoritas ? cards.filter((c) => c.isFavorite) : cards
+  const coincidencias = sortWithinBlock(
+    visible.filter((c) => c.fit === 'full'),
+    input.priorizarPor,
+  )
+  const parciales = sortWithinBlock(
+    visible.filter((c) => c.fit === 'partial'),
+    input.priorizarPor,
+  )
+  const explorando = sortWithinBlock(
+    visible.filter((c) => c.fit === 'exploring'),
+    input.priorizarPor,
+  )
+  const recomendada = coincidencias[0] ?? parciales[0]
+
+  return {
+    recomendada,
+    coincidencias,
+    parciales,
+    explorando,
+    total: visible.length,
+    nextCursor: null,
+  }
+}
