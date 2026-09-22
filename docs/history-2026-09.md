@@ -395,3 +395,19 @@ enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió e
   "Auto-reverificación tras corregir" en `reviewer.md`.
 - `CLAUDE.md` (alias de `AGENTS.md`) desapareció del working tree durante la
   sesión; no se commiteó. **Pendiente:** recrear si se quiere mantener la compatibilidad.
+
+## Primer conflicto de merge resuelto con el workflow nuevo (2026-09-22)
+
+- El PR `feature/ui-design-system` (#2) chocó con `main` en `package.json` y
+  `package-lock.json` (deps UI vs devDeps de husky/commitlint del PR #1
+  mergeado encima). Ejemplo real del flujo documentado en acción.
+- Resolución canónica aplicada: `git checkout feature/ui-design-system` →
+  `git merge origin/main` → `package.json` auto-mergeó limpio (secciones
+  distintas) → para el lock se tomó la base de la rama y se **regeneró con
+  `npm install`** (el lock es un derivado determinístico, no se edita a mano).
+  Gates verdes (type-check/lint/tests 67) → `chore(deps): resolver conflicto
+  de lock tras merge con main` (a8cda23) → push.
+- Hallazgo menor abierto: warning de ESLint
+  `import/no-anonymous-default-export` en `commitlint.config.mjs` (config
+  — 0 errores, no rompe CI). Fix cosmético pendiente: asignar a variable
+  antes del export.
