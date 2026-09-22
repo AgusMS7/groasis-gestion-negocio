@@ -64,7 +64,6 @@ entre un agente y este archivo, manda este archivo.
   (tablas, ejemplos, patrones, especificaciones extensas). Nunca depósito arbitrario ni
   hechos del proyecto: lo propio de Groasis vive en `docs/` y la Skill lo referencia.
 - **docs/** → qué sabe el proyecto. **AGENTS.md** → reglas generales estables.
-- **prompts/** → instrucciones de una tarea puntual.
 - Regla para crear/evolucionar Skills: primero determinar si el conocimiento pertenece a la
   Skill o al proyecto; después si va en `SKILL.md` o en `references/`. Las carpetas
   `references/` son parte de su Skill (no cuentan como documentos nuevos del conjunto cerrado).

@@ -1,6 +1,13 @@
-src/prisma/contract.json linguist-generated
-src/prisma/contract.d.ts linguist-generated
-src/prisma/ops.json linguist-generated
-src/prisma/migration.json linguist-generated
-migrations/snapshots/**/contract.json linguist-generated
-migrations/snapshots/**/contract.d.ts linguist-generated
+# Normalización de finales de línea: LF en el repo, detección automática en checkout.
+* text=auto eol=lf
+
+# Binarios: nunca tocar por conversión de línea.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

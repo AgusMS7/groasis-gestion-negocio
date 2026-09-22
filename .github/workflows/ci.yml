@@ -155,6 +155,29 @@ jobs:
         run: npm run build
 
   # ============================================================
+  # Conventional Commits: el PR entero debe cumplir la convención
+  # (hook local commit-msg + este job en CI = doble enforcement)
+  # ============================================================
+  commitlint:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint commits (Conventional Commits)
+        run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+
+  # ============================================================
   # Limpieza: borra la branch preview al cerrar el PR
   # ============================================================
   cleanup:

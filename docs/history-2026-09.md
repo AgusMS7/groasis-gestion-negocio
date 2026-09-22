@@ -271,3 +271,127 @@ feature flags; accesibilidad más allá de `@base-ui/react`.
 - `planner.md` (Relación con Frontend): las ideas del frontend se evalúan como
   cualquier propuesta y las cierra el usuario. Reviewer y Skills sin cambios
   (las sugerencias no aprobadas mueren como iteración puntual sin documentar).
+
+## Limpieza de workflow 2026-09-22 (Reviewer, por orden del usuario)
+
+Hallazgos de la auditoría de calidad del mismo día, resueltos tras autorización
+("lo demás hacelo"):
+
+- **Informe `revision-frontend-m0m1-2026-09-22.md` eliminado tras uso** (estaba en
+  la raíz del workspace, fuera del conjunto cerrado). Su contenido útil ya vivía en
+  `progress.md`/`history-2026-09.md` (decisiones D1-D4, tareas, criterios §5). Regla
+  establecida: los informes de revisión son transitorios y se eliminan cuando su
+  información útil fue consolidada.
+- **`code-quality.md` §7 actualizado**: intro deja de decir "pocas pruebas"
+  (82/82 gate); §7.3 exige `.test.ts` adyacente para toda lógica nueva/modificada en
+  `src/lib/`; §7.4 agrega `npm test` al checklist de verificación continua y la regla
+  de verificación visual declarada (Skill `groasis-design`). §10.2 vigente: crece por
+  decisión (aprobada por el usuario en esta sesión).
+- **`reviewer.md`**: nueva sección "Auto-reverificación tras corregir" — cuando el
+  Reviewer corrige por autorización, la verificación final queda declarada como
+  auto-revisión y se recomienda segunda lectura de Developer/Architect para lógica de
+  contrato; se separan los hallazgos propios de los del resto del código.
+- **`planner.md` Paso 7**: énfasis en verificar las métricas de `progress.md` contra
+  la realidad al cerrar sesión (evita métricas desactualizadas como la de 60/6).
+- **`.opencode/prompts/` eliminada** (categoría declarada pero sin archivos);
+  mención eliminada de `AGENTS.md` y `workflow-architect.md` para no mantener
+  carpetas/categorías vacías.
+- Cierre de T9 en `progress.md`: verificación declarada con límites (server-side
+  completo; confirmación visual del usuario pendiente).
+
+## Revisión de calidad 2026-09-22 (Reviewer)
+
+Revisión completa del codebase tocado en M0/M1 + validators/mocks, más ronda de
+corrección autorizada por el usuario ("arreglá todos los issues hasta que la
+calidad sea del 100%"). Resultado: **0 CRÍTICOS, 0 ALTOS; 3 MEDIOS + 7 BAJOS,
+todos resueltos el mismo día.**
+
+- **Homoglifo cirílico** `cuandо:` → `cuando:` en `src/lib/validators/search.ts`
+  (U+043E; único encontrado en todo `src/` por barrido de bytes).
+- **Mojibake** en 5 comentarios de `src/app/port.css` (líneas 2, 3768, 3772,
+  3826, 3832: `â€”`, `Â§`, `DÃ³nde`, `anulÃ³`) → corregidos.
+- **`parseHeroFilters` all-or-nothing** → rewrite fail-soft por campo en
+  `src/lib/hero-params.ts`: constante única `MAX_DONDE_LENGTH = 120`, validación
+  independiente de `dia`/`franja`/`lat`/`lng`; el hook acota `setDonde` con
+  `trim().slice(0, 120)`.
+- **Sin tests del contrato URL** → creados `src/lib/hero-params.test.ts` (11) y
+  `src/lib/mock/search.test.ts` (11): parseo/límites/fail-soft/round-trip,
+  bloques y orden del mock (`recomendada ?? parciales[0]` y ``%2C`` de
+  URLSearchParams verificados contra la implementación), `nextCursor`, lunes
+  fijo (`vi.setSystemTime('2026-09-21T12:00:00')`), precio, favoritas,
+  distancia, `priorizarPor`.
+- **Dead code** `toggleService` en `src/hooks/use-hero-filters.ts` (interfaz,
+  implementación y return; sin consumidores).
+- **`prefers-reduced-motion`** → `globals.css` fuerza `scroll-behavior: auto`.
+- **Popper "Dónde" frágil** en `src/components/organisms/Hero.tsx` (refoco
+  durante el fade-out de 195 ms dejaba el popper cerrado) → `openDonde` cancela
+  el timer antes del guard y revive con `revealDonde()`; sin depender del
+  batching de React 19.
+- **Formato** → doble espacio en `Autocomplete.tsx` (L100) y listbox
+  sobreexplotado (dedent de L374-440 preservando CRLF/sin BOM); `return` pegado
+  en `Ripple.tsx` (~L227).
+- **`MockSearchResponse` sin `nextCursor`** → shape alineado a
+  `SearchResponseDTO` (null en mock, con comentario del porqué).
+- **Verificados, sin defectos:** el `@import` de Google Fonts es canónico vs.
+  `DESIGN.md` (L97-102) y `tokens.css` (L1); `Button`/`Chip` se conservan como
+  porteos para M2 (decisión de arquitectura de producto).
+- **Gates finales:** `type-check` ✅, `lint` ✅, 82/82 tests (8 suites), `next
+  build` ✅ (`ƒ /`, `○ /_not-found`, `ƒ /api/auth/[...nextauth]`, Proxy) y
+  verificación SSR `GET /?servicios=1,2&dia=hoy` → 200 con Hero/H1/chip en el
+  HTML inicial (37 KB), sin `BAILOUT`.
+- **Barrido de prolijidad:** sin `TODO`/`FIXME`/`HACK` reales, sin
+  `console.*`, sin archivos `.log`/`.bak`/`.tmp`/`.swp` en el workspace.
+- **Consolidado en `docs/progress.md`** (sección "Revisión de calidad de código
+  (2026-09-22) — cerrada").
+- **Pendiente declarado (ya en progress):** T9 verificación visual (server-side
+  verificado; confirmación en navegador a cargo del usuario). **Workflow mismo día:**
+  ver entrada "Limpieza de workflow 2026-09-22" más arriba.
+
+## Workflow Git establecido (2026-09-22, workflow-architect)
+
+A pedido del usuario ("configuremos GitHub: manejo del repo, ramas, cuándo
+commitear, subir") se alineó la práctica con el flujo documentado y se añadió
+enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió en
+4 bloques lógicos.
+
+**Regla «Camino a `main`» (nueva, `docs/workflow.md`):**
+- `docs/`, `README`, comentarios → push directo a `main`.
+- `src/`, `prisma/`, `package.json`, `.github/` → **rama + PR obligatorio** con CI
+  verde (incluye branch preview de Neon).
+- Doc que describe código de un PR en curso viaja dentro de ese PR.
+
+**Enforcement de Conventional Commits (doble local + remoto):**
+- Local: husky + commitlint en `.husky/commit-msg` (header ≤ 72 chars), rama
+  `chore/git-workflow`.
+- Remoto: job `commitlint` en `.github/workflows/ci.yml` valida el rango completo
+  de cada PR.
+- `.gitattributes` saneado (`* text=auto eol=lf` + binarios), eliminando restos
+  de Dyad y los warnings CRLF.
+- `AGENTS.md`: todo commit (humano o agente autorizado) debe cumplir
+  Conventional Commits — lo valida el hook local y CI.
+
+**Decisiones de GitHub pendientes de configuración (requieren al usuario):**
+- `gh` CLI no está instalado → los PRs se abren manualmente (links en el reporte).
+- Protección de `main` (required checks, no force-push): **no disponible en repo
+  privado con plan Free**; reinstalar cuando el repo sea público.
+- Repo actualmente **privado**, proyectado público en el futuro.
+
+**Árbol particionado (trabajo previo del reviewer incluido):**
+1. `docs:` alinear workflow + limpiar documentación → `main` directo (da08632).
+2. `chore/git-workflow` → husky/commitlint/.gitattributes/CI (91ce123).
+3. `feature/ui-design-system` → UI showcase + mock search + hero-params (a2a0cbe).
+4. `feature/favoritas-validators` → validators reservas/favoritas/whatsapp +
+   borrador Favorita en schema.prisma (de3447c).
+
+**Hallazgos de workflow del reviewer 2026-09-22 (cerrados el mismo día, ver
+"Limpieza de workflow 2026-09-22" arriba):**
+- Informe de revisión del reviewer en la raíz del workspace → **resuelto**:
+  el informe se eliminó tras consolidar su contenido en `progress.md`/`history-2026-09.md`.
+- `code-quality.md` §7.4: gates sin `npm test` → **resuelto**: agregado a §7.4 + regla de
+  `.test.ts` adyacente en §7 + verificación visual declarada.
+- `.opencode/prompts/` existe vacío → **resuelto**: eliminada junto con su mención en
+  `AGENTS.md` y `workflow-architect.md`.
+- Ciclo corrección-rerevisión no formalizado → **resuelto**: nueva sección
+  "Auto-reverificación tras corregir" en `reviewer.md`.
+- `CLAUDE.md` (alias de `AGENTS.md`) desapareció del working tree durante la
+  sesión; no se commiteó. **Pendiente:** recrear si se quiere mantener la compatibilidad.
