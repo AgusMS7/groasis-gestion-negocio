@@ -137,28 +137,18 @@ Ver `docs/drafts.md`: favoritas, slots, search, precios (Fase 2/3) y WhatsApp V1
 **Revisión de calidad de código (2026-09-22) — cerrada:**
 
 Auditoría del codebase tocado en M0/M1 + validators/mocks, con ronda de corrección
-completa (usuario autorizó: "arreglá todos los issues"). Resultado: 0 CRÍTICOS,
-0 ALTOS; 3 MEDIOS + 7 BAJOS, todos resueltos el mismo día.
+completa (usuario autorizó: "arreglá todos los issues"). Resultado: **0 CRÍTICOS,
+0 ALTOS; 3 MEDIOS + 7 BAJOS, todos resueltos el mismo día** — detalle completo en
+`docs/history-2026-09.md` ("Revisión de calidad 2026-09-22").
 
-- **Homoglifo cirílico** `cuandо:` → `cuando:` en `src/lib/validators/search.ts` (U+043E).
-- **`parseHeroFilters` all-or-nothing** → rewrite fail-soft por campo (`src/lib/hero-params.ts`):
-  `MAX_DONDE_LENGTH` (120) como constante única, validación parcial de `dia`/`franja`/`lat`/`lng`;
-  setter `setDonde` del hook acotado con `trim().slice(0, 120)`.
-- **Sin tests del contrato URL** → nuevos `src/lib/hero-params.test.ts` (11) y
-  `src/lib/mock/search.test.ts` (11): parseo/límites/fail-soft/round-trip, bloques y orden del
-  mock, `nextCursor`, lunes fijo (`vi.setSystemTime`), precio, favoritas, distancia.
-- **Mojibake** en 5 comentarios de `src/app/port.css` (solo comentarios → corregidos).
-- **Dead code** `toggleService` en `src/hooks/use-hero-filters.ts` (sin consumidores → eliminado).
-- **`prefers-reduced-motion`** → `globals.css` fuerza `scroll-behavior: auto` dentro del media query.
-- **Popper "Dónde" frágil** (refoco durante fade-out de 195 ms) → `openDonde` cancela el timer
-  antes del guard y revive con `revealDonde()`; ya no depende del batching de React 19.
-- **Formato** → doble espacio en `Autocomplete.tsx` y listbox sobreexplotado (dedent L374-440);
-  cleanup de `return` pegado en `Ripple.tsx`.
-- **`MockSearchResponse` sin `nextCursor`** → shape alineado a `SearchResponseDTO` (null en mock).
-- **Verificaciones:** `type-check`, `lint`, 82/82 tests, `next build` y
-  `GET /?servicios=1,2&dia=hoy` (200, Hero en HTML inicial, sin bailout).
-- **Sin defectos (verificados):** el `@import` de Google Fonts es canónico vs. `DESIGN.md`/`tokens.css`;
-  `Button`/`Chip` se conservan como porteos para M2 (decisión).
+Resumen: homoglifo cirílico en `validators/search.ts` corregido; `parseHeroFilters`
+fail-soft por campo con `MAX_DONDE_LENGTH` (120); tests del contrato URL creados
+(`src/lib/hero-params.test.ts` + `src/lib/mock/search.test.ts`, 22 nuevos);
+mojibake de 5 comentarios de `port.css` corregido; `toggleService` eliminado;
+`scroll-behavior: auto` en `prefers-reduced-motion`; popper "Dónde" determinista;
+formatos en `Autocomplete.tsx`/`Ripple.tsx`; `MockSearchResponse.nextCursor`
+alineado al DTO. Gates: `type-check`, `lint`, 82/82 tests, `next build` y
+`GET /?servicios=1,2&dia=hoy` OK (Hero en HTML inicial, sin bailout).
 
 **Nota Reviewer 2026-09-22:** `port.css` recibió fixes menores de compatibilidad CSS
 (`appearance: none;`, `print-color-adjust`). El `toggleService` que se marcó como candidato en
@@ -166,7 +156,7 @@ esta sección quedó eliminado en la revisión de calidad (fila de arriba).
 
 **Precondición de M2:** el orden DOM actual (Hero antes de `SiteHeader`) no rompe hoy (esqueleto M0), pero `screens.md` exige header sticky transparente→sólido sobre el hero → **dejar anotado como precondición de M2** (reordenar DOM si es necesario).
 
-**Criterios de cierre de la iteración (ver `revision-frontend-m0m1-2026-09-22.md` §5):**
+**Criterios de cierre de la iteración (ver `revision-frontend-m0m1-2026-09-22.md` — en la raíz del workspace, §5):**
 - `GET /` devuelve Hero completo en HTML inicial (sin bailout ni salto de layout).
 - Proxy consistente con D1 (sin redirecciones a 404; sin `/portal.html`).
 - `docs/drafts.md` registra excepción de iconos SOLAR (D2).
