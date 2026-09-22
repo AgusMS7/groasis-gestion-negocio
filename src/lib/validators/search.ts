@@ -1,0 +1,153 @@
+import { z } from 'zod';
+
+/**
+ * Groasis — Validación Zod de la BÚSQUEDA / EXPLORER (contrato draft).
+ *
+ * ENDPOINT propuesto:
+ *   - GET /api/search
+ *
+ * Parámetros validados de la query (mismas reglas que la barra específica y
+ * el hero de screens.md). Los BLOQUES FIJOS los decide el backend en este
+ * orden (screens.md §Explorer):
+ *
+ *   1. Recomendada      — una sola, la primera de Coincidencias (o Parciales si no hay)
+ *   2. Coincidencias    — encajan en TODO (servicios + día/hora + precio (≤ tope))
+ *   3. Coincidencia parcel — falta algo (hora fuera de rango, distancia, etc.)
+ *   4. Seguir explorando — alternativas (otro momento/servicio; NUNCA descartar)
+ *
+ * El orden DENTRO de cada bloque lo decide `priorizarPor` (default:
+ * favoritos > rating alto > precio bajo > distancia corta). Ordenar NO mezcla
+ * bloques: una parcial barata nunca salta sobre una completa.
+ *
+ * Paginación por CURSOR opaco (`Mostrar más`): el front NO construye la página,
+ * solo amplía el cursor que devolvió la respuesta anterior.
+ */
+
+/** Máximo de cards que devuelve una página (para pinear progresivo en el mapa). */
+export const SEARCH_PAGE_SIZE = 10;
+
+/** Priorización VÁLIDA (enum de screens.md). */
+export const prioritizationSchema = z.enum(['favoritas', 'rating', 'precio', 'distancia']);
+
+/** Orden de prioridad (lista de prioritizationSchema). Default: favoritas > rating > precio > distancia. */
+export const priorizarPorSchema = z
+  .array(prioritizationSchema)
+  .min(1)
+  .max(4)
+  .default(['favoritas', 'rating', 'precio', 'distancia']);
+
+/** Búsqueda por LOCAL específico (nombre). */
+export const buscarSchema = z.string().trim().max(120).optional();
+
+/** Servicios elegidos (IDs del catálogo global). */
+export const serviceIdsSchema = z.array(z.number().int().positive()).max(20).optional();
+
+/** Rango de día y hora (mismas reglas que Cuándo de filters + popup). */
+export const dateRangeSchema = z
+  .object({
+    desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (yyyy-mm-dd).'),
+    hasta: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (yyyy-mm-dd).')
+      .optional(), // = Sin límite
+  })
+  .optional();
+
+export const timeRangeSchema = z
+  .object({
+    desde: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida (HH:mm).').optional(),
+    hasta: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida (HH:mm).').optional(),
+  })
+  .optional();
+
+/** Distancia máxima (km) desde el punto (lat/lng del usuario o texto libre). */
+export const hastaKmSchema = z.number().min(0).max(200).optional();
+
+/** Tope de precio sobre la SUMA de servicios elegidos (precio total, no unitario). */
+export const hastaPrecioSchema = z.number().min(0).optional();
+
+/** Punto del usuario (Geolocation API o geocodificación del texto libre). */
+export const ubicacionSchema = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+  })
+  .optional();
+
+/**
+ * Firma completa de la búsqueda.
+ * NOTA: los filtros "informan y no bloquean" (screens.md). El backend calcula
+ * `fit` por card (encaje) y ordena dentro de bloques, pero nunca excluye:
+ * una card sin fit va a "Seguir explorando" con su horario real visible.
+ */
+export const searchQuerySchema = z.object({
+  q: buscarSchema,
+  servicios: serviceIdsSchema,
+  cuando: dateRangeSchema,
+  hora: timeRangeSchema,
+  ubicacion: ubicacionSchema,
+  hastaKm: hastaKmSchema,
+  hastaPrecio: hastaPrecioSchema,
+  priorizarPor: priorizarPorSchema,
+  soloFavoritas: z.boolean().optional().default(false),
+  /** Cursor opaco de paginación ("Mostrar más"). INDISPENSABLE escala ciudad. */
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(SEARCH_PAGE_SIZE).default(SEARCH_PAGE_SIZE),
+});
+export type SearchQueryInput = z.input<typeof searchQuerySchema>;
+export type SearchQueryValidated = z.output<typeof searchQuerySchema>;
+
+// ---------------------------------------------------------------------------
+// Respuesta (Wire/DTO) — los BLOQUES FIJOS + paginación con cursor
+// ---------------------------------------------------------------------------
+
+/** Categoría de encaje (glifo ●/◐/○ de screens.md). */
+export type SearchFit = 'full' | 'partial' | 'exploring';
+
+/** Una card lista para renderizar. */
+export interface SearchResultCardDTO {
+  tenantId: number;
+  slug: string;
+  name: string;
+  /** Rating de MapsInfo (solo la barbería; el barbero NO tiene rating). */
+  rating?: number;
+  ratingCount?: number;
+  /** Servicios ofrecidos (para la card, destacar los filtrados). */
+  services: Array<{
+    serviceId: number;
+    name: string;
+    icon: string;
+    price: number;
+    durationMinutes: number;
+  }>;
+  /** Horario real (abre/cierra) para "nunca descartar". */
+  businessHours: Array<{ openTime: string; closeTime: string; days: string[] }>;
+  /** Distancia (km) calculada con haversine desde Address.lat/lng. */
+  distanceKm?: number;
+  /** Precio total = suma de tenant_services.price de los elegidos disponibles. */
+  totalPrice?: number;
+  /** Disponibilidad concreta (el "próximo turno" del bloque). */
+  nextSlot?: { date: string; time: string };
+  /** Encaje para glifo y bloque. */
+  fit: SearchFit;
+  /** true si está en favoritas del user (para ♥ y para "Solo favoritas"). */
+  isFavorite: boolean;
+  /** Punto para el pin del mapa (Leaflet). */
+  location: { lat: number; lng: number };
+}
+
+/** Respuesta paginada: bloques fijos + cursor para "Mostrar más". */
+export interface SearchResponseDTO {
+  /** Bloque 1 — Recomendada (una sola). */
+  recomendada?: SearchResultCardDTO;
+  /** Bloque 2 — Coincidencias (encajan en todo). */
+  coincidencias: SearchResultCardDTO[];
+  /** Bloque 3 — Coincidencia parcial. */
+  parciales: SearchResultCardDTO[];
+  /** Bloque 4 — Seguir explorando. */
+  explorando: SearchResultCardDTO[];
+  /** Cursor para la próxima página ("Mostrar más"). null = no hay más. */
+  nextCursor: string | null;
+  /** Conteo total (para "conteo en vivo" de los filtros). */
+  total: number;
+}

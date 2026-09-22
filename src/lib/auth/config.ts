@@ -13,9 +13,10 @@ import Facebook from 'next-auth/providers/facebook';
  */
 export default {
   session: { strategy: 'jwt' },
-  pages: {
-    signIn: '/login',
-  },
+  // Sin pages.signIn: el login es un MODAL auto-gestionado (decisión 2026-09-21);
+  // no existe página /login (referencia muerta → 404). El proxy.ts no redirige a
+  // ninguna ruta de auth; los guards de Fase 1 (dashboard) definirán su propio
+  // target de signIn cuando existan. (D1 — limpieza de rutas muertas, 2026-09-22.)
   providers: [Google, Facebook],
   callbacks: {
     // Con JWT, mantenemos el id del usuario (sub) en la sesión.

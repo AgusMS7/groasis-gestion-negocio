@@ -1,0 +1,4174 @@
+/* ==========================================================================
+   GROASIS — port.css (componentes exportados de showcase-port + piel Groasis)
+   --------------------------------------------------------------------------
+   Origen: tools/export-component.ps1 (chip, contained button, text-field).
+   Regla de la Skill groasis-assets: estructura, comportamiento y animaciones
+   del port INTACTOS; solo se adapta la piel (colores Salvia/Ambar + fuentes
+   Inter/Manrope/DM Serif). Este archivo se importa en layout.tsx DESPUES de
+   globals.css para que las clases de componentes se apliquen sobre la base;
+   el shim solo consume los tokens de Groasis (no redefine tokens propios),
+   asi que no hay colision posible.
+   ========================================================================== */
+
+/* â”€â”€ Shim: geometria y motion del port (mismos valores, sin cambios) â”€â”€â”€â”€â”€â”€ */
+:root {
+  --font-family-base: var(--font-body);
+  --typography-button-fontWeight: 500;      /* Inter 500 (disciplina Groasis) */
+  --typography-button-fontSize: 0.875rem;
+  --typography-button-lineHeight: 1.714285714;
+  --typography-button-letterSpacing: 0.02857em;
+  --typography-button-textTransform: none;
+  --motion-duration-ripple: 550ms;
+  --motion-duration-ripple-pulsate: 2500ms;
+  --motion-duration-shorter: 200ms;
+  --motion-easing-easeInOut: cubic-bezier(0.4, 0, 0.2, 1);
+  --shape-border-radius: 8px;
+  --shape-borderRadius: 8px;
+  --opacity-soft-border: 0.5;
+  --transition-duration-shortest: 150ms;
+  --transition-duration-shorter: 200ms;
+  --transition-duration-short: 250ms;
+  --transition-duration-standard: 300ms;
+  --transition-duration-complex: 375ms;
+  --transition-duration-enteringScreen: 225ms;
+  --transition-duration-leavingScreen: 195ms;
+  --transition-easing-easeInOut: cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-easing-easeOut: cubic-bezier(0.0, 0, 0.2, 1);
+  --transition-easing-easeIn: cubic-bezier(0.4, 0, 1, 1);
+  --transition-easing-sharp: cubic-bezier(0.4, 0, 0.6, 1);
+  --zIndex-modal: 1300;
+  --shadows-1: none;
+  --customShadows-dropdown: none;
+  --customShadows-z8: none;
+  --customShadows-primary: none;
+  --customShadows-secondary: none;
+  --customShadows-info: none;
+  --customShadows-success: none;
+  --customShadows-warning: none;
+  --customShadows-error: none;
+  --soft-bg: var(--sage-100);
+  --soft-color: var(--sage-800);
+  --soft-hover-bg: var(--sage-200);
+}
+
+/* ============================================================
+   SOURCE: button-base.css
+   ============================================================ */
+/* ==========================================================================
+   BUTTON BASE — Ripple (TouchRipple) + focus-visible + estados disabled
+   Extraído de ButtonBase-B4Ksym9Q.js (MUI 5.16.x)
+   - Ripple: duración 550ms (constante Y del asset), easing easeInOut
+   - Ripple pulsate (focus / space): 200ms en el ripple, child 2500ms infinito
+   - childLeaving: fade out 550ms al soltar
+   Este archivo es compartido por todos los componentes que nacen de
+   ButtonBase (button, icon-button, fab, button-group, toggle-button).
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — MuiButtonBase-root (misma sintaxis que en el asset, sin el font)
+   ========================================================================== */
+.button-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  background-color: transparent;
+  outline: 0;
+  border: 0;
+  margin: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+  -moz-appearance: none;
+  -webkit-appearance: none;
+  appearance: none;
+  text-decoration: none;
+  color: inherit;
+}
+
+.button-base::-moz-focus-inner {
+  border: 0;
+}
+
+.button-base.is-disabled {
+  pointer-events: none;
+  cursor: default;
+}
+
+@media print {
+  .button-base {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ==========================================================================
+   FOCUS VISIBLE — solo cuando :focus-visible (U = el.matches(':focus-visible'))
+   ========================================================================== */
+.button-base:focus-visible {
+  outline: 0;
+}
+
+/* ==========================================================================
+   TOUCH RIPPLE — contenedor (TouchRipple root del asset: `ce`)
+   position absolute, overflow hidden, zIndex 0, borderRadius inherit
+   ========================================================================== */
+.button-base__ripple-wrap {
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+}
+
+/* ==========================================================================
+   RIPPLE — 1f: opacity 0, position absolute ...
+   (la posición y tamaño del ripple se fijan inline desde js/button-base.js)
+   ========================================================================== */
+.button-base__ripple {
+  opacity: 0;
+  position: absolute;
+}
+
+.button-base__ripple.is-visible {
+  opacity: 0.3;
+  transform: scale(1);
+  animation: button-base-ripple-enter var(--motion-duration-ripple) var(--motion-easing-easeInOut);
+}
+
+.button-base__ripple.is-pulsate {
+  animation-duration: var(--motion-duration-shorter); /* 200ms = duration.shorter */
+  -webkit-animation-duration: var(--motion-duration-shorter);
+}
+
+/* ==========================================================================
+   RIPPLE CHILD — jr/o: 100% area, border-radius 50%, color actual
+   ========================================================================== */
+.button-base__ripple-child {
+  opacity: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.button-base__ripple-child.is-leaving {
+  opacity: 0;
+  animation: button-base-ripple-leave var(--motion-duration-ripple) var(--motion-easing-easeInOut);
+  -webkit-animation: button-base-ripple-leave var(--motion-duration-ripple) var(--motion-easing-easeInOut);
+}
+
+.button-base__ripple-child.is-pulsate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: button-base-ripple-pulsate 2500ms var(--motion-easing-easeInOut) 200ms infinite;
+  -webkit-animation: button-base-ripple-pulsate 2500ms var(--motion-easing-easeInOut) 200ms infinite;
+}
+
+/* ==========================================================================
+   KEYFRAMES — del asset (oe = enter, se = leave, X = pulsate)
+   ========================================================================== */
+@keyframes button-base-ripple-enter {
+  0% {
+    transform: scale(0);
+    opacity: 0.1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+}
+
+@keyframes button-base-ripple-leave {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes button-base-ripple-pulsate {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* ============================================================
+   SOURCE: chip.css
+   ============================================================ */
+/* ==========================================================================
+   CHIP — Port de MUI Chip (bundle Chip-C7P0bMWK.js + tema core-CYXepEtC.js)
+   Fuentes: Chip-C7P0bMWK.js (root, slots, variantes 1-13 del bundle),
+            core-CYXepEtC.js (arrays del tema `nt`/`rt`/`it`/`ot`/`st`/`at`
+            + overrides `ct` label/avatar/icon/deleteIcon + `tt` deleteIcon),
+            index-DQ7AWn6r.js (mixins filledStyles `Wi` / softStyles `Gi`).
+   Resolución de cascada: las variantes del TEMA (nt..st) ganan a las del
+   bundle. Notas clave:
+   - El alpha del tema en modo vars REEMPLAZA: `rgba(var(--xChannel) / n)`
+     (Typography-DjDIIFWS.js @63845) — hover clickable = 16% (selected),
+     focusVisible = 20%; outlined focus = action.focus 24%.
+   - `ot` (tamaños): borderRadius 8px (small) / 10px (medium) SIEMPRE.
+   - Soft: boxShadow none (tema `it` + mixin) — gana al :active z1.
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — bundle (b 32px, radius 16) + estados disabled del tema `st`
+   (los chips vanilla pueden ser <button> o <span>; el tema manda sobre todo)
+   ========================================================================== */
+.chip {
+  max-width: 100%;
+  font-family: var(--font-body);
+  font-size: 13px;                   /* pxToRem(13) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  line-height: 1.5;
+  color: var(--neutral-900);
+  background-color: var(--sage-100);  /* rgba(145 158 171 / 16%) */
+  border-radius: 16px;               /* 32/2 (luego `ot` lo define: 10 medium / 8 small) */
+  white-space: nowrap;
+  transition: background-color var(--transition-duration-shortest) var(--transition-easing-easeInOut),
+              box-shadow var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+  cursor: unset;
+  outline: 0;
+  text-decoration: none;
+  border: 0;
+  padding: 0;
+  vertical-align: middle;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.chip--disabled {
+  opacity: 1;                        /* `st`: gana al .48 del bundle */
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   SLOTS — avatar, icon, deleteIcon, label (bundle + tema `ct`)
+   (el ítem `tt` default cancel + Iconify custom: currentColor via `ct`)
+   ========================================================================== */
+.chip__avatar {
+  margin-left: 5px;
+  margin-right: -6px;
+  width: 24px;
+  height: 24px;
+  color: var(--neutral-700);    /* Chip.defaultAvatarColor (light) */
+  font-size: 12px;                   /* pxToRem(12) */
+}
+
+.chip__icon {
+  margin-left: 5px;
+  margin-right: -6px;
+}
+
+.chip__delete-icon {
+  -webkit-tap-highlight-color: transparent;
+  color: currentColor;               /* `ct` (bundle: alpha(text.primary,.26)) */
+  font-size: 22px;
+  cursor: pointer;
+  margin: 0 5px 0 -6px;
+  opacity: .48;                      /* `ct` deleteIcon */
+  display: inline-flex;
+  align-items: center;
+}
+
+.chip__delete-icon:hover {
+  opacity: .8;                       /* `ct` deleteIcon:hover */
+  color: currentColor;
+}
+
+/* SVG dentro del deleteIcon: 1em → se escala al font-size del slot
+   (22px medium / 16px small), igual que el `tt` del tema (SvgIcon 1em)
+   y la convención del proyecto (autocomplete.css .autocomplete__chip-delete). */
+.chip__delete-icon svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
+.chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 12px;
+  white-space: nowrap;
+  font-weight: 500;                  /* typography.fontWeightMedium (`ct` label) */
+}
+
+/* ==========================================================================
+   CLICKABLE — variante {props:{clickable:!0}} del bundle
+   hover: alpha(action.selected, .08 + .08) = 16%; focusVisible:
+   alpha(action.selected, .08 + .12) = 20%; active: shadows[1]
+   (el tema `it` soft anulará el :active con boxShadow none)
+   ========================================================================== */
+.chip--clickable {
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;                   /* sobreescribe `cursor: unset` del root */
+}
+
+/* Deletable = ButtonBase (onDelete) en el asset → cursor pointer + sin
+   selección. (El port lo deja como <button> plano sin `.button-base`:
+   disableRipple:!0, así que estas reglas las aporta la clase aquí.) */
+.chip--deletable {
+  user-select: none;
+  cursor: pointer;
+}
+
+.chip--clickable:hover {
+  background-color: var(--sage-100);
+}
+
+.chip--clickable:focus-visible,
+.chip--deletable:focus-visible {
+  background-color: rgba(145 158 171 / 20%);
+}
+
+.chip--clickable:active {
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   TAMAÑOS — `ot` del tema: borderRadius 8 (small) / 10 (medium) para TODAS
+   las variantes; slots chicos del bundle {props:{size:'small'}}
+   ========================================================================== */
+.chip--size-medium {
+  border-radius: 10px;
+}
+
+.chip--size-small {
+  height: 24px;
+  border-radius: 8px;
+}
+
+.chip--size-small .chip__avatar {
+  margin-left: 4px;
+  margin-right: -4px;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;                   /* pxToRem(10) */
+}
+
+.chip--size-small .chip__icon {
+  font-size: 18px;
+  margin-left: 4px;
+  margin-right: -4px;
+}
+
+.chip--size-small .chip__delete-icon {
+  font-size: 16px;
+  margin: 0 4px 0 -4px;
+}
+
+.chip--size-small .chip__label {
+  padding: 0 8px;
+}
+
+/* ==========================================================================
+   FILLED — tema `nt` (filledStyles Wi, light) + bundle #4 (palette main)
+   default: inherit de Wi → color common.white / bg grey[800], hover grey[700]
+   black/white: bg common[t], color opuesto, hover alpha(common[t],,72)
+   palette: bg main / color contrastText (bundle), hover+focus dark (bundle)
+   ========================================================================== */
+.chip--filled.chip--color-default {
+  color: #FFFFFF;
+  background-color: var(--neutral-800);
+}
+
+.chip--filled.chip--color-default.chip--clickable:hover {
+  background-color: var(--neutral-700);
+}
+
+.chip--filled.chip--color-black {
+  color: #FFFFFF;
+  background-color: var(--neutral-950);
+}
+
+.chip--filled.chip--color-white {
+  color: var(--neutral-950);
+  background-color: #FFFFFF;
+}
+
+.chip--filled.chip--color-black.chip--clickable:hover {
+  background-color: rgba(15 19 15 / 72%);
+}
+
+.chip--filled.chip--color-white.chip--clickable:hover {
+  background-color: rgba(255 255 255 / 72%);
+}
+
+/* Palette filled — bundle #4 (bg main / color contrastText) */
+.chip--color-primary { background-color: var(--sage-600); color: #FFFFFF; }
+.chip--color-secondary { background-color: var(--sage-400); color: #FFFFFF; }
+.chip--color-info { background-color: var(--sage-400); color: #FFFFFF; }
+.chip--color-success { background-color: var(--sage-600); color: #FFFFFF; }
+.chip--color-warning { background-color: var(--amber-500); color: var(--neutral-900); }
+.chip--color-error { background-color: var(--danger); color: #FFFFFF; }
+
+/* Filled/Soft palette — clickable hover+focus VISIBLE = dark (bundle #10);
+   deletable focus = dark (bundle #8). SOLO filled/soft: en outlined la regla
+   `#11` (action.focus 24%) sale después del `#8` y gana; el clickable
+   outlined usa sus propias reglas 8%/12% (0,4,0). */
+.chip--clickable.chip--color-primary:hover,
+.chip--clickable.chip--color-primary:focus-visible {
+  background-color: var(--sage-700);
+}
+
+.chip--filled.chip--deletable.chip--color-primary:focus-visible,
+.chip--soft.chip--deletable.chip--color-primary:focus-visible {
+  background-color: var(--sage-700);
+}
+
+.chip--clickable.chip--color-secondary:hover,
+.chip--clickable.chip--color-secondary:focus-visible {
+  background-color: var(--sage-500);
+}
+
+.chip--filled.chip--deletable.chip--color-secondary:focus-visible,
+.chip--soft.chip--deletable.chip--color-secondary:focus-visible {
+  background-color: var(--sage-500);
+}
+
+.chip--clickable.chip--color-info:hover,
+.chip--clickable.chip--color-info:focus-visible {
+  background-color: var(--sage-500);
+}
+
+.chip--filled.chip--deletable.chip--color-info:focus-visible,
+.chip--soft.chip--deletable.chip--color-info:focus-visible {
+  background-color: var(--sage-500);
+}
+
+.chip--clickable.chip--color-success:hover,
+.chip--clickable.chip--color-success:focus-visible {
+  background-color: var(--sage-700);
+}
+
+.chip--filled.chip--deletable.chip--color-success:focus-visible,
+.chip--soft.chip--deletable.chip--color-success:focus-visible {
+  background-color: var(--sage-700);
+}
+
+.chip--clickable.chip--color-warning:hover,
+.chip--clickable.chip--color-warning:focus-visible {
+  background-color: var(--amber-700);
+}
+
+.chip--filled.chip--deletable.chip--color-warning:focus-visible,
+.chip--soft.chip--deletable.chip--color-warning:focus-visible {
+  background-color: var(--amber-700);
+}
+
+.chip--clickable.chip--color-error:hover,
+.chip--clickable.chip--color-error:focus-visible {
+  background-color: #9A3626;
+}
+
+.chip--filled.chip--deletable.chip--color-error:focus-visible,
+.chip--soft.chip--deletable.chip--color-error:focus-visible {
+  background-color: #9A3626;
+}
+
+/* ==========================================================================
+   OUTLINED — tema `rt` (borderColor currentColor / default: buttonOutlined;
+   black/white: color common[e]) + bundle #11/#12/#13
+   clickable hover: action.hover 8%; focus: action.focus 24% (#11 sale
+   DESPUÉS del #8 deletable dark → el outlined palette deletable queda 24%)
+   ========================================================================== */
+.chip--outlined {
+  background-color: transparent;
+  border: 1px solid;                 /* width/style bundle #11; color: ítem rt */
+  border-color: currentColor;
+}
+
+.chip--outlined.chip--color-default {
+  border-color: var(--neutral-400);
+}
+
+.chip--outlined.chip--color-black {
+  color: var(--neutral-950);
+}
+
+.chip--outlined.chip--color-white {
+  color: #FFFFFF;
+}
+
+.chip--outlined.chip--clickable:hover {
+  background-color: var(--sage-50);
+}
+
+.chip--outlined:focus-visible {
+  background-color: var(--sage-100);
+}
+
+/* Outlined palette — bundle #13 (color main; hover 8% / focus 12% main) */
+.chip--outlined.chip--color-primary { color: var(--sage-600); }
+.chip--outlined.chip--color-secondary { color: var(--sage-400); }
+.chip--outlined.chip--color-info { color: var(--sage-400); }
+.chip--outlined.chip--color-success { color: var(--sage-600); }
+.chip--outlined.chip--color-warning { color: var(--amber-500); }
+.chip--outlined.chip--color-error { color: var(--danger); }
+
+.chip--outlined.chip--clickable.chip--color-primary:hover { background-color: rgba(78 99 71 / 8%); }
+.chip--outlined.chip--clickable.chip--color-secondary:hover { background-color: rgba(127 153 119 / 8%); }
+.chip--outlined.chip--clickable.chip--color-info:hover { background-color: rgba(127 153 119 / 8%); }
+.chip--outlined.chip--clickable.chip--color-success:hover { background-color: rgba(78 99 71 / 8%); }
+.chip--outlined.chip--clickable.chip--color-warning:hover { background-color: rgba(229 134 20 / 8%); }
+.chip--outlined.chip--clickable.chip--color-error:hover { background-color: rgba(179 64 46 / 8%); }
+
+.chip--outlined.chip--clickable.chip--color-primary:focus-visible { background-color: rgba(78 99 71 / 12%); }
+.chip--outlined.chip--clickable.chip--color-secondary:focus-visible { background-color: rgba(127 153 119 / 12%); }
+.chip--outlined.chip--clickable.chip--color-info:focus-visible { background-color: rgba(127 153 119 / 12%); }
+.chip--outlined.chip--clickable.chip--color-success:focus-visible { background-color: rgba(78 99 71 / 12%); }
+.chip--outlined.chip--clickable.chip--color-warning:focus-visible { background-color: rgba(229 134 20 / 12%); }
+.chip--outlined.chip--clickable.chip--color-error:focus-visible { background-color: rgba(179 64 46 / 12%); }
+
+/* Outlined slots — bundle #11 (avatar/icon ml 4) y #12 (small+outlined 2/3) */
+.chip--outlined .chip__avatar,
+.chip--outlined .chip__icon {
+  margin-left: 4px;
+}
+
+.chip--outlined .chip__delete-icon {
+  margin-right: 5px;
+}
+
+.chip--outlined .chip__label {
+  padding: 0 11px;                   /* S label variant outlined */
+}
+
+.chip--size-small.chip--outlined .chip__avatar,
+.chip--size-small.chip--outlined .chip__icon {
+  margin-left: 2px;
+}
+
+.chip--size-small.chip--outlined .chip__delete-icon {
+  margin-right: 3px;
+}
+
+.chip--size-small.chip--outlined .chip__label {
+  padding: 0 7px;                    /* S label variant small+outlined */
+}
+
+/* ==========================================================================
+   SOFT — tema `it` + softStyles `Gi` (light). default → 'inherit':
+   16% grey / hover 32%; black/white → alpha(currentColor,.08/.16);
+   palette → color dark / bg alpha(main,.16) / hover .32.
+   boxShadow none SIEMPRE (gana al :active z1 del clickable).
+   NOTA: el soft palette clickable hover del tema (32%) gana al bundle #10
+   (dark); el focusVisible queda dark (el tema no lo toca).
+   ========================================================================== */
+.chip--soft {
+  box-shadow: none;
+}
+
+.chip--soft.chip--clickable:active {
+  box-shadow: none;
+}
+
+.chip--soft.chip--color-default.chip--clickable:hover {
+  background-color: rgba(111 121 107 / 32%);
+}
+
+.chip--soft.chip--color-black {
+  color: var(--neutral-950);
+  background-color: rgba(0 0 0 / 8%);
+}
+
+.chip--soft.chip--color-white {
+  color: #FFFFFF;
+  background-color: rgba(255 255 255 / 8%);
+}
+
+.chip--soft.chip--color-black.chip--clickable:hover {
+  background-color: rgba(0 0 0 / 16%);
+}
+
+.chip--soft.chip--color-white.chip--clickable:hover {
+  background-color: rgba(255 255 255 / 16%);
+}
+
+.chip--soft.chip--color-primary { color: var(--sage-700); background-color: rgba(78 99 71 / 16%); }
+.chip--soft.chip--color-secondary { color: var(--sage-500); background-color: rgba(127 153 119 / 16%); }
+.chip--soft.chip--color-info { color: var(--sage-500); background-color: rgba(127 153 119 / 16%); }
+.chip--soft.chip--color-success { color: var(--sage-700); background-color: rgba(78 99 71 / 16%); }
+.chip--soft.chip--color-warning { color: var(--amber-700); background-color: rgba(229 134 20 / 16%); }
+.chip--soft.chip--color-error { color: #9A3626; background-color: rgba(179 64 46 / 16%); }
+
+.chip--soft.chip--color-primary.chip--clickable:hover { background-color: rgba(78 99 71 / 32%); }
+.chip--soft.chip--color-secondary.chip--clickable:hover { background-color: rgba(127 153 119 / 32%); }
+.chip--soft.chip--color-info.chip--clickable:hover { background-color: rgba(127 153 119 / 32%); }
+.chip--soft.chip--color-success.chip--clickable:hover { background-color: rgba(78 99 71 / 32%); }
+.chip--soft.chip--color-warning.chip--clickable:hover { background-color: rgba(229 134 20 / 32%); }
+.chip--soft.chip--color-error.chip--clickable:hover { background-color: rgba(179 64 46 / 32%); }
+
+/* ==========================================================================
+   DISABLED — tema `st` (SÓLO una regla con props {} → gana a TODO)
+   opacity 1, color action.disabled; bg disabledBackground salvo outlined
+   (borderColor disabledBackground); avatar + img opacity .48
+   ========================================================================== */
+.chip--filled.chip--disabled,
+.chip--soft.chip--disabled {
+  color: var(--neutral-400);
+  background-color: var(--neutral-200);
+}
+
+.chip--outlined.chip--disabled {
+  color: var(--neutral-400);
+  border-color: var(--neutral-200);
+}
+
+/* ==========================================================================
+   AVATAR DE PALETA — tema `at` (light). Sobre los chips con color:
+   palette → color lighter / bg dark; black/white → inherit / color-mix
+   currentColor 24%. (Va DESPUÉS de los disabled para que el `st` gane.)
+   ========================================================================== */
+.chip--color-primary .chip__avatar {
+  color: var(--sage-700);
+  background-color: var(--sage-700);
+}
+
+.chip--color-secondary .chip__avatar {
+  color: var(--sage-500);
+  background-color: var(--sage-500);
+}
+
+.chip--color-info .chip__avatar {
+  color: var(--sage-500);
+  background-color: var(--sage-500);
+}
+
+.chip--color-success .chip__avatar {
+  color: var(--sage-700);
+  background-color: var(--sage-700);
+}
+
+.chip--color-warning .chip__avatar {
+  color: var(--amber-700);
+  background-color: var(--amber-700);
+}
+
+.chip--color-error .chip__avatar {
+  color: #9A3626;
+  background-color: #9A3626;
+}
+
+.chip--color-black .chip__avatar,
+.chip--color-white .chip__avatar {
+  color: inherit;
+  background-color: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+/* DISABLED avatar — el `st` del tema (props {}) debe ganar sobre los
+   colores de paleta `at`: va DESPUÉS de los bloques de avatar anteriores.
+   (En el asset: `.st` se mergea después de `at` en root.variants.) */
+.chip--disabled .chip__avatar {
+  color: var(--neutral-400);
+  background-color: var(--neutral-200);
+}
+
+.chip--disabled .chip__avatar img {
+  opacity: .48;
+}
+
+/* ==========================================================================
+   MARCO DE PÁGINA — layout-DzvkAFFa.js (Block `P`/`F`/`I` + grid/column)
+   ========================================================================== */
+.chip-demo-wrap {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 40px 24px;
+}
+
+.chip-demo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.chip-card {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  border-radius: 12px;              /* shape.borderRadius 8 * 1.5 */
+  background-color: rgba(145 158 171 / 4%);
+  box-shadow: 0 0 0 1px rgba(145 158 171 / 16%);
+}
+
+.chip-card__title {
+  position: absolute;
+  top: 0;
+  left: 20px;                       /* marginLeft spacing(2.5) */
+  transform: translateY(-50%);
+  z-index: 1;
+  display: inline-flex;
+  padding: 2px 8px;                 /* spacing(.25, 1) */
+  color: var(--neutral-900);
+  border-radius: 16px;              /* shape.borderRadius * 2 */
+  background-color: #FFFFFF;
+  border: solid 1px rgba(145 158 171 / 24%);
+  font-size: 12px;                  /* caption.fontSize */
+  font-weight: 500;                 /* fontWeightSemiBold */
+}
+
+.chip-card__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  row-gap: 24px;
+  column-gap: 16px;
+  padding: 48px 24px;               /* spacing(6, 3) */
+}
+
+@media (max-width: 900px) {
+  .chip-demo-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+/* ============================================================
+   SOURCE: button.css
+   ============================================================ */
+/* ==========================================================================
+   BUTTON — Extraído de Button-DHbCrwTJ.js + theme variants del tema Minimal
+   (index-DQ7AWn6r.js: Dn/On/kn/An/jn/Mn, mixins Wi/Gi/filledStyles/softStyles)
+   Nota: los validators `d.code`=inherit · `r`=white/black · `a`=default(palette)
+   El elemento real lleva class="button button-base button--contained ..."
+   (button-base = estilos compartidos de ButtonBase en button-base.css)
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — MuiButton-root
+   ========================================================================== */
+.button {
+  font-family: var(--font-body);
+  font-weight: var(--typography-button-fontWeight);
+  font-size: var(--typography-button-fontSize);
+  line-height: var(--typography-button-lineHeight);
+  letter-spacing: var(--typography-button-letterSpacing, 0.02857em);
+  text-transform: var(--typography-button-textTransform);
+  min-width: 64px;
+  padding: var(--button-py, 6px) var(--button-px, 12px);
+  border: 0;
+  border-radius: var(--shape-border-radius);
+  transition: background-color var(--transition-duration-short) var(--transition-easing-easeInOut),
+              box-shadow var(--transition-duration-short) var(--transition-easing-easeInOut),
+              border-color var(--transition-duration-short) var(--transition-easing-easeInOut),
+              color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+/* disabled base (asset): color = action.disabled; las variantes agregan su
+   propio estado disabled (contained bg, outlined border-color) */
+.button:disabled {
+  color: var(--neutral-400);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   ESTADOS GENERALES
+   ========================================================================== */
+
+/* Mixto: texto de espaciado cuando hay startIcon o loading start (de Button) */
+.button--has-start-icon::before,
+.button--loading-position-start::before {
+  content: '\200b';
+  width: 0;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   TAMAÑOS  (theme variant jn) — los valores del Button de Minimal
+   ========================================================================== */
+.button--size-small {
+  --button-py: 4px;
+  --button-px: 8px;
+  min-height: 30px;
+  font-size: 0.8125rem; /* 13px */
+  line-height: calc(22 / 13);
+}
+
+.button--size-medium {
+  --button-py: 6px;
+  --button-px: 12px;
+  min-height: 36px;
+  font-size: 0.875rem; /* 14px */
+  line-height: calc(24 / 14);
+}
+
+.button--size-large {
+  --button-py: 8px;
+  --button-px: 16px;
+  min-height: 48px;
+  font-size: 0.9375rem; /* 15px */
+  line-height: calc(26 / 15);
+}
+
+.button--size-xlarge {
+  --button-py: 8px;
+  --button-px: 16px;
+  min-height: 56px;
+  font-size: 0.9375rem; /* 15px */
+  line-height: calc(26 / 15);
+}
+
+/* outlined y text restan padding vertical/horizontal (4px) */
+.button--outlined.button--size-small,
+.button--outlined.button--size-medium,
+.button--outlined.button--size-large,
+.button--outlined.button--size-xlarge {
+  padding-top: calc(var(--button-py) - 4px);
+  padding-bottom: calc(var(--button-py) - 4px);
+}
+
+.button--text.button--size-small,
+.button--text.button--size-medium,
+.button--text.button--size-large,
+.button--text.button--size-xlarge {
+  padding-left: calc(var(--button-px) - 4px);
+  padding-right: calc(var(--button-px) - 4px);
+}
+
+/* ==========================================================================
+   FULL WIDTH
+   ========================================================================== */
+.button--full-width {
+  width: 100%;
+}
+
+/* ==========================================================================
+   VARIANTE: CONTAINED  (variante por defecto de MUI; focusRipple por defecto)
+   El disableElevation del theme anula los box-shadow base del Button
+   (shadows[2]/[4]/[6]/[8]); el único box-shadow en hover es el customShadow
+   del color (ver abajo).
+   ========================================================================== */
+
+/* Default pick — el "defaultFromVariants" a.primary sin color explícito:
+   la variante default del Button demo usa color primary (MUI default) */
+.button--contained,
+.button--soft {
+  box-shadow: none;
+}
+
+/* Ripple pulsate (focus/space) y ripple enter del ButtonBase usan currentColor;
+   ok, heredado de .button-base */
+
+/* ==========================================================================
+   VARIANTE: CONTAINED — colores (Dn: filledStyles)
+   ========================================================================== */
+.button--contained {
+  color: var(--variant-color);
+  background-color: var(--variant-bg);
+}
+
+.button--contained.button--color-inherit {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--neutral-800);
+  --variant-hover-bg: var(--neutral-700);
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-white {
+  --variant-color: var(--neutral-950);
+  --variant-bg: #FFFFFF;
+  --variant-hover-bg: rgba(255 255 255 / 72%); /* filled.commonHoverBg */
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-black {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--neutral-950);
+  --variant-hover-bg: rgba(0 0 0 / 72%); /* filled.commonHoverBg */
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-primary {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--sage-600);
+  --variant-hover-bg: var(--sage-700);
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-secondary {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--sage-400);
+  --variant-hover-bg: var(--sage-500);
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-info {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--sage-400);
+  --variant-hover-bg: var(--sage-500);
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-success {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--sage-600);
+  --variant-hover-bg: var(--sage-700);
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-warning {
+  --variant-color: var(--neutral-900);
+  --variant-bg: var(--amber-500);
+  --variant-hover-bg: var(--amber-700);
+  --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-error {
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--danger);
+  --variant-hover-bg: #9A3626;
+  --variant-hover-shadow: none;
+}
+
+.button--contained:hover {
+  background-color: var(--variant-hover-bg);
+  box-shadow: var(--variant-hover-shadow);
+}
+
+/* disableElevation también aplica en focus/active/disabled → box-shadow none */
+.button--contained:focus,
+.button--contained:active,
+.button--contained.button--loading {
+  box-shadow: none;
+}
+
+/* disabled contained (asset): color + boxShadow none + bg disabledBackground */
+.button--contained:disabled {
+  color: var(--neutral-400);
+  box-shadow: none;
+  background-color: var(--neutral-200);
+}
+
+/* ==========================================================================
+   VARIANTE: OUTLINED — colores (On)
+   border: 1px solid + border-color del tema (alpha 48% del "border")
+   ========================================================================== */
+.button--outlined {
+  border-width: 1px;
+  border-style: solid;
+  border-color: currentColor;
+  background-color: transparent; /* outlinedBg */
+  color: currentColor; /* outlinedColor (el color del botón) */
+}
+
+/* El extract usa borderColor: alpha(..., outlined.border .48) */
+.button--outlined.button--color-inherit {
+  border-color: rgba(145 158 171 / 48%); /* alpha(grey[500], .48) */
+}
+
+.button--outlined.button--color-primary {
+  color: var(--sage-600);
+  border-color: rgba(0 167 111 / 48%);
+}
+
+.button--outlined.button--color-secondary {
+  color: var(--sage-400);
+  border-color: rgba(142 51 255 / 48%);
+}
+
+.button--outlined.button--color-info {
+  color: var(--sage-400);
+  border-color: rgba(0 184 217 / 48%);
+}
+
+.button--outlined.button--color-success {
+  color: var(--sage-600);
+  border-color: rgba(34 197 94 / 48%);
+}
+
+.button--outlined.button--color-warning {
+  color: var(--amber-500);
+  border-color: rgba(255 171 0 / 48%);
+}
+
+.button--outlined.button--color-error {
+  color: var(--danger);
+  border-color: rgba(255 86 48 / 48%);
+}
+
+.button--outlined.button--color-white {
+  color: #FFFFFF;
+  border-color: rgba(255 255 255 / 48%);
+}
+
+.button--outlined.button--color-black {
+  color: var(--neutral-950);
+  border-color: rgba(0 0 0 / 48%);
+}
+
+/* hover del outlined — borde sólido + boxShadow actual + bg alpha(currentColor, 8%)
+   (el output del alpha del theme para currentColor es color-mix) */
+.button--outlined:hover {
+  border-color: currentColor;
+  box-shadow: 0 0 0 0.75px currentColor;
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.button--outlined.button--color-inherit:hover {
+  background-color: rgba(145 158 171 / 8%); /* alpha(grey[500], hoverOpacity) */
+}
+
+/* disabled outlined (asset): color action.disabled + border 1px solid
+   action.disabledBackground */
+.button--outlined:disabled {
+  color: var(--neutral-400);
+  border-color: var(--neutral-200);
+}
+
+/* ==========================================================================
+   VARIANTE: TEXT — colores (kn)
+   ========================================================================== */
+.button--text {
+  color: inherit;
+  background-color: transparent; /* textBg */
+}
+
+.button--text.button--color-primary {
+  color: var(--sage-600);
+}
+
+.button--text.button--color-secondary {
+  color: var(--sage-400);
+}
+
+.button--text.button--color-info {
+  color: var(--sage-400);
+}
+
+.button--text.button--color-success {
+  color: var(--sage-600);
+}
+
+.button--text.button--color-warning {
+  color: var(--amber-500);
+}
+
+.button--text.button--color-error {
+  color: var(--danger);
+}
+
+.button--text.button--color-white {
+  color: #FFFFFF;
+}
+
+.button--text.button--color-black {
+  color: var(--neutral-950);
+}
+
+/* hover del text — bg alpha(currentColor, 8%) (inherit usa alpha(grey[500]) */
+.button--text:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.button--text.button--color-inherit:hover {
+  background-color: rgba(145 158 171 / 8%);
+}
+
+/* disabled text (asset): solo la regla base color action.disabled */
+.button--text:disabled {
+  color: var(--neutral-400);
+}
+
+/* ==========================================================================
+   VARIANTE: SOFT — colores (An, softStyles Gi)
+   ========================================================================== */
+.button--soft.button--color-inherit {
+  --soft-color: inherit;
+  --soft-bg: rgba(145 158 171 / 16%); /* soft.bg */
+  --soft-hover-bg: rgba(145 158 171 / 32%); /* soft.hoverBg */
+}
+
+.button--soft.button--color-white {
+  --soft-color: #FFFFFF;
+  --soft-bg: rgba(255 255 255 / 8%); /* soft.commonBg, currentColor */
+  --soft-hover-bg: rgba(255 255 255 / 16%); /* soft.commonHoverBg */
+}
+
+.button--soft.button--color-black {
+  --soft-color: var(--neutral-950);
+  --soft-bg: rgba(0 0 0 / 8%);
+  --soft-hover-bg: rgba(0 0 0 / 16%);
+}
+
+.button--soft.button--color-primary {
+  --soft-color: var(--sage-700);
+  --soft-bg: rgba(0 167 111 / 16%);
+  --soft-hover-bg: rgba(0 167 111 / 32%);
+}
+
+.button--soft.button--color-secondary {
+  --soft-color: var(--sage-500);
+  --soft-bg: rgba(142 51 255 / 16%);
+  --soft-hover-bg: rgba(142 51 255 / 32%);
+}
+
+.button--soft.button--color-info {
+  --soft-color: var(--sage-500);
+  --soft-bg: rgba(0 184 217 / 16%);
+  --soft-hover-bg: rgba(0 184 217 / 32%);
+}
+
+.button--soft.button--color-success {
+  --soft-color: var(--sage-700);
+  --soft-bg: rgba(34 197 94 / 16%);
+  --soft-hover-bg: rgba(34 197 94 / 32%);
+}
+
+.button--soft.button--color-warning {
+  --soft-color: var(--amber-700);
+  --soft-bg: rgba(255 171 0 / 16%);
+  --soft-hover-bg: rgba(255 171 0 / 32%);
+}
+
+.button--soft.button--color-error {
+  --soft-color: #9A3626;
+  --soft-bg: rgba(255 86 48 / 16%);
+  --soft-hover-bg: rgba(255 86 48 / 32%);
+}
+
+.button--soft {
+  color: var(--soft-color);
+  background-color: var(--soft-bg);
+}
+
+.button--soft:hover {
+  background-color: var(--soft-hover-bg);
+}
+
+/* soft disabled — color action.disabled + backgroundColor action.disabledBackground */
+.button--soft:disabled {
+  color: var(--neutral-400);
+  background-color: var(--neutral-200);
+}
+
+/* ==========================================================================
+   ICONOS (startIcon / endIcon)
+   nth-of-type del asset → fontSize 18/20/22 por tamaño
+   ========================================================================== */
+.button__start-icon,
+.button__end-icon {
+  display: inherit;
+}
+
+.button__start-icon {
+  margin-right: 8px;
+  margin-left: -4px;
+}
+
+.button--size-small .button__start-icon {
+  margin-left: -2px;
+}
+
+.button__end-icon {
+  margin-right: -4px;
+  margin-left: 8px;
+}
+
+.button--size-small .button__end-icon {
+  margin-right: -2px;
+}
+
+/* tamaño del icono: 1em del span según size (xLarge → sin regla, hereda 15px) */
+.button--size-small .button__start-icon,
+.button--size-small .button__end-icon {
+  font-size: 18px;
+}
+
+.button--size-medium .button__start-icon,
+.button--size-medium .button__end-icon {
+  font-size: 20px;
+}
+
+.button--size-large .button__start-icon,
+.button--size-large .button__end-icon {
+  font-size: 22px;
+}
+
+/* display: inline-block cuando hay icono */
+.button__start-icon svg,
+.button__end-icon svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ==========================================================================
+   LOADING  (loading:boolean en el demo; el indicador se renderiza siempre
+   y se oculta con display:none salvo cuando el botón tiene .button--loading)
+   ========================================================================== */
+.button__loading-wrapper {
+  display: contents;
+}
+
+.button__loading-indicator {
+  display: none;
+  position: absolute;
+  visibility: visible;
+}
+
+.button--loading .button__loading-indicator {
+  display: flex;
+}
+
+/* loadingPosition center — el texto queda transparente, indicator centrado */
+.button--loading-position-center {
+  transition: background-color var(--transition-duration-short) var(--transition-easing-easeInOut),
+              box-shadow var(--transition-duration-short) var(--transition-easing-easeInOut),
+              border-color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+.button--loading-position-center.button--loading {
+  color: transparent;
+}
+
+.button--loading-position-start .button__loading-indicator {
+  left: 14px;
+}
+
+.button--size-small.button--loading-position-start .button__loading-indicator {
+  left: 10px;
+}
+
+.button--text.button--loading-position-start .button__loading-indicator {
+  left: 6px;
+}
+
+.button--loading-position-end .button__loading-indicator {
+  right: 14px;
+}
+
+.button--size-small.button--loading-position-end .button__loading-indicator {
+  right: 10px;
+}
+
+.button--text.button--loading-position-end .button__loading-indicator {
+  right: 6px;
+}
+
+.button--loading-position-center .button__loading-indicator {
+  left: 50%;
+  transform: translate(-50%);
+  color: var(--neutral-400);
+}
+
+/* fullWidth: el indicador pasa a flujo relativo con desplazamiento opuesto */
+.button--full-width.button--loading-position-start .button__loading-indicator {
+  position: relative;
+  left: -10px;
+}
+
+.button--full-width.button--loading-position-end .button__loading-indicator {
+  position: relative;
+  right: -10px;
+}
+
+/* con fullWidth los iconos se corren hacia el borde opuesto */
+.button--full-width.button--loading-position-start .button__start-icon {
+  margin-right: -8px;
+}
+
+.button--full-width.button--loading-position-end .button__end-icon {
+  margin-left: -8px;
+}
+
+/* iconos con loading en su propia posición → opacidad 0 + fade */
+.button--loading-position-start .button__start-icon {
+  opacity: 0;
+  transition: opacity var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+.button--loading-position-end .button__end-icon {
+  opacity: 0;
+  transition: opacity var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+/* LoadingIconPlaceholder (1em, cuando loading sin startIcon/endIcon propio) */
+.button__loading-icon-placeholder {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+}
+
+/* ==========================================================================
+   CIRCULAR PROGRESS — indicador de loading del Button
+   Render y valores EXTRAÍDOS DEL ASSET FUENTE (buttonClasses-BwHdSMSd.js):
+   - MuiCircularProgress-root: display inline-block; width/height segun size
+     (Button usa size=16 → 16x16 inline en el markup del demo).
+   - MuiCircularProgress-svg: display block.
+   - MuiCircularProgress-circle: stroke currentColor; en indeterminate
+     stroke-dasharray: 80px, 200px; stroke-dashoffset: 0; y animación
+     `${dash} 1.4s ease-in-out infinite`.
+   - Keyframes reales (del asset):
+       rotate: 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); }
+               → aplicado al span ROOT (.button__circular, = MuiCircularProgress-root)
+               con `1.4s linear infinite`; el svg solo tiene display:block.
+       dash:   0% { 1px,200px / 0 } 50% { 100px,200px / -15px } 100% { 1px,200px / -126px }
+               → aplicado al circle con `1.4s ease-in-out infinite`.
+   - Markup real (del asset N=...forwardRef): viewBox "22 22 44 44" y
+     circle cx=44 cy=44 r=20.2 (=(44-3.6)/2) fill=none stroke-width=3.6.
+     Importante: cx/cy = 44 CENTRAN el circulo en el viewBox (22..66). Con
+     cx=22 (bug previo) el circulo quedaba en la esquina y al rotar alrededor
+     del centro describia una orbita → "gira alrededor de otro punto" y la
+     linea aparecia/desaparecia al salir del area visible.
+   ========================================================================== */
+.button__circular {
+  display: inline-block;
+  animation: button-circular-rotate 1.4s linear infinite;
+}
+
+.button__circular svg {
+  display: block;
+}
+
+.button__circular circle {
+  stroke: currentColor;
+  stroke-dasharray: 80px, 200px;
+  stroke-dashoffset: 0;
+  animation: button-circular-dash 1.4s ease-in-out infinite;
+}
+
+@keyframes button-circular-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes button-circular-dash {
+  0% {
+    stroke-dasharray: 1px, 200px;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 100px, 200px;
+    stroke-dashoffset: -15px;
+  }
+
+  100% {
+    stroke-dasharray: 1px, 200px;
+    stroke-dashoffset: -126px;
+  }
+}
+
+/* ripple color negro para variantes white (outlined/text/soft) = igual al 14 (contained white) */
+.button--outlined.button--color-white .button-base__ripple-child,
+.button--text.button--color-white .button-base__ripple-child,
+.button--soft.button--color-white .button-base__ripple-child {
+  background-color: var(--neutral-950);
+}
+/* ============================================================
+   SOURCE: button-group.css
+   ============================================================ */
+/* ==========================================================================
+   BUTTON GROUP — MuiButtonGroup. Definido inline en buttons-DW222sr-.js
+   (root `L` chars 1518+, impl `R` chars 4400+) + overrides del tema
+   Minimal (core-CYXepEtC.js: `ci` chars 70051+ → grouped `ri/ii/ai/si`,
+   firstButton/middleButton `oi`).
+   - Los hijos son Buttons comunes (`button.css`) con una clase posicional
+     (`--grouped` + `--first-button|--last-button|--middle-button`).
+   - defaultProps del tema: color:'inherit', disableElevation:true.
+   - El grupo NO agrega comportamiento propio (ripple/teclado = ButtonBase
+     de los hijos). Sin JS propio.
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — MuiButtonGroup-root
+   ========================================================================== */
+.button-group {
+  display: inline-flex;
+  border-radius: var(--shape-border-radius);
+}
+
+/* ==========================================================================
+   HIJOS AGRUPADOS — cada Button recibe su clase posicional via contexto
+   ========================================================================== */
+.button-group__grouped {
+  min-width: 40px;
+}
+
+/* ==========================================================================
+   ORIENTACIÓN — bordes redondeados según la posición en el grupo
+   ========================================================================== */
+
+/* vertical: se apilan en columna → se aplanan los radios verticales */
+.button-group--vertical {
+  flex-direction: column;
+}
+
+.button-group--vertical .button-group__last-button,
+.button-group--vertical .button-group__middle-button {
+  border-top-right-radius: 0;
+  border-top-left-radius: 0;
+}
+
+.button-group--vertical .button-group__first-button,
+.button-group--vertical .button-group__middle-button {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* horizontal: fila → se aplanan los radios horizontales */
+.button-group--horizontal .button-group__first-button,
+.button-group--horizontal .button-group__middle-button {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.button-group--horizontal .button-group__last-button,
+.button-group--horizontal .button-group__middle-button {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* ==========================================================================
+   VARIANTE: CONTAINED — sombra de grupo; los grouped NO tienen sombra
+   ========================================================================== */
+
+/* disableElevation del theme anula la sombra de grupo */
+.button-group--contained {
+  box-shadow: none;
+}
+
+.button-group--contained.button-group--disable-elevation {
+  box-shadow: none;
+}
+
+.button-group--contained .button-group__grouped,
+.button-group--contained .button-group__grouped:hover {
+  box-shadow: none;
+}
+
+/* separador contained (light): grey[400] · variantes de color → dark
+   (el filter del asset excluye 'dark') */
+.button-group--contained .button-group__first-button,
+.button-group--contained .button-group__middle-button {
+  border-right: 1px solid var(--neutral-400);
+}
+
+.button-group--contained.button-group--color-primary .button-group__first-button,
+.button-group--contained.button-group--color-primary .button-group__middle-button {
+  border-right-color: var(--sage-700);
+}
+
+.button-group--contained.button-group--color-secondary .button-group__first-button,
+.button-group--contained.button-group--color-secondary .button-group__middle-button {
+  border-right-color: var(--sage-500);
+}
+
+.button-group--contained.button-group--color-info .button-group__first-button,
+.button-group--contained.button-group--color-info .button-group__middle-button {
+  border-right-color: var(--sage-500);
+}
+
+.button-group--contained.button-group--color-success .button-group__first-button,
+.button-group--contained.button-group--color-success .button-group__middle-button {
+  border-right-color: var(--sage-700);
+}
+
+.button-group--contained.button-group--color-warning .button-group__first-button,
+.button-group--contained.button-group--color-warning .button-group__middle-button {
+  border-right-color: var(--amber-700);
+}
+
+.button-group--contained.button-group--color-error .button-group__first-button,
+.button-group--contained.button-group--color-error .button-group__middle-button {
+  border-right-color: #9A3626;
+}
+
+/* separador contained vertical → border-bottom */
+.button-group--contained.button-group--vertical .button-group__first-button,
+.button-group--contained.button-group--vertical .button-group__middle-button {
+  border-right: none;
+  border-bottom: 1px solid var(--neutral-400);
+}
+
+.button-group--contained.button-group--vertical.button-group--color-primary .button-group__first-button,
+.button-group--contained.button-group--vertical.button-group--color-primary .button-group__middle-button {
+  border-bottom-color: var(--sage-700);
+}
+
+.button-group--contained.button-group--vertical.button-group--color-secondary .button-group__first-button,
+.button-group--contained.button-group--vertical.button-group--color-secondary .button-group__middle-button {
+  border-bottom-color: var(--sage-500);
+}
+
+.button-group--contained.button-group--vertical.button-group--color-info .button-group__first-button,
+.button-group--contained.button-group--vertical.button-group--color-info .button-group__middle-button {
+  border-bottom-color: var(--sage-500);
+}
+
+.button-group--contained.button-group--vertical.button-group--color-success .button-group__first-button,
+.button-group--contained.button-group--vertical.button-group--color-success .button-group__middle-button {
+  border-bottom-color: var(--sage-700);
+}
+
+.button-group--contained.button-group--vertical.button-group--color-warning .button-group__first-button,
+.button-group--contained.button-group--vertical.button-group--color-warning .button-group__middle-button {
+  border-bottom-color: var(--amber-700);
+}
+
+.button-group--contained.button-group--vertical.button-group--color-error .button-group__first-button,
+.button-group--contained.button-group--vertical.button-group--color-error .button-group__middle-button {
+  border-bottom-color: #9A3626;
+}
+
+/* ==========================================================================
+   VARIANTE: TEXT — separador alpha(common.onBackground, .23) (light)
+   ========================================================================== */
+.button-group--text .button-group__first-button,
+.button-group--text .button-group__middle-button {
+  border-right: 1px solid rgba(0, 0, 0, 0.23);
+}
+
+.button-group--text.button-group--vertical .button-group__first-button,
+.button-group--text.button-group--vertical .button-group__middle-button {
+  border-right: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.23);
+}
+
+/* variantes de color del text → borderColor alpha(main, .5) (pisa el .23) */
+.button-group--text.button-group--color-primary .button-group__first-button,
+.button-group--text.button-group--color-primary .button-group__middle-button {
+  border-right-color: rgba(0 167 111 / 50%);
+}
+
+.button-group--text.button-group--color-secondary .button-group__first-button,
+.button-group--text.button-group--color-secondary .button-group__middle-button {
+  border-right-color: rgba(142 51 255 / 50%);
+}
+
+.button-group--text.button-group--color-info .button-group__first-button,
+.button-group--text.button-group--color-info .button-group__middle-button {
+  border-right-color: rgba(0 184 217 / 50%);
+}
+
+.button-group--text.button-group--color-success .button-group__first-button,
+.button-group--text.button-group--color-success .button-group__middle-button {
+  border-right-color: rgba(34 197 94 / 50%);
+}
+
+.button-group--text.button-group--color-warning .button-group__first-button,
+.button-group--text.button-group--color-warning .button-group__middle-button {
+  border-right-color: rgba(255 171 0 / 50%);
+}
+
+.button-group--text.button-group--color-error .button-group__first-button,
+.button-group--text.button-group--color-error .button-group__middle-button {
+  border-right-color: rgba(255 86 48 / 50%);
+}
+
+.button-group--text.button-group--color-black .button-group__first-button,
+.button-group--text.button-group--color-black .button-group__middle-button {
+  border-right-color: rgb(0 0 0 / 50%);
+}
+
+.button-group--text.button-group--color-white .button-group__first-button,
+.button-group--text.button-group--color-white .button-group__middle-button {
+  border-right-color: rgb(255 255 255 / 50%);
+}
+
+.button-group--text.button-group--vertical .button-group__first-button,
+.button-group--text.button-group--vertical .button-group__middle-button {
+  border-bottom-color: rgba(0, 0, 0, 0.23);
+}
+
+.button-group--text.button-group--vertical.button-group--color-primary .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-primary .button-group__middle-button {
+  border-bottom-color: rgba(0 167 111 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-secondary .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-secondary .button-group__middle-button {
+  border-bottom-color: rgba(142 51 255 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-info .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-info .button-group__middle-button {
+  border-bottom-color: rgba(0 184 217 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-success .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-success .button-group__middle-button {
+  border-bottom-color: rgba(34 197 94 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-warning .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-warning .button-group__middle-button {
+  border-bottom-color: rgba(255 171 0 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-error .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-error .button-group__middle-button {
+  border-bottom-color: rgba(255 86 48 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-black .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-black .button-group__middle-button {
+  border-bottom-color: rgb(0 0 0 / 50%);
+}
+
+.button-group--text.button-group--vertical.button-group--color-white .button-group__first-button,
+.button-group--text.button-group--vertical.button-group--color-white .button-group__middle-button {
+  border-bottom-color: rgb(255 255 255 / 50%);
+}
+
+/* ==========================================================================
+   VARIANTE: OUTLINED — el separador lo dan los bordes de los buttons:
+   el borde del primero se oculta y el siguiente se solapa con -1px
+   ========================================================================== */
+.button-group--outlined.button-group--horizontal .button-group__first-button,
+.button-group--outlined.button-group--horizontal .button-group__middle-button {
+  border-right-color: transparent;
+}
+
+.button-group--outlined.button-group--horizontal .button-group__first-button:hover,
+.button-group--outlined.button-group--horizontal .button-group__middle-button:hover {
+  border-right-color: currentColor;
+}
+
+.button-group--outlined.button-group--horizontal .button-group__last-button,
+.button-group--outlined.button-group--horizontal .button-group__middle-button {
+  margin-left: -1px;
+}
+
+/* vertical */
+.button-group--outlined.button-group--vertical .button-group__first-button,
+.button-group--outlined.button-group--vertical .button-group__middle-button {
+  border-bottom-color: transparent;
+}
+
+.button-group--outlined.button-group--vertical .button-group__first-button:hover,
+.button-group--outlined.button-group--vertical .button-group__middle-button:hover {
+  border-bottom-color: currentColor;
+}
+
+.button-group--outlined.button-group--vertical .button-group__last-button,
+.button-group--outlined.button-group--vertical .button-group__middle-button {
+  margin-top: -1px;
+}
+
+/* ==========================================================================
+   VARIANTE: SOFT — perfil del grouped del tema (ai): con borde propio
+   laterales alpha(currentColor, .24); los inferiores vienen de `oi`.
+   ========================================================================== */
+.button-group--soft .button-group__grouped {
+  border-style: solid;
+  border-color: color-mix(in srgb, currentColor calc(var(--opacity-soft-border) * 100%), transparent);
+  border-width: 0; /* la base .button quita bordes; se pinta solo un lado */
+}
+
+/* inherit → borderColor shared.buttonOutlined (rgba 145 158 171 / 32%):
+   reemplaza el 24% en TODOS los lados (el visible es el del separador) */
+.button-group--soft.button-group--color-inherit .button-group__grouped {
+  border-color: rgba(145 158 171 / 32%);
+}
+
+/* el separador (oi): solo un lado con ancho 1px */
+.button-group--soft .button-group__first-button,
+.button-group--soft .button-group__middle-button {
+  border-right-width: 1px;
+}
+
+.button-group--soft.button-group--vertical .button-group__first-button,
+.button-group--soft.button-group--vertical .button-group__middle-button {
+  border-right-width: 0;
+  border-bottom-width: 1px;
+}
+
+/* ==========================================================================
+   DISABLED — grupos con disabled. El asset (si) fija borderColor
+   action.disabledBackground en todos los grouped de un grupo deshabilitado;
+   las variantes con separador propio (contained/text) usan action.disabled.
+   ========================================================================== */
+.button-group--soft .button-group__grouped:disabled {
+  border-color: var(--neutral-200);
+}
+
+.button-group--contained .button-group__grouped:disabled {
+  border-right-color: var(--neutral-400);
+}
+
+.button-group--text .button-group__grouped:disabled {
+  border-right-color: var(--neutral-400);
+}
+
+.button-group--contained.button-group--vertical .button-group__grouped:disabled {
+  border-bottom-color: var(--neutral-400);
+}
+
+.button-group--text.button-group--vertical .button-group__grouped:disabled {
+  border-bottom-color: var(--neutral-400);
+}
+
+/* ==========================================================================
+   FULL WIDTH
+   ========================================================================== */
+.button-group--full-width {
+  width: 100%;
+}
+/* ============================================================
+   SOURCE: icon-button.css
+   ============================================================ */
+/* ==========================================================================
+   ICON BUTTON — Extraído de IconButton-DT3G1pdZ.js
+   - Root: styled(ButtonBase) → hereda `.button-base` de button-base.css
+     y agrega: text-align center, flex 0 0 auto, fontSize 24px, padding 8,
+     borderRadius 50%, color action.active, transition background-color
+     150ms (duration.shortest + easeInOut).
+   - Colores: `inherit` y palette (asset) + `black`/`white` (override del
+     tema en core-CYXepEtC.js `Nr` → color common). El hover por color usa
+     la custom property `--IconButton-hoverBg` = alpha(<color>, .08) del
+     asset (palette.action.hoverOpacity = 0.08).
+   - Sizes: small (padding 5, fontSize 18) / large (padding 12, fontSize 28).
+   - Edge: start/end con margen negativo (-12; -3 en small) del asset.
+   - Disabled: [&.Mui-disabled] → backgroundColor transparent + color
+     action.disabled. Loading: [&.MuiIconButton-loading] → color transparent.
+   - El ripple es CENTRADO (centerRipple: true del asset): el JS usa
+     `data-center-ripple` (ver js/button-base.js).
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — MuiIconButton-root
+   ========================================================================== */
+.icon-button {
+  text-align: center;
+  flex: 0 0 auto;
+  font-size: 24px; /* pxToRem(24) */
+  padding: 8px;
+  border-radius: 50%;
+  color: var(--neutral-600);
+  transition: background-color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+
+  /* hover por defecto (variante !disableRipple del asset): */
+  /* alpha(action.active #637381, action.hoverOpacity .08) */
+  --IconButton-hoverBg: rgba(99 115 129 / 8%);
+}
+
+.icon-button:hover {
+  background-color: var(--IconButton-hoverBg);
+}
+
+/* el asset solo excluye el hover en pantallas sin hover para el DEFAULT
+   (la variante de color no tiene esta cláusula @media) */
+@media (hover: none) {
+  .icon-button:hover {
+    background-color: transparent;
+  }
+}
+
+/* ==========================================================================
+   COLORES — variants del asset + override `Nr` del tema (black/white)
+   ========================================================================== */
+.icon-button--color-inherit {
+  color: inherit;
+}
+
+.icon-button--color-primary {
+  color: var(--sage-600);
+  --IconButton-hoverBg: rgba(0 167 111 / 8%);
+}
+
+.icon-button--color-secondary {
+  color: var(--sage-400);
+  --IconButton-hoverBg: rgba(142 51 255 / 8%);
+}
+
+.icon-button--color-info {
+  color: var(--sage-400);
+  --IconButton-hoverBg: rgba(0 184 217 / 8%);
+}
+
+.icon-button--color-success {
+  color: var(--sage-600);
+  --IconButton-hoverBg: rgba(34 197 94 / 8%);
+}
+
+.icon-button--color-warning {
+  color: var(--amber-500);
+  --IconButton-hoverBg: rgba(255 171 0 / 8%);
+}
+
+.icon-button--color-error {
+  color: var(--danger);
+  --IconButton-hoverBg: rgba(255 86 48 / 8%);
+}
+
+/* override del tema (core-CYXepEtC.js `Nr`): color = common.[e].
+   El override NO define --IconButton-hoverBg → queda el del default
+   (alpha(action.active, .08)) igual que en el asset. */
+.icon-button--color-black {
+  color: var(--neutral-950);
+}
+
+.icon-button--color-white {
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   TAMAÑOS — variants size del asset (medio = base: padding 8, fontSize 24)
+   ========================================================================== */
+.icon-button--size-small {
+  padding: 5px;
+  font-size: 18px; /* pxToRem(18) */
+}
+
+.icon-button--size-large {
+  padding: 12px;
+  font-size: 28px; /* pxToRem(28) */
+}
+
+/* ==========================================================================
+   EDGE — variants edge del asset (start/end)
+   ========================================================================== */
+.icon-button--edge-start {
+  margin-left: -12px;
+}
+
+.icon-button--edge-start.icon-button--size-small {
+  margin-left: -3px;
+}
+
+.icon-button--edge-end {
+  margin-right: -12px;
+}
+
+.icon-button--edge-end.icon-button--size-small {
+  margin-right: -3px;
+}
+
+/* ==========================================================================
+   DISABLED — asset: [&.Mui-disabled] → bg transparent + color action.disabled
+   (especificidad 0,2,0; va después de los colores → gana igual que en el asset)
+   ========================================================================== */
+.icon-button:disabled {
+  background-color: transparent;
+  color: var(--neutral-400);
+}
+
+/* ==========================================================================
+   LOADING — asset: [&.MuiIconButton-loading] → color transparent
+   (el indicador envuelto en .icon-button__loading-wrapper display:contents)
+   ========================================================================== */
+.icon-button--loading {
+  color: transparent;
+}
+
+.icon-button__loading-wrapper {
+  display: contents;
+}
+
+.icon-button__loading-indicator {
+  display: none;
+  position: absolute;
+  visibility: visible;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--neutral-400);
+}
+
+.icon-button--loading .icon-button__loading-indicator {
+  display: flex;
+}
+
+/* ==========================================================================
+   WITH ANIMATE — demo del showcase (framer-motion → JS spring)
+   El root del demo es un motion.button (component prop del asset) con:
+   - whileHover: { scale: 1.05 }  (ee(1.05), actions-r0Knfumu.js)
+   - whileTap:   { scale: 0.9 }   (j() = { scale: 0.9 })
+   - transition: { type:'spring', stiffness:400, damping:18 } (M())
+   El spring se simula en js/icon-button.js (transform inline); aquí solo
+   marcamos el bloque para no pisar el transform con CSS.
+   ========================================================================== */
+.icon-button--animate {
+  will-change: transform;
+}
+/* ============================================================
+   SOURCE: text-field.css
+   ============================================================ */
+/* ==========================================================================
+   TEXT FIELD — MuiTextField + variantes Input/OutlinedInput/FilledInput
+   Fuentes:
+   - TextField-CU4esWbE.js: FormLabel root @650-1359, TextField composition
+   - Select-BWnsVQOl.js: InputBase root/input slot, NotchedOutline @6371-6745,
+     FormHelperText, MuiInput (estándar), MuiFilledInput, MuiOutlinedInput,
+     MuiSelect (chevron), NativeSelect
+   - core-CYXepEtC.js @16664+: overrides MuiFormLabel/MuiInputLabel
+     (focused:not(.error) → text.secondary; disabled → action.disabled),
+     MuiTextField (defaultProps variant outlined), MuiFilledInput
+     (disableUnderline:true)
+   Tokens nuevos: --palette-shared-inputUnderline, --palette-shared-inputOutlined,
+   --customShadows-dropdown (ver css/tokens.css).
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — MuiFormControl-root (position relative para el label absoluto)
+   ========================================================================== */
+.text-field {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  vertical-align: top;
+  color: var(--neutral-900);
+}
+
+.text-field--full-width {
+  width: 100%;
+}
+
+/* ==========================================================================
+   LABEL — MuiInputLabel-root (flota sobre el campo)
+   - !shrink → color text.disabled
+   - shrink (filled | focused | adornedStart) → color text.secondary +
+     fontWeight 600 (override del tema); focused:not(.error) mantiene
+     text.secondary (el override mata el palette.main del MUI).
+   - error → error.main · disabled → action.disabled
+   - transform por variante/tamaño (ver secciones abajo)
+   ========================================================================== */
+.text-field__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1; /* sobre el control (filled/outlined) */
+  pointer-events: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--neutral-400);
+  font-size: 16px; /* gt.responsive (desktop) */
+  line-height: 24px;
+  font-weight: 400;
+  max-width: 100%;
+  transform-origin: top left;
+  transition: color var(--transition-duration-shorter) var(--transition-easing-easeOut),
+              transform var(--transition-duration-shorter) var(--transition-easing-easeOut),
+              max-width var(--transition-duration-shorter) var(--transition-easing-easeOut);
+}
+
+.text-field.is-shrink .text-field__label,
+.text-field.is-filled .text-field__label,
+.text-field:focus-within .text-field__label {
+  color: var(--neutral-600);
+  font-weight: 500;
+}
+
+.text-field--error .text-field__label,
+.text-field--error.is-shrink .text-field__label,
+.text-field--error.is-filled .text-field__label,
+.text-field--error:focus-within .text-field__label {
+  color: var(--danger);
+}
+
+.text-field--disabled .text-field__label {
+  color: var(--neutral-400);
+}
+
+/* Asterisco del label requerido (span aria-hidden del FormLabel) */
+.text-field__label-asterisk {
+  color: inherit; /* MUI: solo error → error.main */
+}
+
+/* ---------- Label por variante: transform (normal) ---------- */
+.text-field--standard .text-field__label {
+  transform: translate(0, 20px);
+}
+
+.text-field--standard.text-field--size-small .text-field__label {
+  transform: translate(0, 17px);
+}
+
+.text-field--filled .text-field__label {
+  transform: translate(12px, 16px);
+  max-width: calc(100% - 24px);
+}
+
+.text-field--filled.text-field--size-small .text-field__label {
+  transform: translate(12px, 13px);
+}
+
+.text-field--outlined .text-field__label {
+  transform: translate(14px, 16px);
+  max-width: calc(100% - 24px);
+}
+
+.text-field--outlined.text-field--size-small .text-field__label {
+  transform: translate(14px, 9px);
+}
+
+/* ---------- Label por variante: transform (shrink) ---------- */
+.text-field--standard.is-shrink .text-field__label,
+.text-field--standard.is-filled .text-field__label,
+.text-field--standard:focus-within .text-field__label {
+  transform: translate(0, -1.5px) scale(0.75);
+  max-width: 133%;
+}
+
+.text-field--filled.is-shrink .text-field__label,
+.text-field--filled.is-filled .text-field__label,
+.text-field--filled:focus-within .text-field__label {
+  transform: translate(12px, 7px) scale(0.75);
+  max-width: calc(133% - 24px);
+}
+
+.text-field--filled.text-field--size-small.is-shrink .text-field__label,
+.text-field--filled.text-field--size-small.is-filled .text-field__label,
+.text-field--filled.text-field--size-small:focus-within .text-field__label {
+  transform: translate(12px, 4px) scale(0.75);
+}
+
+.text-field--outlined.is-shrink .text-field__label,
+.text-field--outlined.is-filled .text-field__label,
+.text-field--outlined:focus-within .text-field__label {
+  transform: translate(14px, -9px) scale(0.75);
+  max-width: calc(133% - 32px);
+}
+
+/* ==========================================================================
+   CONTROL — MuiInputBase-root (+ slots del input por variante)
+   gt = { fontSize 16, lineHeight 24 } desktop; paddings del slot k:
+   standard 4/4 · outlined 16/16 (sm 8/8) · filled 24/8 (sm 20/4)
+   · filled hiddenLabel 16/16 (sm 8/8)
+   ========================================================================== */
+.text-field__control {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  color: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  cursor: text;
+}
+
+.text-field--disabled .text-field__control {
+  cursor: default;
+}
+
+.text-field__input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* Placeholders — core-CYXepEtC.js @13578 (j.input): color text.disabled
+   para todos los prefijos (webkit/moz/ms) */
+.text-field__input::placeholder,
+.text-field__input::-webkit-input-placeholder,
+.text-field__input::-moz-placeholder,
+.text-field__input:-ms-input-placeholder,
+.text-field__input::-ms-input-placeholder {
+  color: var(--neutral-400);
+}
+
+/* ---------- Paddings del slot input por variante ---------- */
+.text-field--standard .text-field__input,
+.text-field--standard .text-field__select {
+  padding: 4px 0;
+}
+
+.text-field--standard.text-field--size-small .text-field__input,
+.text-field--standard.text-field--size-small .text-field__select {
+  padding-top: 0;
+}
+
+.text-field--filled .text-field__input,
+.text-field--filled .text-field__select {
+  padding: 24px 12px 8px;
+}
+
+.text-field--filled.text-field--size-small .text-field__input,
+.text-field--filled.text-field--size-small .text-field__select {
+  padding-top: 20px;
+  padding-bottom: 4px;
+}
+
+/* hiddenLabel: mismo relleno arriba y abajo */
+.text-field--filled.text-field--no-label .text-field__input,
+.text-field--filled.text-field--no-label .text-field__select {
+  padding: 16px 12px 16px;
+}
+
+.text-field--filled.text-field--size-small.text-field--no-label .text-field__input,
+.text-field--filled.text-field--size-small.text-field--no-label .text-field__select {
+  padding: 8px 12px 8px;
+}
+
+.text-field--outlined .text-field__input,
+.text-field--outlined .text-field__select {
+  padding: 16px 14px;
+}
+
+.text-field--outlined.text-field--size-small .text-field__input,
+.text-field--outlined.text-field--size-small .text-field__select {
+  padding: 8px 14px;
+}
+
+/* El select custom deja hueco a la derecha para el chevron
+   (decisión de port: mismo padding-right que el native por variante) */
+.text-field--filled .text-field__select,
+.text-field--outlined .text-field__select {
+  padding-right: 32px;
+}
+
+.text-field--standard .text-field__select {
+  padding-right: 24px;
+}
+
+/* El slot input con adornments (MUI InputBase+Outlined/FilledInput):
+   el padding HORIZONTAL del lado adornado pasa a 0 y el hueco al borde lo
+   da el padding del ROOT (ver reglas de abajo en ADORNMENTS) — fiel al
+   asset (Select-BWnsVQOl.js: OutlinedInput/FilledInput slot Input
+   startAdornment→paddingLeft 0 / endAdornment→paddingRight 0) */
+
+/* ==========================================================================
+   ESTÁNDAR — underline del MUI Input (bt en Select-BWnsVQOl.js)
+   ::before → 1px rgba(145 158 171 / 32%) (shared.inputUnderline) · hover
+   (not disabled/error) 2px text.primary
+   ::after → 2px text.primary con scaleX 0→1 al focus
+   error → error.main ambos · disabled → dotted action.disabled
+   ========================================================================== */
+.text-field--standard .text-field__control::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  border-bottom: 1px solid var(--neutral-400);
+  transition: border-bottom-color var(--transition-duration-standard) var(--transition-easing-easeInOut);
+}
+
+/* MuiInput-root con formControl (Select-BWnsVQOl.js @10818):
+   `label + &` → marginTop 16. Sin este hueco el label (shrink arriba)
+   se superpone al contenido/adornos en standard (fix 354/356 visto en
+   captura: el label "With normal TextField" pisaba el "Kg").
+   Solo standard: outlined/filled ya reservan su hueco con paddings. */
+.text-field--standard:has(> .text-field__label) .text-field__control {
+  margin-top: 16px;
+}
+
+.text-field--standard .text-field__control::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-bottom: 2px solid var(--neutral-900);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--transition-duration-shorter) 0ms var(--transition-easing-easeOut);
+}
+
+.text-field--standard.text-field--disabled .text-field__control::before {
+  border-bottom-style: dotted;
+  border-bottom-color: var(--neutral-400);
+}
+
+.text-field--standard:not(.text-field--disabled):not(.text-field--error) .text-field__control:hover::before {
+  border-bottom: 2px solid var(--neutral-900);
+}
+
+.text-field--standard.text-field--error .text-field__control::before,
+.text-field--standard.text-field--error .text-field__control::after {
+  border-bottom-color: var(--danger);
+}
+
+.text-field--standard .text-field__control:focus-within::after,
+.text-field--standard.text-field--error .text-field__control::after {
+  transform: scaleX(1);
+}
+
+/* ==========================================================================
+   FILLED — MuiFilledInput (disableUnderline:true del tema)
+   Fondo alpha(grey[500], .08) → hover/focus alpha .16 · disabled
+   action.disabledBackground · radius shape 8 · SIN underline
+   ========================================================================== */
+.text-field--filled .text-field__control {
+  background-color: var(--sage-50);
+  border-radius: var(--shape-border-radius);
+}
+
+.text-field--filled .text-field__control:hover,
+.text-field--filled .text-field__control:focus-within {
+  background-color: var(--sage-100);
+}
+
+.text-field--filled.text-field--disabled .text-field__control,
+.text-field--filled.text-field--disabled .text-field__control:hover {
+  background-color: var(--neutral-200);
+}
+
+/* ==========================================================================
+   OUTLINED — MuiOutlinedInput + NotchedOutline
+   Fieldset: borde rgba(145 158 171 / 20%) (shared.inputOutlined) · hover
+   text.primary (@media hover:none → rgba(0,0,0,.23)) · focus border-width 2
+   (override del tema: focused:not(.error) → text.primary) · error
+   error.main · disabled action.disabledBackground · transición border-color
+   150ms
+   ========================================================================== */
+.text-field__fieldset {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--neutral-400);
+  border-radius: var(--shape-border-radius);
+  overflow: hidden;
+  min-width: 0;
+  pointer-events: none;
+  transition: border-color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.text-field--outlined:not(.text-field--disabled):not(.text-field--error) .text-field__control:hover .text-field__fieldset {
+  border-color: var(--neutral-900);
+}
+
+@media (hover: none) {
+  .text-field--outlined:not(.text-field--disabled):not(.text-field--error) .text-field__control:hover .text-field__fieldset {
+    border-color: rgba(0 0 0 / 23%);
+  }
+}
+
+.text-field--outlined:not(.text-field--disabled):not(.text-field--error) .text-field__control:focus-within .text-field__fieldset {
+  border-color: var(--neutral-900);
+  border-width: 2px;
+}
+
+.text-field--outlined.text-field--error .text-field__fieldset {
+  border-color: var(--danger);
+}
+
+.text-field--outlined.text-field--error .text-field__control:focus-within .text-field__fieldset {
+  border-width: 2px;
+}
+
+.text-field--outlined.text-field--disabled .text-field__fieldset {
+  border-color: var(--neutral-200);
+}
+
+/* ---------- Legend del notch (Select-BWnsVQOl.js @6371-6745) ---------- */
+.text-field__legend {
+  height: 11px;
+  font-size: 0.75em;
+  visibility: hidden;
+  max-width: 0.01px;
+  transition: max-width 50ms var(--transition-easing-easeOut);
+  white-space: nowrap;
+  padding: 0;
+}
+
+.text-field__legend > span {
+  display: inline-block;
+  padding-left: 5px;
+  padding-right: 5px;
+  opacity: 0;
+  visibility: visible;
+}
+
+/* MUI: el notched se activa cuando el label está shrink — que es
+   filled || focused || adornedStart (is-shrink estático en el HTML).
+   Mismas condiciones que el label: is-shrink | is-filled | focus-within.
+   FIX 307: el :focus-within abría el notch también en campos SIN label
+   (307 weight, 322 no-label… con legend vacío) → en foco se partía el
+   borde superior y parecía que "remarcaba todo el outline directamente".
+   El notch en foco solo aplica si hay label (MUI NotchedOutline notch
+   requiere label). */
+.text-field.is-shrink .text-field__legend,
+.text-field.is-filled .text-field__legend,
+.text-field:has(> .text-field__label):focus-within .text-field__legend {
+  max-width: 100%;
+  transition: max-width 100ms var(--transition-easing-easeOut) 50ms;
+}
+
+/* ==========================================================================
+   HELPER — MuiFormHelperText-root (TextField-CU4esWbE.js: caption 12/1.5 ·
+   text.secondary · error → error.main)
+   ========================================================================== */
+/* El override del tema del Minimal (core-CYXepEtC.js, MuiFormHelperText
+   styleOverrides.root) gana sobre el styled del bundle base y aplica a
+   TODAS las variantes (outlined/filled/standard):
+   display:flex; align-items:center; gap:4px; margin: 6px 12px 0 12px.
+   (NO hay excepción para standard: el margin lateral 12px es global.) */
+.text-field__helper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 12px 0 12px;
+  color: var(--neutral-600);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.text-field__helper > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.text-field--error .text-field__helper {
+  color: var(--danger);
+}
+
+/* ==========================================================================
+   ADORNMENTS — MuiInputAdornment (flex, max-height 2em, color
+   action.active; start mr 8 / end ml 8; filled start mt 16 con label)
+   ========================================================================== */
+.text-field__adornment {
+  display: flex;
+  max-height: 2em;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--neutral-600);
+  flex-shrink: 0;
+}
+
+.text-field__adornment > svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.text-field__adornment--start {
+  margin-right: 8px;
+}
+
+.text-field__adornment--end {
+  margin-left: 8px;
+}
+
+/* El padding HORIZONTAL con adornments vive en el ROOT del input (no en el
+   slot): OutlinedInput root startAdornment→paddingLeft 14 /
+   endAdornment→paddingRight 14 (Select-BWnsVQOl.js @8255; sin variante
+   small → se aplica igual con size-small) · FilledInput root 12 (@3619).
+   El slot input pasa a 0 en el lado adornado (rules de más abajo).
+   El Input STANDARD (MuiInput) NO tiene variantes de padding por adornment:
+   el adornment queda pegado al borde derecho (fiel al showcase — sin
+   borde visible en standard, solo el underline). */
+.text-field--outlined .text-field__control--adorned-start {
+  padding-left: 14px;
+}
+
+.text-field--outlined .text-field__control--adorned-end {
+  padding-right: 14px;
+}
+
+.text-field--filled .text-field__control--adorned-start {
+  padding-left: 12px;
+}
+
+.text-field--filled .text-field__control--adorned-end {
+  padding-right: 12px;
+}
+
+/* Slot input/select: el lado adornado queda sin padding horizontal
+   (ese hueco lo da el padding del root) — MUI OutlinedInput/FilledInput
+   slot Input startAdornment→paddingLeft 0 / endAdornment→paddingRight 0 */
+.text-field--outlined .text-field__control--adorned-start .text-field__input,
+.text-field--outlined .text-field__control--adorned-start .text-field__select,
+.text-field--filled .text-field__control--adorned-start .text-field__input,
+.text-field--filled .text-field__control--adorned-start .text-field__select {
+  padding-left: 0;
+}
+
+.text-field--outlined .text-field__control--adorned-end .text-field__input,
+.text-field--outlined .text-field__control--adorned-end .text-field__select,
+.text-field--filled .text-field__control--adorned-end .text-field__input,
+.text-field--filled .text-field__control--adorned-end .text-field__select {
+  padding-right: 0;
+}
+
+/* Adornment start en filled: marginTop 16 (InputAdornment-y2HbjXz_.js:
+   variants [{variant:'filled'} → `&.positionStart &:not(.hiddenLabel)`
+   marginTop 16]) → el icono se alinea con la línea de base del texto
+   (igual que el showcase); start mr 8 / end ml 8 son generales */
+.text-field--filled .text-field__adornment--start {
+  margin-top: 16px;
+}
+
+/* disableTypography + sx: { typography: 'subtitle2' } → 14/600/22 */
+.text-field__adornment--subtitle2 {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+/* sx: { mr: -.5 } del adornment end del demo "With normal TextField" */
+.text-field__adornment--tight {
+  margin-right: -4px;
+}
+
+/* IconButton con edge="end" del asset (308/332/356): IconButton l edge end
+   con iconos verbatim solar:eye-bold / solar:eye-closed-bold 24px.
+   FIX 308: el botón no tenía estilo IconButton (sin padding/hover/ripple)
+   → el ojo se veía mal y sin animación. Estilos = MuiIconButton-root
+   (fontSize 24, padding 8, radius 50%, color action.active, hover
+   alpha(.08) con transición) + position relative para el ripple centrado
+   (button-base lo adjunta por JS con data-center-ripple). */
+.text-field__toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: 0 0 auto;
+  margin-right: -12px;
+  padding: 8px;
+  font-size: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--neutral-600);
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.text-field__toggle-btn:hover {
+  background-color: rgba(99 115 129 / 8%);
+}
+
+@media (hover: none) {
+  .text-field__toggle-btn:hover {
+    background-color: transparent;
+  }
+}
+
+/* Iconos del password toggle (eye / eye-closed, 24px) */
+.text-field__eye {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.text-field__eye.is-hidden {
+  display: none;
+}
+
+/* ==========================================================================
+   SELECT — MuiSelect (custom combobox) + menú (paper del dropdown)
+   Chevron: core-CYXepEtC.js `dn` → right 10, 18x18, top calc(50% - 9px),
+   rotate(180deg) al abrir
+   ========================================================================== */
+.text-field__select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.text-field--disabled .text-field__select,
+.text-field--disabled .text-field__select-native {
+  cursor: default;
+}
+
+.text-field__select-value {
+  pointer-events: none;
+}
+
+.text-field__select-icon {
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  color: var(--neutral-600);
+  pointer-events: none;
+  transition: transform var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.text-field--select-open .text-field__select-icon {
+  transform: rotate(180deg);
+}
+
+.text-field__menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: var(--zIndex-modal);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  /* paper del dropdown: fondo blanco plano (decisión usuario — sin la
+     textura de degradados bi/vi ni blur del paperStyles del asset) */
+  background-color: var(--neutral-0);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.text-field__menu[hidden] {
+  display: none;
+}
+
+.text-field__menu-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 14px; /* body2 */
+  line-height: 22px;
+  cursor: pointer;
+  color: var(--neutral-900);
+}
+
+.text-field__menu-item:not(:last-child) {
+  margin-bottom: 4px;
+}
+
+.text-field__menu-item:hover {
+  background-color: var(--sage-50);
+}
+
+.text-field__menu-item.is-selected {
+  background-color: var(--sage-100);
+  font-weight: 500;
+}
+
+.text-field__menu-item.is-selected:hover {
+  background-color: var(--sage-50);
+}
+
+/* ==========================================================================
+   SELECT NATIVO — MuiNativeSelect (appearance none, radius 0, chevron
+   derecho 10px en las 3 variantes — override del tema (core @31753) aplica
+   el mismo `un` que el custom: right 10, 18×18, top calc(50% - 9px);
+   padding-right 32/24 según variante; min-width 16 en standard)
+   ========================================================================== */
+.text-field__select-native {
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.text-field__select-native option,
+.text-field__select-native optgroup {
+  background-color: var(--neutral-0);
+}
+
+.text-field--filled .text-field__select-native,
+.text-field--outlined .text-field__select-native {
+  padding-right: 32px;
+}
+
+.text-field--standard .text-field__select-native {
+  padding-right: 24px;
+  min-width: 16px;
+}
+
+.text-field__native-icon {
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  color: var(--neutral-600);
+  pointer-events: none;
+  transition: transform var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+/* El chevron del native rota igual que el del custom mientras el
+   select tiene foco/abierto */
+.text-field__control:focus-within .text-field__native-icon {
+  transform: rotate(180deg);
+}
+
+/* ==========================================================================
+   MULTILINE — el padding vive en el control (root), el textarea va a 0
+   ========================================================================== */
+.text-field--multiline .text-field__control {
+  align-items: flex-start;
+}
+
+.text-field--multiline .text-field__control .text-field__input {
+  padding: 0;
+  resize: none;
+  overflow-y: auto;
+  line-height: 24px;
+}
+
+.text-field--multiline.text-field--standard .text-field__control {
+  padding: 4px 0;
+}
+
+.text-field--multiline.text-field--standard.text-field--size-small .text-field__control {
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+
+.text-field--multiline.text-field--filled .text-field__control {
+  padding: 24px 12px 8px;
+}
+
+.text-field--multiline.text-field--filled.text-field--size-small .text-field__control {
+  padding: 20px 12px 4px;
+}
+
+.text-field--multiline.text-field--filled.text-field--no-label .text-field__control {
+  padding: 16px 12px 16px;
+}
+
+.text-field--multiline.text-field--filled.text-field--size-small.text-field--no-label .text-field__control {
+  padding: 8px 12px 8px;
+}
+
+.text-field--multiline.text-field--outlined .text-field__control {
+  padding: 16px 14px;
+}
+
+.text-field--multiline.text-field--outlined.text-field--size-small .text-field__control {
+  padding: 8px 14px;
+}
+
+/* ==========================================================================
+   FORM CONTROL — FormControl styled (TextField-CU4esWbE.js @5014).
+   El showcase lo usa como fieldset en radio-button (component:'fieldset')
+   y como div en los select demos (los select ya llevan la clase sin
+   regla; esta es la regla del styled, faltaba del port). Variants
+   margin normal/dense y fullWidth no se usan en las demos.
+   ========================================================================== */
+.form-control {
+  display: inline-flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  vertical-align: top;
+}
+
+/* ==========================================================================
+   FORM LABEL externo — MuiFormLabel-root (demos "Form control select"):
+   color text.secondary + typography body1 con lineHeight 1.4375em
+   Override del tema (core @16664): disabled → action.disabled;
+   focused (cuando error=false) → text.secondary (el label NO cambia al
+   enfocar el select — se mantiene text.secondary)
+   ========================================================================== */
+.form-label {
+  padding: 0;
+  position: relative;
+  color: var(--neutral-600);
+  font-size: 16px; /* typography.body1 */
+  line-height: 1.4375em;
+  font-weight: 400;
+  margin: 0;
+}
+
+.form-label--error {
+  color: var(--danger);
+}
+
+.form-label + .text-field {
+  margin-top: 0;
+}
+
+/* ==========================================================================
+   MARCO DE PÁGINA — grid de 2 columnas del showcase (layout-DzvkAFFa.js
+   `L.grid`: gap 40px 24px). Cada demo ocupa una celda a lo ancho completo.
+   ========================================================================== */
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 40px 24px;
+  align-items: start;
+}
+
+.demo-grid .demo-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .demo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* ============================================================
+   SOURCE: checkbox.css
+   ============================================================ */
+/* ==========================================================================
+   CHECKBOX — Checkbox-8GB6HNHG.js (MUI 5.16.x) + SwitchBase-BOcjLyUD.js
+   ==========================================================================
+   Estructura (el root es un <span> — ButtonBase con component='span',
+   el input nativo va adentro, opacity 0, z-index 1, y el icono se pinta
+   con el color del root):
+
+     <span class="checkbox checkbox--color-primary checkbox--size-medium">
+       <input class="checkbox__input" type="checkbox" ... />
+       <svg class="checkbox__icon checkbox__icon--unchecked">...</svg>
+       <svg class="checkbox__icon checkbox__icon--checked">...</svg>
+       <svg class="checkbox__icon checkbox__icon--indeterminate">...</svg>
+     </span>
+
+   - El color de base del root es text.secondary (styled del Checkbox).
+   - checked/indeterminate por color: palette[t].main (variants del styled);
+     el color 'default' checked → text.primary (override del tema en core,
+     MuiCheckbox.styleOverrides.root: padding 8 + variants default-checked).
+   - disabled: &.disabled → action.disabled (solo para colores palette;
+     el 'default' disabled NO tiene regla → queda text.secondary).
+   - defaultProps del tema: size:'small' + iconos custom (los demos del
+     showcase pasan size explícito).
+   ========================================================================== */
+
+/* ==========================================================================
+   ROOT — ButtonBase root (ButtonBase-B4Ksym9Q.js @11516) + SwitchBase root
+   (padding 9 → reemplazado por el override del tema: spacing(1) = 8px,
+   borderRadius 50%) + Checkbox root (color: text.secondary)
+   ========================================================================== */
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  background-color: transparent;
+  outline: 0;
+  border: 0;
+  margin: 0;
+  padding: 8px; /* override del tema: theme.spacing(1) */
+  border-radius: 50%;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+  -moz-appearance: none;
+  -webkit-appearance: none;
+  appearance: none;
+  text-decoration: none;
+  color: var(--neutral-600);
+}
+
+.checkbox::-moz-focus-inner {
+  border: 0;
+}
+
+.checkbox.is-disabled {
+  pointer-events: none;
+  cursor: default;
+}
+
+@media print {
+  .checkbox {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ==========================================================================
+   INPUT — SwitchBase input styled (`v`): cubre todo el root (z-index 1),
+   transparente; el focus/teclado los maneja el input nativo.
+   ========================================================================== */
+.checkbox__input {
+  cursor: inherit;
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   TAMAÑOS — el styled del Checkbox NO define tamaño por size: lo maneja el
+   fontSize del SvgIcon clonado (`fontSize: icon.props.fontSize ?? size`).
+   SvgIcon-GlU6iqxJ.js: small → pxToRem(20) = 20px · medium → pxToRem(24).
+   Los custom icons del registry (Icon) usan width 20 fijo (ver abajo).
+   ========================================================================== */
+.checkbox__icon {
+  user-select: none;
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  flex-shrink: 0;
+  fill: currentColor;
+  transition: fill var(--transition-duration-shorter) var(--transition-easing-easeInOut);
+}
+
+.checkbox--size-medium .checkbox__icon {
+  font-size: 24px;
+}
+
+.checkbox--size-small .checkbox__icon {
+  font-size: 20px;
+}
+
+/* Iconos del registry (Icon del showcase): width 20 por defecto, fijo.
+   Los paths de los demos (heart/award) ya llevan fill="currentColor"
+   (fuente: linearProgressClasses-DGcgd9YA.js, body de los iconos). */
+.checkbox__icon--custom {
+  width: 20px;
+  height: 20px;
+}
+
+/* ==========================================================================
+   ESTADOS — display del icono según checked/indeterminate.
+   El checkbox muestra UN solo icono: icon (unchecked) por defecto,
+   checkedIcon si checked y indeterminateIcon si indeterminate.
+   Las clases is-* las sincroniza js/checkbox.js con el input nativo.
+   ========================================================================== */
+.checkbox__icon--unchecked {
+  display: block;
+}
+
+.checkbox__icon--checked,
+.checkbox__icon--indeterminate {
+  display: none;
+}
+
+.checkbox.is-checked .checkbox__icon--unchecked {
+  display: none;
+}
+
+.checkbox.is-checked .checkbox__icon--checked {
+  display: block;
+}
+
+.checkbox.is-indeterminate .checkbox__icon--unchecked,
+.checkbox.is-indeterminate .checkbox__icon--checked {
+  display: none;
+}
+
+.checkbox.is-indeterminate .checkbox__icon--indeterminate {
+  display: block;
+}
+
+/* Custom icons (un único icono 20×20): siguen la misma lógica de
+   show/hide que los iconos del tema. Los demos custom tienen 2 SVGs
+   (unchecked + checked) con paths idénticos; la clase --custom solo
+   controla el tamaño (20×20 fijo). NO se fuerza display:block aquí
+   porque causaba que AMBOS SVGs fueran visibles al hacer click
+   (duplicación del icono). La lógica normal de is-checked/is-indeterminate
+   maneja la visibilidad correctamente. */
+
+/* ==========================================================================
+   COLORES — variants del styled del Checkbox:
+     checked/indeterminate → palette[t].main (los manda la última variante;
+     el color 'default' → text.primary vía override del tema)
+     disabled → action.disabled (solo palette; 'default' no tiene regla)
+   ========================================================================== */
+.checkbox--color-default.is-checked {
+  color: var(--neutral-900);
+}
+
+.checkbox--color-primary.is-checked,
+.checkbox--color-primary.is-indeterminate {
+  color: var(--sage-600);
+}
+
+.checkbox--color-primary.is-disabled {
+  color: var(--neutral-400);
+}
+
+.checkbox--color-secondary.is-checked,
+.checkbox--color-secondary.is-indeterminate {
+  color: var(--sage-400);
+}
+
+.checkbox--color-secondary.is-disabled {
+  color: var(--neutral-400);
+}
+
+.checkbox--color-info.is-checked,
+.checkbox--color-info.is-indeterminate {
+  color: var(--sage-400);
+}
+
+.checkbox--color-info.is-disabled {
+  color: var(--neutral-400);
+}
+
+.checkbox--color-success.is-checked,
+.checkbox--color-success.is-indeterminate {
+  color: var(--sage-600);
+}
+
+.checkbox--color-success.is-disabled {
+  color: var(--neutral-400);
+}
+
+.checkbox--color-warning.is-checked,
+.checkbox--color-warning.is-indeterminate {
+  color: var(--amber-500);
+}
+
+.checkbox--color-warning.is-disabled {
+  color: var(--neutral-400);
+}
+
+.checkbox--color-error.is-checked,
+.checkbox--color-error.is-indeterminate {
+  color: var(--danger);
+}
+
+.checkbox--color-error.is-disabled {
+  color: var(--neutral-400);
+}
+
+/* ==========================================================================
+   HOVER — variants {color, disableRipple:false} → alpha(main, hoverOpacity)
+   La regla @media (hover:none) va AL FINAL (en el asset es la última
+   variante) → en touch gana el transparent.
+   ========================================================================== */
+.checkbox--color-default:not(.is-disabled):hover {
+  background-color: rgba(99 115 129 / 8%); /* alpha(action.active, .08) */
+}
+
+.checkbox--color-primary:not(.is-disabled):hover {
+  background-color: rgba(0 167 111 / 8%);
+}
+
+.checkbox--color-secondary:not(.is-disabled):hover {
+  background-color: rgba(142 51 255 / 8%);
+}
+
+.checkbox--color-info:not(.is-disabled):hover {
+  background-color: rgba(0 184 217 / 8%);
+}
+
+.checkbox--color-success:not(.is-disabled):hover {
+  background-color: rgba(34 197 94 / 8%);
+}
+
+.checkbox--color-warning:not(.is-disabled):hover {
+  background-color: rgba(255 171 0 / 8%);
+}
+
+.checkbox--color-error:not(.is-disabled):hover {
+  background-color: rgba(255 86 48 / 8%);
+}
+
+@media (hover: none) {
+  .checkbox:hover {
+    background-color: transparent;
+  }
+}
+
+/* ==========================================================================
+   FORM CONTROL LABEL — FormControlLabel-kKrbLpVl.js (root styled)
+   marginLeft:-11 / marginRight:16 (compensan el padding del control);
+   labelPlacement: start → row-reverse + marginRight:-11 · top →
+   column-reverse · bottom → column · (start|top|bottom) → marginLeft:16.
+   disabled: cursor default + label text.disabled.
+   El label es un Typography span con el override del tema: body2 (14/22).
+   ========================================================================== */
+.form-control-label {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+  margin-left: -11px;
+  margin-right: 16px;
+}
+
+.form-control-label.is-disabled {
+  cursor: default;
+}
+
+.form-control-label.is-disabled .form-control-label__label {
+  color: var(--neutral-400);
+}
+
+.form-control-label--start {
+  flex-direction: row-reverse;
+  margin-right: -11px;
+  margin-left: 16px;
+}
+
+.form-control-label--top {
+  flex-direction: column-reverse;
+  margin-left: 16px;
+}
+
+.form-control-label--bottom {
+  flex-direction: column;
+  margin-left: 16px;
+}
+
+.form-control-label__label {
+  font-size: 14px;
+  line-height: 22px; /* body2: lineHeight 22/14 */
+}
+
+/* sx textTransform:'capitalize' de los demos Placement y Colors */
+.form-control-label__label--capitalize {
+  text-transform: capitalize;
+}
+
+/* ==========================================================================
+   FORM GROUP — FormGroup-C2JRK1n2.js (MuiFormGroup): flex column por
+   defecto, `row` → flex-direction: row.
+   ========================================================================== */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+}
+
+.form-group--row {
+  flex-direction: row;
+}
+
+/* ==========================================================================
+   MARCO DE PÁGINA — los ítems de checkbox (piezas pequeñas) se centran en
+   su celda de la grilla (el text-field los estiraba a lo ancho).
+   ========================================================================== */
+.checkbox-demo-grid .demo-item {
+  align-items: center;
+  justify-content: center;
+}
+/* ============================================================
+   SOURCE: autocomplete.css
+   ============================================================ */
+/* ==========================================================================
+   AUTOCOMPLETE — Autocomplete-BY7pZLyC.js (MUI 5.16.x)
+   Estilos del root styled de MUI + overrides del tema MuiAutocomplete
+   (core-CYXepEtC.js @70249) + mixin menuItemStyles (zi, index-DQ7AWn6r.js
+   @196673) + variante de TextField sobre la que se apoya
+   (.text-field de text-field.css).
+   ==========================================================================
+   Estructura:
+     <div class="autocomplete [--full-width] [--multiple] [--has-popup-icon]
+                       [--has-clear-icon] [is-open] [is-focused]">
+       <div class="text-field text-field--outlined|filled|standard ...">
+         <div class="text-field__control">
+           [chips múltiples: <span class="autocomplete__chip ...">]
+           <input class="text-field__input autocomplete__input" ... />
+           [fieldset/legend del outlined]
+           <div class="autocomplete__end-adornment">
+             <button class="autocomplete__indicator autocomplete__clear-indicator">
+             <button class="autocomplete__indicator autocomplete__popup-indicator">
+           </div>
+         </div>
+         <label class="text-field__label">...</label>
+       </div>
+       <div class="autocomplete__popper" hidden>
+         <div class="autocomplete__paper"><ul class="autocomplete__listbox">...
+   ========================================================================== */
+
+/* ---------- Root ---------- */
+.autocomplete {
+  position: relative;
+  min-width: 0;
+}
+
+.autocomplete--full-width {
+  width: 100%;
+}
+
+/* ClearIndicator visible: root con clase .is-focused (foco del input O
+   highlight activo) o hover con puntero fino
+   ([&.f.focused .f.clearIndicator] + @media (pointer: fine) del bundle) */
+.autocomplete.is-focused .autocomplete__clear-indicator,
+.autocomplete:hover .autocomplete__clear-indicator {
+  visibility: visible;
+}
+
+/* ---------- Control (MuiInputBase-root con la clase .inputRoot) ---------- */
+/* General (multiple): hueco de los indicadores y contracción del input libre
+   — [& .f.inputRoot]: [hasPopupIcon&, hasClearIcon&] right 30, ambos 56,
+   & .f.input { width 0, minWidth 30 } (las reglas por variante pisan 39/65) */
+.autocomplete--has-popup-icon .text-field__control,
+.autocomplete--has-clear-icon .text-field__control {
+  padding-right: 30px;
+}
+
+.autocomplete--has-popup-icon.autocomplete--has-clear-icon .text-field__control {
+  padding-right: 56px;
+}
+
+.autocomplete--multiple .text-field__control {
+  flex-wrap: wrap;
+}
+
+.autocomplete--multiple .autocomplete__input {
+  flex-grow: 1;
+  width: 0;
+  min-width: 30px;
+  opacity: 0; /* [& .f.input]: opacity 0; inputFocused (highlight -1) → 1 */
+}
+
+.autocomplete--multiple .autocomplete__input.is-visible {
+  opacity: 1;
+}
+
+/* ---------- Tags (chips del multiple + span "+N") ---------- */
+/* MuiAutocomplete-tag: en el bundle es el Chip root (inline-flex) o el span
+   "+N" del limitTags. El display:inline-flex es necesario para que el
+   max-width corte (los spans inline ignoran max-width → el texto largo de
+   "The Shawshank Redemption (1994)" se desbordaba sobre la línea de abajo
+   sin recortarse; el ellipsis vive en el chip-label). */
+.autocomplete__tag {
+  display: inline-flex;
+  margin: 3px;
+  max-width: calc(100% - 6px);
+}
+
+.autocomplete .text-field--size-small .autocomplete__tag {
+  margin: 2px;
+  max-width: calc(100% - 4px);
+}
+
+/* Span "+N" (getLimitTagsText '+N'; override del tema:
+   span.MuiAutocomplete-tag → subtitle2 + caja del contador) */
+.autocomplete__tag--more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 24px;
+  line-height: 24px;
+  text-align: center;
+  padding: 0 6px; /* spacing(0, .75) */
+  font-size: 14px; /* subtitle2 */
+  font-weight: 500; /* fontWeightSemiBold */
+  color: var(--neutral-600);
+  border-radius: var(--shape-borderRadius);
+  background-color: rgba(111 121 107 / 16%);
+  user-select: none;
+}
+
+/* ==========================================================================
+   PADDINGS POR VARIANTE (root styled del bundle — el orden importa: estas
+   reglas van después de los 30/56 del inputRoot y pisan el padding-right;
+   también reemplazan los paddings del slot input de text-field.css)
+   ========================================================================== */
+
+/* ---------- Standard (h = MuiInput classes) ---------- */
+.autocomplete .text-field--standard .text-field__control {
+  padding-bottom: 1px;
+}
+
+.autocomplete .text-field--standard .autocomplete__input {
+  padding: 4px 4px 4px 0;
+}
+
+.autocomplete .text-field--standard.text-field--size-small .autocomplete__input {
+  padding: 2px 4px 3px 0;
+}
+
+/* ---------- Outlined (oe = MuiOutlinedInput classes) ---------- */
+.autocomplete .text-field--outlined .text-field__control {
+  padding: 9px;
+}
+
+.autocomplete--has-popup-icon .text-field--outlined .text-field__control,
+.autocomplete--has-clear-icon .text-field--outlined .text-field__control {
+  padding-right: 39px;
+}
+
+.autocomplete--has-popup-icon.autocomplete--has-clear-icon .text-field--outlined .text-field__control {
+  padding-right: 65px;
+}
+
+.autocomplete .text-field--outlined .autocomplete__input {
+  padding: 7.5px 4px 7.5px 5px;
+}
+
+.autocomplete .text-field--outlined .autocomplete__end-adornment {
+  right: 9px;
+}
+
+.autocomplete .text-field--outlined.text-field--size-small .text-field__control {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-left: 6px;
+}
+
+.autocomplete .text-field--outlined.text-field--size-small .autocomplete__input {
+  padding: 2.5px 4px 2.5px 8px;
+}
+
+/* ---------- Filled (u = MuiFilledInput classes) ---------- */
+.autocomplete .text-field--filled .text-field__control {
+  padding-top: 19px;
+  padding-left: 8px;
+}
+
+.autocomplete--has-popup-icon .text-field--filled .text-field__control,
+.autocomplete--has-clear-icon .text-field--filled .text-field__control {
+  padding-right: 39px;
+}
+
+.autocomplete--has-popup-icon.autocomplete--has-clear-icon .text-field--filled .text-field__control {
+  padding-right: 65px;
+}
+
+.autocomplete .text-field--filled .autocomplete__input {
+  padding: 7px 4px;
+}
+
+.autocomplete .text-field--filled .autocomplete__end-adornment {
+  right: 9px;
+}
+
+.autocomplete .text-field--filled.text-field--size-small .text-field__control {
+  padding-bottom: 1px;
+}
+
+.autocomplete .text-field--filled.text-field--size-small .autocomplete__input {
+  padding: 2.5px 4px;
+}
+
+/* ---------- hiddenLabel (d = MuiInputBase hiddenLabel → .text-field--no-label) ---------- */
+.autocomplete .text-field--no-label .text-field__control {
+  padding-top: 8px;
+}
+
+.autocomplete .text-field--filled.text-field--no-label .text-field__control {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.autocomplete .text-field--filled.text-field--no-label .autocomplete__input {
+  padding: 16px 4px 17px;
+}
+
+.autocomplete .text-field--filled.text-field--no-label.text-field--size-small .autocomplete__input {
+  padding: 8px 4px 9px;
+}
+
+/* ==========================================================================
+   END ADORNMENT — contenido absoluto a la derecha del control.
+   [& .f.endAdornment]: position absolute, right 0, top 50% (right 9 en
+   outlined/filled); override del tema: [& .IconButton-root]: fontSize 18.
+   ========================================================================== */
+.autocomplete__end-adornment {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(0, -50%);
+  display: flex;
+  align-items: center;
+}
+
+.autocomplete__indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  margin-right: -2px;
+  font-size: 18px; /* override del tema (endAdornment te.root) */
+  line-height: 0;
+  color: var(--neutral-600);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+/* hover del IconButton del asset: alpha(action.active, .08) */
+.autocomplete__indicator:hover {
+  background-color: rgba(99 115 129 / 8%);
+}
+
+.autocomplete__clear-indicator {
+  visibility: hidden;
+}
+
+/* PopupIndicator: padding 2, open → rotate(180deg) sin transición */
+.autocomplete__popup-indicator {
+  padding: 2px;
+}
+
+.autocomplete.is-open .autocomplete__popup-indicator {
+  transform: rotate(180deg);
+}
+
+.autocomplete__indicator svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
+/* ==========================================================================
+   POPPER / PAPER — [& .f.paper]: typography.body1 + overflow auto; override
+   del tema: mixin paperStyles(dropdown) (idéntico al .text-field__menu del
+   select: bi arriba-derecha + vi abajo-izquierda, blur 20, bg 90%, radius 10,
+   shadow dropdown, padding 4). El popper del showcase es un portal fijo;
+   en el port se posiciona absoluto bajo el campo (mismo enfoque que el menú
+   del select en text-field.css — decisión de port registrada).
+   ========================================================================== */
+.autocomplete__popper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: var(--zIndex-modal);
+  /* Grow de MUI (transición del popup): enter 225ms easeOut desde
+     scale(.75) + opacity 0; exit 195ms easeIn (transitions.duration
+     enteringScreen / leavingScreen). transform-origin top left
+     (placement bottom-start). */
+  opacity: 0;
+  transform: scale(0.75);
+  transform-origin: top left;
+  transition: opacity var(--transition-duration-leavingScreen) var(--transition-easing-easeIn),
+              transform var(--transition-duration-leavingScreen) var(--transition-easing-easeIn);
+}
+
+.autocomplete__popper.is-visible {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--transition-duration-enteringScreen) var(--transition-easing-easeOut),
+              transform var(--transition-duration-enteringScreen) var(--transition-easing-easeOut);
+}
+
+.autocomplete__popper[hidden] {
+  display: none;
+}
+
+.autocomplete__paper {
+  overflow: auto;
+  padding: 4px; /* paperStyles dropdown: spacing(.5) */
+  font-size: 16px; /* body1 */
+  line-height: 1.5;
+  color: var(--neutral-900);
+  /* Fondo blanco plano (decisión usuario — sin textura bi/vi ni blur) */
+  background-color: var(--neutral-0);
+  border-radius: 10px; /* shape.borderRadius * 1.25 */
+  box-shadow: none;
+}
+
+/* ---------- Listbox ---------- */
+.autocomplete__listbox {
+  list-style: none;
+  margin: 0;
+  padding: 0; /* bundle 8px 0 → override del tema: 0 */
+  max-height: 40vh;
+  overflow: auto;
+  isolation: isolate;
+  position: relative;
+}
+
+/* Loading / NoOptions */
+.autocomplete__no-options {
+  color: var(--neutral-600);
+  padding: 14px 16px;
+}
+
+.autocomplete__no-options[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   OPTION — [& .f.option] del bundle (minHeight 48, padding 6/16, focus
+   action.hover, selected primary .08...) + override del tema
+   (listbox [& .option] = menuItemStyles zi: body2, padding 6px 8px, radius 6,
+   mb 4 entre opciones, [aria-selected] → action.selected/-hover. El override
+   del tema gana en los conflictos: padding 6 8 y selected action.selected).
+   ========================================================================== */
+.autocomplete__option {
+  min-height: 48px;
+  display: flex;
+  overflow: hidden;
+  justify-content: flex-start;
+  align-items: center;
+  cursor: pointer;
+  padding: 6px 8px; /* bundle 6/16 → tema spacing(.75, 1) */
+  box-sizing: border-box;
+  outline: 0;
+  -webkit-tap-highlight-color: transparent;
+  font-size: 14px; /* body2 */
+  line-height: 22px;
+  color: var(--neutral-900);
+  border-radius: 6px; /* shape.borderRadius * .75 */
+}
+
+@media (min-width: 600px) {
+  .autocomplete__option {
+    min-height: auto; /* e.breakpoints.up('sm') */
+  }
+}
+
+.autocomplete__option:not(:last-child) {
+  margin-bottom: 4px; /* menuItemStyles */
+}
+
+/* .f.focused → action.hover (con @media (hover: none) → transparente) */
+.autocomplete__option.is-focused {
+  background-color: var(--sage-50);
+}
+
+@media (hover: none) {
+  .autocomplete__option.is-focused {
+    background-color: transparent;
+  }
+}
+
+.autocomplete__option[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.autocomplete__option.is-focus-visible {
+  background-color: var(--sage-100);
+}
+
+/* [aria-selected=true] → tema: action.selected · hover action.hover */
+.autocomplete__option[aria-selected="true"] {
+  background-color: var(--sage-100);
+}
+
+.autocomplete__option[aria-selected="true"]:hover {
+  background-color: var(--sage-50);
+}
+
+/* selected + highlight (teclado) → bundle: primary selectedOpacity+hoverOpacity
+   (el tema solo pisa el estado base, no este caso) */
+.autocomplete__option[aria-selected="true"].is-focused {
+  background-color: rgba(78 99 71 / 16%);
+}
+
+@media (hover: none) {
+  .autocomplete__option[aria-selected="true"].is-focused {
+    background-color: var(--sage-100);
+  }
+}
+
+.autocomplete__option[aria-selected="true"].is-focus-visible {
+  background-color: rgba(78 99 71 / 20%);
+}
+
+/* Checkbox del renderOption (menuItemStyles [& .Ge.root]):
+   padding spacing(.5)=4, ml -4, mr 4 */
+.autocomplete__option .checkbox {
+  padding: 4px;
+  margin-left: -4px;
+  margin-right: 4px;
+  color: var(--sage-600); /* checked por color primario; el input
+     nativo marca el estado, js/autocomplete.js sincroniza .is-checked */
+}
+
+/* ==========================================================================
+   OEM — Chip de los tags (Chip-C7P0bMWK.js + tema MuiChip variante soft;
+   ver draft-autocomplete.md CHIP-root). Todos los demos usan size small salvo
+   'Multi select code' (color info, size medium).
+   ========================================================================== */
+.autocomplete__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 32px; /* size medium; small → 24 */
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--neutral-900);
+  background-color: rgba(111 121 107 / 16%); /* soft inherit */
+  border: 0;
+  border-radius: 10px; /* et.medium (core @9246): {small:'8px', medium:'10px'} */
+  vertical-align: middle;
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.autocomplete__chip--small {
+  height: 24px;
+  border-radius: 8px; /* et.small */
+}
+
+.autocomplete__chip--info {
+  color: var(--sage-500);
+  background-color: rgba(0 184 217 / 16%); /* soft info: alpha(info.main .16) */
+}
+
+.autocomplete__chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 12px;
+}
+
+/* icono (flag) del chip: ml 5 mr -6 (small: 4/-4) — el label con pl 12 deja
+   el hueco de 6px */
+.autocomplete__chip-icon {
+  display: inline-flex;
+  margin-right: -6px;
+  margin-left: 5px;
+}
+
+.autocomplete__chip--small .autocomplete__chip-icon {
+  margin-right: -6px;
+  margin-left: 4px;
+}
+
+/* deleteIcon: fontSize 22 (small 16), margin 0 5px 0 -6 (small 4/-4),
+   color currentColor opacity .48 → hover .8 (override del tema) */
+.autocomplete__chip-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 5px 0 -6px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 0;
+  color: inherit;
+  opacity: 0.48;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: opacity var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.autocomplete__chip--small .autocomplete__chip-delete {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  margin: 0 4px 0 -4px;
+}
+
+.autocomplete__chip-delete:hover {
+  opacity: 0.8;
+  background-color: transparent;
+}
+
+.autocomplete__chip-delete svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
+/* ==========================================================================
+   COUNTRY SELECT — renderOption/renderValue/sx del CountrySelect
+   (country-select-DOXflBrP.js)
+   ========================================================================== */
+/* Flag del option (22×22 r50, mr 8) y del startAdornment */
+.autocomplete__flag {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 8px; /* mr:1 del Flag */
+  background-color: var(--neutral-100);
+}
+
+.autocomplete__flag img {
+  width: 100%;
+  height: 100%;
+  max-width: unset;
+  object-fit: cover;
+}
+
+/* Flag del chip multi (16×16 r50) */
+.autocomplete__chip-flag {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--neutral-100);
+}
+
+.autocomplete__chip-flag img {
+  width: 100%;
+  height: 100%;
+  max-width: unset;
+  object-fit: cover;
+}
+
+/* startAdornment single (sx: [& .i.root] { ml .5, mr 1 } → class del
+   InputAdornment; el Flag lleva sx {width:22, height:22, borderRadius:50%}
+   sobre el root base 26×20/r5) */
+.autocomplete__flag-adornment {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 4px;
+  margin-right: 8px;
+  background-color: var(--neutral-100);
+}
+
+.autocomplete__flag-adornment img {
+  width: 100%;
+  height: 100%;
+  max-width: unset;
+  object-fit: cover;
+}
+
+/* sx del CountrySelect: [& .MuiInput-root, & .MuiFilledInput-root]
+   & .MuiAutocomplete-input { pl 0 } y filled adornment translateY(-8px);
+   la clase .autocomplete--country-select está solo en los demos de países */
+.autocomplete--country-select .text-field--filled .autocomplete__input,
+.autocomplete--country-select .text-field--standard .autocomplete__input {
+  padding-left: 0;
+}
+
+.autocomplete--country-select .text-field--filled .autocomplete__flag-adornment {
+  transform: translateY(-8px); /* hiddenLabel → unset (no se usa en demos) */
+}
+
+/* Ancho de demos (re-port 2026-09-16): el .demo-item inline-flex se encogía
+   al contenido y las filas de Country quedaban angostas (el JSON del Output
+   se envolvía). En bloque a lo ancho, fiel al layout del asset. */
+#pane-autocomplete .demo-item {
+  display: flex;
+}
+
+/* ==========================================================================
+   DEMOS — caja Output (Box p 1, width .5, minHeight 54, radius 1, body2,
+   bgc background.neutral, flex column, textAlign right) y las filas flex
+   (o sx gap 1.5 width 1 display flex) del page-chunk.
+   ========================================================================== */
+.ac-output-row {
+  display: flex;
+  gap: 12px; /* spacing(1.5) */
+  width: 100%;
+}
+
+.ac-output-row .autocomplete {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-output {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: 50%;
+  min-height: 54px;
+  padding: 8px; /* spacing(1) */
+  border-radius: 8px; /* shape.borderRadius */
+  background-color: var(--neutral-100);
+  font-size: 14px; /* body2 */
+  line-height: 22px;
+  color: var(--neutral-900);
+  text-align: right;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.ac-output small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ac-output strong {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.ac-output strong small {
+  font-size: 12px;
+}
+
+/* Stack interno de los demos con varios autocompletes (gap 24 = spacing 3) */
+.ac-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* Párrafos de estado del demo 'Controllable states' (Typography body2) */
+.ac-state {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--neutral-900);
+}
+
+/* Grid de 3 del demo 'Variants' (n.grid(3): 1 col xs, 3 md, gap 40/24) */
+.ac-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px 24px;
+  align-items: start;
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .ac-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* my:5 del card 'Output code' */
+.ac-demo--my-40 {
+  margin: 40px 0;
+}
+
+/* ==========================================================================
+   PIEL GROASIS — sobreescrituras concretas sobre el port (Salvia/Ambar)
+   Una sola accion ambar por vista; el resto salvia/neutro.
+   ========================================================================== */
+
+/* Chip filtro activo = filled salvia + texto blanco (DESIGN.md §5 active chip) */
+.chip--filled.chip--color-primary {
+  background-color: var(--sage-600);
+  color: #FFFFFF;
+}
+.chip--filled.chip--color-primary.chip--clickable:hover,
+.chip--filled.chip--color-primary.chip--clickable:focus-visible {
+  background-color: var(--sage-700);
+}
+
+/* Chip sin seleccionar = outlined neutro */
+.chip--outlined.chip--color-default {
+  border-color: var(--neutral-300);
+  color: var(--neutral-800);
+}
+.chip--outlined.chip--color-default.chip--clickable:hover {
+  background-color: var(--sage-50);
+}
+
+/* Boton CTA ambar (unica accion principal por vista) */
+.button--contained.button--color-amber {
+  --variant-color: var(--neutral-900);
+  --variant-bg: var(--amber-600);
+  --variant-hover-bg: var(--amber-500);
+  --variant-hover-shadow: none;
+}
+
+/* Boton secundario soft salvia */
+.button--soft.button--color-primary {
+  --soft-bg: var(--sage-100);
+  --soft-color: var(--sage-800);
+  --soft-hover-bg: var(--sage-200);
+}
+
+/* Boton outlined salvia (acciones secundarias neutras) */
+.button--outlined.button--color-primary {
+  color: var(--sage-700);
+  border-color: var(--neutral-400);
+}
+.button--outlined.button--color-primary:hover {
+  border-color: var(--sage-600);
+  background-color: var(--sage-50);
+  box-shadow: none;
+}
+
+/* Text field outlined: borde neutro, focus salvia, label Inter 500 */
+.text-field.text-field--outlined .text-field__input:focus ~ .text-field__fieldset {
+  border-color: var(--sage-600);
+}
+.text-field.text-field--outlined:focus-within .text-field__label,
+.text-field.text-field--outlined.is-filled .text-field__label {
+  color: var(--sage-700);
+}
+
+/* Icon button (adornment end del Dónde): salvia, hover salvia-soft */
+.icon-button--color-primary {
+  color: var(--sage-700);
+  --IconButton-hoverBg: rgba(78 99 71 / 8%);
+}
+
+/* Autocomplete: popper con borde (la sombra del port se anuló), chips salvia */
+.autocomplete__paper {
+  border: 1px solid var(--neutral-200);
+  background-color: var(--neutral-0);
+}
+.autocomplete__chip {
+  background-color: var(--sage-100);
+  color: var(--sage-800);
+}
+
+/* ==========================================================================
+   HERO puntual: tamaños fijos + labels con icono + CTA segmento + fondo foto
+   - Los 3 campos comparten altura fija 64px: la box no salta al elegir
+     chips ni al escribir (Qué con 2 chips + "+N", Cuándo con 2 chips).
+   - Labels con icono: la leyenda invisible repite el MISMO icono y medida
+     (inline-flex, gap 6, 16px) para que la muesca del fieldset calce y no se
+     corte la línea superior.
+   - Opción A de Limpiar: la X de cada campo reserva su espacio siempre
+     ([hidden] pasa a visibility) para no empujar el contenido al aparecer.
+   - CTA Descubrir (4° segmento ámbar 130px): texto + flecha en V con barrido;
+     en hover el texto se transparenta y la flecha crece al centro.
+   - Fondo: foto hero.webp + velo negro en degradado (decisión usuario).
+   - Solo medida puntual del Hero; el port queda intacto.
+   ========================================================================== */
+.hero-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Altura FIJA: el control nunca crece ni achica (64px siempre, con chips o
+   vacío). Se anula el wrap del multiple del port: una sola línea con recorte
+   y "+N". SIN overflow hidden: el fieldset outlined sobresale 5px por arriba
+   (top:-5px del port) y recortarlo cortaba el borde superior. Los hijos
+   encogen por flex (tags min-width 0 + ellipsis), así que nada desborda. */
+.hero-field .text-field__control {
+  height: 64px;
+  min-height: 64px;
+  max-height: 64px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* Más aire antes de los indicadores/X (el cálculo del port es el mínimo). */
+.hero-field .autocomplete--has-popup-icon.autocomplete--has-clear-icon .text-field__control {
+  padding-right: 64px;
+}
+
+.hero-field .text-field__control--adorned-end {
+  padding-right: 20px;
+}
+
+.hero-field .autocomplete__tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  margin: 2px;
+}
+
+.hero-field .autocomplete__chip {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hero-field .autocomplete__chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fondo de la hero (decisión usuario): foto real hero.webp (salón oscuro)
+   + velo negro en degradado. Título y subtítulo en claro; la caja blanca
+   flota encima. */
+.hero {
+  position: relative;
+  background:
+    url(/images/hero.webp) center 38% / cover no-repeat,
+    var(--sage-950);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 48% at 50% 42%, rgba(0 0 0 / 40%), transparent 72%),
+    linear-gradient(to bottom, rgba(0 0 0 / 80%), rgba(0 0 0 / 35%) 48%, rgba(0 0 0 / 72%));
+}
+
+/* El contenido va sobre el velo. */
+.hero > div {
+  position: relative;
+}
+
+/* Resaltado pincelada del H1 (asset brush.svg del usuario, ya en Ámbar 600):
+   barrido de izquierda a derecha al cargar. Clásico estilo marcador: pincel
+   sólido + texto blanco (vale para texto grande) + leve inclinación a mano. */
+.hero-mark {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.12em;
+  font-style: italic;
+  color: #FFFFFF;
+}
+
+.hero-mark__text {
+  position: relative;
+  z-index: 1;
+  /* Excepción puntual (decisión usuario): el H1 es el único momento editorial
+     de la vista y el blanco sobre ámbar vibra en los bordes; sombra mínima
+     solo por legibilidad, no decorativa. El resto de los textos sin sombra. */
+  text-shadow: 0 1px 10px rgba(69 36 6 / 30%);
+}
+
+.hero-mark::before {
+  content: "";
+  position: absolute;
+  inset: -18% -22% -32%;
+  background: url(/images/brush.svg) left center / 100% 100% no-repeat;
+  transform: rotate(-1.5deg);
+  animation: hero-mark-wipe 0.7s ease-out 0.25s backwards;
+}
+
+@keyframes hero-mark-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* La X por campo reserva su lugar: aparece sin mover nada. */
+.hero-field .autocomplete__indicator[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
+/* Las opciones llevan ripple: necesitan posicion para anclar la onda. */
+.hero-field .autocomplete__option {
+  position: relative;
+}
+
+/* Icono descriptivo del chip (22px círculo salvia, dibujo 14px). */
+.hero-field .autocomplete__chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--sage-100);
+  color: var(--sage-800);
+}
+
+/* CTA Descubrir como 4° segmento de la barra (decisión usuario): columna
+   Ámbar 600 (#D97706) + texto blanco (excepción de contraste decidida por
+   vos) + flecha en V abajo. En hover se oscurece y la flecha hace el guiño
+   + barrido. Desktop: remate derecho de la barra; mobile: base full-width
+   (el grid la apila). El grid estira la celda a la altura de la fila. */
+.hero-cta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 110px;
+  padding: 20px 16px;
+  overflow: hidden;
+  background-color: var(--amber-600);
+  color: #FFFFFF;
+  border-radius: 0 0 20px 20px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+@media (min-width: 1024px) {
+  .hero-cta {
+    border-radius: 0 20px 20px 0;
+  }
+}
+
+.hero-cta:hover {
+  background-color: var(--amber-700);
+  text-decoration: none;
+  color: #FFFFFF;
+}
+
+.hero-cta:focus-visible {
+  outline: 2px solid var(--sage-400);
+  outline-offset: -2px;
+}
+
+.hero-cta__text {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+  transition: color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+/* En hover el texto desaparece y la flecha crece (el texto sigue en el DOM
+   + aria-label, así que lectores y foco no pierden nada). */
+.hero-cta:hover .hero-cta__text,
+.hero-cta:focus-visible .hero-cta__text {
+  color: transparent;
+}
+
+.hero-cta__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Ripple del CTA: onda oscura sobre ámbar (el blanco al 30% del port no se
+   nota en este fondo). El cableado ya estaba (button-base + useRipple). */
+.hero-cta .button-base__ripple-child {
+  background-color: rgba(26 31 26 / 45%);
+}
+
+/* Flecha en V hacia abajo (asset de 2 barras, rotado 90°): base translúcida
+   + barrido blanco en hover/foco de la celda. */
+.hero-cta__arrow {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  transform: rotate(90deg);
+  transition: transform 0.3s;
+}
+
+.hero-cta:active .hero-cta__arrow {
+  transform: rotate(90deg) scale(1.2);
+}
+
+/* En hover, al ritmo de los assets (0.3s como el botón Uiverse, 0.15s como
+   el barrido de la flecha): primero se desliza suave al centro creciendo y
+   después el guiño hacia abajo. Al salir, vuelve con transición. */
+.hero-cta:hover .hero-cta__arrow,
+.hero-cta:focus-visible .hero-cta__arrow {
+  transform: rotate(90deg) translateX(-14px) scale(1.5);
+  animation: hero-cta-nudge 0.3s ease 0.3s;
+}
+
+@keyframes hero-cta-nudge {
+  0% {
+    transform: rotate(90deg) translateX(-14px) scale(1.5);
+  }
+
+  40% {
+    transform: rotate(90deg) translateX(-8px) scale(1.5);
+  }
+
+  100% {
+    transform: rotate(90deg) translateX(-14px) scale(1.5);
+  }
+}
+
+.hero-cta__arrow-top,
+.hero-cta__arrow-bottom {
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background-color: rgba(255 255 255 / 45%);
+}
+
+.hero-cta__arrow-top:after,
+.hero-cta__arrow-bottom:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 2px;
+  background-color: #fff;
+  transition: all 0.15s;
+}
+
+.hero-cta__arrow-top {
+  transform: rotate(45deg);
+  transform-origin: bottom right;
+}
+
+.hero-cta__arrow-top:after {
+  left: 100%;
+  right: 0;
+  transition-delay: 0s;
+}
+
+.hero-cta__arrow-bottom {
+  transform: rotate(-45deg);
+  transform-origin: top right;
+}
+
+.hero-cta__arrow-bottom:after {
+  left: 0;
+  right: 100%;
+  transition-delay: 0.15s;
+}
+
+.hero-cta:hover .hero-cta__arrow-top:after,
+.hero-cta:focus-visible .hero-cta__arrow-top:after {
+  left: 0;
+  transition-delay: 0.15s;
+}
+
+.hero-cta:hover .hero-cta__arrow-bottom:after,
+.hero-cta:focus-visible .hero-cta__arrow-bottom:after {
+  right: 0;
+  transition-delay: 0s;
+}
+
+@media (max-width: 767px) {
+  .hero-cta {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-mark::before {
+    animation: none;
+  }
+
+  .hero-cta,
+  .hero-cta__icon,
+  .hero-cta__arrow {
+    transition: none;
+    animation: none;
+  }
+}

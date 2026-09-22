@@ -1,326 +1,112 @@
 /* ==========================================================================
-   GROASIS [OS] — Design System globals
-   Fuente: docs/design.md (identidad definitiva "Ateliers de Autor & Cuidado
-   Botánico", variante Neo-Swiss Atelier).
-
-   Contenido:
-     1. Material Symbols Outlined (iconografía)
-     2. Fuentes tipográficas (Google Fonts)
-     3. Design tokens de color — modo oscuro (`:root`, default) y claro (`html.light`)
-     4. Tokens de sombra
-     5. Tokens de tipografía + jerarquía
-     6. Reglas globales (layout, scrollbar, disabled, focus, cursor)
-     7. Mapeo a utilidades Tailwind v4 (@theme)
-
-   Regla clave del system design: todo color pasa por variable CSS (var(--token)),
-   nunca hex hardcodeado en componentes. Un único bloque de variables por tema.
+   GROASIS — globals.css mínimo (sistema Salvia/Ámbar)
+   Canónico: design-system/groasis/tokens.css. Este archivo solo importa
+   fuentes, Tailwind y reexpone las variables. UI anterior eliminada
+   (2026-09-21): se reconstruye desde el port por el workflow.
    ========================================================================== */
 
-/* 1. Fuentes tipográficas (Google Fonts) — el @import de URL externa debe ir
-   PRIMERO que todo (regla CSS: todo @import precede a cualquier rule). */
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Newsreader:ital,wght@0,400;1,400&family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500&family=Manrope:wght@600;700&display=swap');
+@import "tailwindcss";
 
-/* 2. Iconografía — Material Symbols Outlined */
-@import "material-symbols/outlined.css";
-
-/* Variante dark — el system design usa clases `.light` / `.dark` en el raíz
-   (no media query). Esto hace que las utilidades `dark:` respondan a la clase. */
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* ==========================================================================
-   3. Design tokens — MODO OSCURO (`:root`, default)
-   ========================================================================== */
 :root {
-  /* Fondo y superficies */
-  --bg-main: #070d16;
-  --bg-header: rgba(7, 13, 22, 0.88);
-  --bg-surface: #0a121e;
-  --bg-surface-elevated: #0e1826;
-  --bg-sunken: #09111c;
-  --bg-sunken-inner: #060b13;
-  --bg-hover-surface: #0f1c2d;
-  --bg-footer: #050910;
+  /* Tipografía */
+  --font-display: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --font-heading: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body:    'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Texto */
-  --text-main: #dbe3f4;
-  --text-muted: #64748b;
-  --text-secondary: #94a3b8;
+  /* Salvia (marca) */
+  --sage-50:  #F3F6F1;
+  --sage-100: #E4EBE1;
+  --sage-200: #CBD8C6;
+  --sage-300: #A9BCA2;
+  --sage-400: #7F9977;
+  --sage-500: #62795A;
+  --sage-600: #4E6347;
+  --sage-700: #3E4F39;
+  --sage-800: #2F3C2B;
+  --sage-900: #202A1E;
+  --sage-950: #141B13;
 
-  /* Marca (dorado/ámbar) */
-  --primary: #d4a359;
-  --primary-hover: #e5b76c;
-  --primary-dim: rgba(212, 163, 89, 0.15);
-  --on-primary: #070d16;
+  /* Ámbar (una acción por vista) */
+  --amber-50:  #FEF7EC;
+  --amber-100: #FDEBD0;
+  --amber-200: #FBD5A0;
+  --amber-300: #F7B966;
+  --amber-400: #F09A33;
+  --amber-500: #E58614;
+  --amber-600: #D97706;
+  --amber-700: #B45F05;
+  --amber-800: #8F4A06;
+  --amber-900: #6B3808;
+  --amber-950: #452406;
 
-  /* Acento "live" (disponibilidad / en vivo) */
-  --accent-live: #9afcd5;
-  --accent-live-bg: rgba(154, 252, 213, 0.12);
+  /* Neutros (tinte salvia) */
+  --neutral-0:   #FFFFFF;
+  --neutral-50:  #F8F9F6;
+  --neutral-100: #F0F2ED;
+  --neutral-200: #E2E6DE;
+  --neutral-300: #CDD3C8;
+  --neutral-400: #A3AB9E;
+  --neutral-500: #6F796B;
+  --neutral-600: #565F53;
+  --neutral-700: #3F4740;
+  --neutral-800: #2A312A;
+  --neutral-900: #1A1F1A;
+  --neutral-950: #0F130F;
 
-  /* Sombras — jerarquía proporcional (sunken ≈ surface×1.4, dropdown ≈ surface×2) */
-  --shadow-surface: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --shadow-sunken: inset 0 2px 6px rgba(0, 0, 0, 0.65);
-  --shadow-dropdown: 0 10px 30px rgba(0, 0, 0, 0.7);
+  --danger:      #B3402E;
+  --danger-soft: #FBE9E5;
+  --danger-text: #7A2A1D;
 
-  /* Mapa (SVG decorativo) */
-  --map-bg: var(--bg-main);
-  --map-block: #0a121e;
-  --map-road: #1a2737;
-  --map-road-subtle: #131e2c;
-  --map-vignette: radial-gradient(circle at 50% 50%, transparent 30%, rgba(5, 9, 16, 0.6) 100%);
-
-  /* Radios — esquinas rectas: rounded-sm (4px) máximo, cero rounded-full */
-  --radius-sm: 4px;
-
-  /* Tipografía — familias (nombres exactos de docs/design.md §3) */
-  --font-serif-cormorant: 'Syne', sans-serif;       /* titulares H1/H2 */
-  --font-serif-playfair: 'Newsreader', serif;       /* énfasis itálica en titulares */
-  --font-cinzel: 'Syne', sans-serif;                /* logotipo / wordmark */
-  --font-syne: 'Syne', sans-serif;                  /* display general */
-  --font-mono-tech: 'Space Mono', monospace;        /* datos, labels, badges */
-  --font-sans-app: 'Plus Jakarta Sans', sans-serif; /* cuerpo / UI */
+  --focus-ring: var(--sage-400);
 }
 
-/* ==========================================================================
-   3.2 Design tokens — MODO CLARO (`html.light`)
-   ========================================================================== */
-html.light {
-  /* Fondo y superficies */
-  --bg-main: #edf5f1;
-  --bg-header: rgba(237, 245, 241, 0.92);
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f4faf6;
-  --bg-sunken: #e3ede7;
-  --bg-sunken-inner: #dae7df;
-  --bg-hover-surface: #ffffff;
-  --bg-footer: #e2ece6;
-
-  /* Texto */
-  --text-main: #0e1e17;
-  --text-muted: #536960;
-  --text-secondary: #314b40;
-
-  /* Marca (dorado/ámbar) — misma identidad tonal, matiz ajustado */
-  --primary: #c69246;
-  --primary-hover: #b88636;
-  --primary-dim: rgba(198, 146, 70, 0.18);
-  --on-primary: #ffffff;
-
-  /* Acento "live" — cambia de familia (menta→azul) para contraste */
-  --accent-live: #0284c7;
-  --accent-live-bg: rgba(2, 132, 199, 0.12);
-
-  /* Sombras — tintadas con el tono de texto principal */
-  --shadow-surface: 0 4px 18px rgba(14, 30, 23, 0.06);
-  --shadow-sunken: inset 0 1px 4px rgba(14, 30, 23, 0.09);
-  --shadow-dropdown: 0 12px 30px rgba(14, 30, 23, 0.14);
-
-  /* Mapa */
-  --map-bg: var(--bg-main);
-  --map-block: #ffffff;
-  --map-road: #d5e3db;
-  --map-road-subtle: #e2ece6;
-  --map-vignette: radial-gradient(circle at 50% 50%, transparent 30%, rgba(226, 236, 230, 0.5) 100%);
-}
-
-/* ==========================================================================
-   6. Reglas globales
-   ========================================================================== */
-
-/* Base del body: fuente de cuerpo, fondo, color, antialiasing */
 html {
-  color-scheme: dark;
+  scroll-behavior: smooth;
 }
-html.light {
-  color-scheme: light;
-}
+
 body {
-  font-family: var(--font-sans-app);
-  background-color: var(--bg-main);
-  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 400;
+  color: var(--neutral-900);
+  background-color: var(--neutral-50);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   margin: 0;
 }
 
-/* 11. Scrollbar — ultra-fina (4px), tintada en primary al 30% */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(198, 146, 70, 0.3);
-  border-radius: 2px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-main);
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
-/* 8. Cursor — todo lo interactivo lleva cursor-pointer explícito */
-button:not(:disabled),
-[role="button"]:not(:disabled),
-a[href],
-label,
-input[type="range"]:not(:disabled),
-select:not(:disabled) {
-  cursor: pointer;
+/*
+ * Tipografía utilitaria canónica (tokens.css §Text utilities):
+ * .text-label identifica un campo en la UI (12px/1.4/500/+0.04em) y
+ * .text-caption es la ayuda/nota secundaria (12px/1.4). En la app el color
+ * secundario es `--neutral-600` (no existe `--text-secondary`).
+ */
+.text-label {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--neutral-600);
 }
 
-/* 8. Foco de teclado — outline none, pero señal visual :focus-visible
-   equivalente al hover (el sistema no depende del outline nativo). */
-:where(button, a, input, select, [role="button"], [role="checkbox"], [role="switch"], [tabindex]) {
-  outline: none;
-}
-:where(button, a, input, select, [role="button"], [role="checkbox"], [role="switch"], [tabindex]):focus-visible {
-  background-color: var(--bg-hover-surface);
-  box-shadow: 0 0 0 2px var(--primary);
+.text-caption {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--neutral-500);
 }
 
-/* 10. Estados disabled — solo opacidad y cursor (nunca cambia color/forma) */
-[disabled],
-.is-disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-/* Reducción de movimiento — respeta preferencias del usuario */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  * {
+    animation: none !important;
+    transition: none !important;
   }
-}
-
-/* ==========================================================================
-   7. Mapeo a utilidades Tailwind v4
-   Expone los tokens como utilidades cómodas (bg-surface, text-muted, etc.).
-   Nunca reemplaza var(--token): ambos conviven; los componentes pueden usar
-   clases arbitrarias o las utilidades generadas por @theme.
-   ========================================================================== */
-@theme {
-  /* color */
-  --color-bg-main: var(--bg-main);
-  --color-bg-header: var(--bg-header);
-  --color-bg-surface: var(--bg-surface);
-  --color-bg-surface-elevated: var(--bg-surface-elevated);
-  --color-bg-sunken: var(--bg-sunken);
-  --color-bg-sunken-inner: var(--bg-sunken-inner);
-  --color-bg-hover-surface: var(--bg-hover-surface);
-  --color-bg-footer: var(--bg-footer);
-  --color-text-main: var(--text-main);
-  --color-text-muted: var(--text-muted);
-  --color-text-secondary: var(--text-secondary);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-dim: var(--primary-dim);
-  --color-on-primary: var(--on-primary);
-  --color-accent-live: var(--accent-live);
-  --color-accent-live-bg: var(--accent-live-bg);
-
-  /* sombras */
-  --shadow-surface: var(--shadow-surface);
-  --shadow-sunken: var(--shadow-sunken);
-  --shadow-dropdown: var(--shadow-dropdown);
-
-  /* radios */
-  --radius-sm: var(--radius-sm);
-
-  /* contenedor */
-  --spacing-max-width: 88rem;
-}
-
-/* ==========================================================================
-   3.3 Utilidades tipográficas — peso/tracking/estilo por utilidad (§3)
-   Cada clase lleva consigo el rol semántico exacto del design system, de modo
-   que el componente solo aplica `font-*` y hereda peso + tracking + estilo.
-   Van envueltas en @layer utilities para que clases Tailwind (tracking-*,
-   font-bold, etc.) puedan sobrescribirlas cuando el componente lo requiera
-   (p.ej. botón con tracking-[0.16em] sobre el -0.02em base de mono-tech).
-   ========================================================================== */
-@layer utilities {
-  .font-serif-cormorant {
-    font-family: var(--font-serif-cormorant);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-  }
-  .font-serif-playfair {
-    font-family: var(--font-serif-playfair);
-    font-weight: 400;
-    font-style: italic;
-    letter-spacing: 0.005em;
-  }
-  .font-cinzel {
-    font-family: var(--font-cinzel);
-    font-weight: 800;
-    letter-spacing: 0.14em;
-  }
-  .font-syne {
-    font-family: var(--font-syne);
-    font-weight: 700;
-  }
-  .font-mono-tech {
-    font-family: var(--font-mono-tech);
-    letter-spacing: -0.02em;
-  }
-  .font-sans-app {
-    font-family: var(--font-sans-app);
-    letter-spacing: -0.01em;
-  }
-}
-
-/* ==========================================================================
-   6. Componentes del system design (docs/design.md §6)
-   Clases reutilizables listas para consumir en Fase 1 (pantallas).
-   ========================================================================== */
-@layer components {
-  /* 6.1 Tarjeta de superficie plana sin bordes — profundidad por sombra */
-  .surface-card {
-    background-color: var(--bg-surface);
-    border: none;
-    box-shadow: var(--shadow-surface);
-    transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  /* 6.1 Tarjeta interactiva — se eleva 2px al hover con la misma curva/duración */
-  .surface-card-interactive:hover {
-    background-color: var(--bg-hover-surface);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-dropdown);
-  }
-
-  /* 6.2 Caja hundida — sombra interior sobre bg-sunken-inner (inputs, chips) */
-  .surface-sunken-box {
-    background-color: var(--bg-sunken-inner);
-    border: none;
-    box-shadow: var(--shadow-sunken);
-  }
-
-  /* 6.4 Chips / botones de selección — estados inactivo/activo */
-  .chip {
-    font-family: var(--font-mono-tech);
-    text-transform: uppercase;
-    font-size: 10px;
-    letter-spacing: 0.18em;
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-sm);
-    background-color: var(--bg-sunken);
-    color: var(--text-muted);
-    cursor: pointer;
-    border: none;
-    box-shadow: none;
-    transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .chip[data-active='true'],
-  .chip.active {
-    background-color: var(--primary);
-    color: var(--on-primary);
-    box-shadow: var(--shadow-surface);
+  html {
+    scroll-behavior: auto;
   }
 }
