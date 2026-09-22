@@ -31,9 +31,9 @@ Decisiones que NO se cambian:
 | ORM | **Prisma 7.10.0 (estable)** | Ahora con `@prisma/client` clásico + driver adapter (`@prisma/adapter-pg`). **NO** Prisma 5/6. Se descartó Prisma 8 RC (`@prisma/orm-postgres`, contract-based) |
 | Base de datos | **Neon PostgreSQL 18.6** | Via `@neon/config` + `@neon/env` |
 | Estilos | **Tailwind v4** (`@tailwindcss/postcss`) | No Tailwind v3 |
-| UI | **Sin shadcn/ui como base.** Sistema de diseño propio "Ateliers de Autor & Cuidado Botánico" (Neo-Swiss Atelier) definido en `docs/design.md`: tokens CSS variables, esquinas rectas (cero `rounded-full`), iconos **Material Symbols Outlined**, Tailwind v4 + opcional `@base-ui/react` para primitives accesibles. La decisión previa "shadcn v4 (`base-nova`)" queda **descartada** (ver `docs/decisions.md`). |
+| UI | **showcase-port** (plantilla de assets, export vía `tools/export-component.ps1`) + Tailwind CSS v4 + `@base-ui/react` (primitives accesibles). ShadcnSpace **obsoleto** (2026-09-21). |
 | CLI Prisma | **Prisma 7 CLI** (`prisma` + `prisma.config.ts`) | Migraciones SQL clásicas en `prisma/migrations/` (`prisma migrate` / `db push`) |
-| Auth | **NO instalado** | `next-auth` no está en package.json (pendiente Fase 0) |
+| Auth | **Instalado (Fase 0)** | `next-auth@^5.0.0-beta.32` + `@auth/prisma-adapter` en `package.json`; sesiones vía `src/lib/auth/` y route handler en `src/app/api/auth/[...nextauth]` |
 
 ### Implicaciones críticas para la Fase 0
 
@@ -604,6 +604,25 @@ src/
 
 ---
 
+## 8.5. Contratos de la main page — borradores (índice)
+
+> Las 6 propuestas de esta sección se mudaron a su hogar único: `docs/drafts.md`
+> (contratos, decisiones propuestas y pendientes, con referencia a los validators en
+> `src/lib/validators/`). Todo sigue en estado BORRADOR: sin aprobar, sin migraciones
+> aplicadas, sin endpoints implementados. Este índice existe solo para no romper
+> referencias externas; el contenido canónico está en `drafts.md`.
+
+| # | Borrador | Hogar |
+|---|---|---|
+| 1 | Favoritas (tabla + endpoints) | `docs/drafts.md` §1 |
+| 2 | Mis reservas (contrato cliente) | `docs/drafts.md` §2 |
+| 3 | Disponibilidad / slots (Fase 2) | `docs/drafts.md` §3 |
+| 4 | Búsqueda / paginación / Priorizar | `docs/drafts.md` §4 |
+| 5 | Precio total (regla y congelado) | `docs/drafts.md` §5 |
+| 6 | WhatsApp sin cuenta (V1/V2, identidad) | `docs/drafts.md` §6 |
+
+---
+
 ## 9. Riesgos y decisiones pendientes
 
 ### Completado / decidido
@@ -623,7 +642,7 @@ src/
 - [x] **CI/CD diseñado, subido y verificado (2026-09-04, A1+B2):** `.github/workflows/ci.yml`. PR→branch preview en Neon (migraciones con `neondb_owner` + RLS check con `app_user`) + lint/type-check/test/build; push a main→solo calidad de código. **Run de push a main VERDE (2026-09-04).** Camino A1 de PRs verificado manualmente contra el Neon real (branch preview + `db:deploy` no-op OK + `db:check` con `app_user` OK + limpieza OK). Nota técnica: `DATABASE_URL_UNPOOLED`/`DATABASE_URL` se definen a **nivel de job** con placeholder de generación (el `env()` de `prisma.config.ts` lanza `PrismaConfigEnvError` si falta) y se sobrescriben en PRs con las URL reales de la action. Actions `checkout`/`setup-node` en v5 (runtime Node 24, sin warning de deprecación).
 
 ### Pendiente
-- [x] ~~`globals.css` con variables CSS de la paleta~~ → **HECHO (2026-09-04):** tokens del design system de Stitch implementados en `src/app/globals.css` (modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías Syne/Newsreader/Space Mono/Plus Jakarta Sans, Material Symbols, scrollbar, disabled, focus, cursor, `@custom-variant dark`, componentes `surface-card`/`surface-sunken-box`/`chip`, utilidades tipográficas `@layer utilities`).
+- [x] ~~`globals.css` con variables CSS base~~ → **HECHO:** tokens base de Groasis implementados en `src/app/globals.css` (Tailwind v4, dark mode, componentes base).
 - [x] ~~Documentar variables de entorno y setup~~ → **HECHO (2026-09-04):** creado `docs/setup.md` (variables `.env`, roles BD/RLS, Auth.js, comandos, stack UI, CI/CD, troubleshooting).
 
 ---

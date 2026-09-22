@@ -99,12 +99,13 @@ npm run test        # Vitest (45 tests: tenant + validators)
 
 ---
 
-## 6. Stack de UI (design system de Stitch)
+## 6. Stack de UI
 
+- **showcase-port** — plantilla de assets (vanilla, cero build). Export vía `tools/export-component.ps1` (ver `showcase-port/EXPORT.md`), nunca editar la plantilla como parte de tareas del producto.
+- **Tokens Salvia/Ámbar** — paquete canónico `design-system/groasis/` (`tokens.css` valores, `DESIGN.md` prosa, `USAGE.md` reglas); `src/app/globals.css` reexpone las variables.
 - **Tailwind v4** (`@tailwindcss/postcss`), config vía CSS (`@theme` + `@custom-variant dark` en `src/app/globals.css`).
-- **System design propio** "Ateliers de Autor & Cuidado Botánico" (variante Neo-Swiss Atelier) — sin shadcn/ui. Especificación completa en `docs/design.md`.
-- **Iconos:** Material Symbols Outlined (`material-symbols` package).
-- **Primitives accesibles:** `@base-ui/react` (opcional) + componentes propios en `src/components/ui/`.
+- **Primitives accesibles:** `@base-ui/react` + componentes propios en `src/components/ui/` (**NO shadcn** — el registro de `components.json` fue eliminado el 2026-09-21).
+- **Iconos:** SVG inline provenientes de showcase-port (`fill="currentColor"`, heredan tokens). **Prohibido** instalar librerías npm de iconos.
 
 ---
 

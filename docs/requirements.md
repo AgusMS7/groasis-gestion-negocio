@@ -26,7 +26,7 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 ### Auth
 
 - **Como profesional**, quiero autenticarme con mi cuenta de Google, para acceder rápidamente a mi operación sin recordar credenciales adicionales.
-- **Como cliente**, quiero contactar al negocio sin iniciar sesión, para no tener que crear una cuenta solo para reservar.
+- **Como cliente**, quiero contactar al negocio por WhatsApp sin iniciar sesión, para no tener que crear una cuenta solo para reservar. (La reserva por sitio exige cuenta básica — decisión 2026-09-05.)
 - **Como administrador del negocio**, quiero asignar roles dentro del equipo, para que cada miembro tenga el acceso que necesita.
 
 ### Tenants
@@ -44,7 +44,7 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 - **Como cliente**, quiero que Groasis me reconozca independientemente del canal que use, para no tener que repetir mi información.
 - **Como cliente**, quiero que mi identidad sea mínima y persistente, para no sentir que estoy siendo perfilado excesivamente.
 
-> **Modelo (decidido 2026-09-03):** el cliente SIEMPRE es un `user` (identidad global). No hay tabla `clients` separada. Un cliente que reserva puede hacerlo **sin loguearse** (se le pregunta el mínimo: nombre y WhatsApp); el admin puede agregar clientes manualmente creando un `user` sin cuentas de auth.
+> **Modelo (decidido 2026-09-03, actualizado 2026-09-05):** el cliente SIEMPRE es un `user` (identidad global). No hay tabla `clients` separada. La reserva por sitio exige cuenta básica; sin cuenta solo vía WhatsApp (el bot pide mínimos en el chat). El admin puede agregar clientes manualmente creando un `user` sin cuentas de auth.
 
 ### Servicios
 
@@ -82,11 +82,14 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 
 - **Como cliente**, quiero ver las barberías cercanas que tienen turnos disponibles para los servicios que necesito, para encontrar opciones rápidamente.
 - **Como cliente**, quiero filtrar por servicios y rango de día/horario, para ver solo lo que me interesa.
-- **Como cliente**, quiero ver indicadores visuales de disponibilidad (verde/amarillo/gris), para entender de un vistazo qué opciones son mejores.
+- **Como cliente**, quiero ver indicadores de encaje sin texto excesivo (glifo + secciones), para entender de un vistazo qué opciones son mejores.
 - **Como cliente**, quiero ver qué servicios ofrece cada barbería y cuáles coinciden con mi selección, para saber si puedo reservar lo que necesito.
-- **Como cliente**, quiero reservar directamente desde la pantalla principal sin navegar a otra página, para completar el proceso rápidamente.
-- **Como cliente**, quiero elegir entre reservar en el sitio o por WhatsApp, para usar el canal que prefiera.
-- **Como cliente**, quiero ver una card destacada con la mejor opción, para decidir sin tener que revisar todas las opciones.
+- **Como cliente**, quiero reservar por el sitio con mi cuenta o por WhatsApp sin cuenta, para elegir el camino que prefiera.
+- **Como cliente**, quiero marcar favoritas y priorizar por rating/precio/distancia/favoritas, para decidir sin revisar todas las opciones.
+- **Como cliente**, quiero buscar un local específico con sugerencias (favoritas, últimas, cercanas), para sacar turno donde siempre.
+- **Como cliente**, quiero que mis filtros se conserven si tengo que loguearme a mitad de la reserva, para no perder lo elegido.
+
+> **Cambio (2026-09-05):** la reserva por sitio **exige cuenta básica**; WhatsApp no pide cuenta (el bot pide mínimos en chat). El filtro nunca bloquea: las no ajustadas se muestran en `Seguir explorando` y el popup propone lo más cercano.
 
 ---
 
@@ -126,12 +129,13 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 
 ### Portal Cliente
 
-- Dado que el cliente entra a la pantalla principal → entonces ve un mapa con pins de disponibilidad y filtros opcionales → sin necesidad de scroll horizontal.
-- Dado que el cliente selecciona servicios → entonces el mapa y las cards se actualizan mostrando solo las barberías que ofrecen esos servicios → con indicadores visuales de disponibilidad.
-- Dado que el cliente ajusta los sliders de día/horario → entonces los resultados se filtran mostrando solo turnos dentro de ese rango → en tiempo real.
-- Dado que el cliente toca "Reservar" en una card → entonces se abre un popup con servicios pre-seleccionados → sin navegar a otra página.
-- Dado que el cliente completa los datos en el popup → entonces ve un resumen actualizado → con precio total y duración.
-- Dado que el cliente toca "Reservar en sitio" o "WhatsApp" → entonces la reserva se procesa → y recibe confirmación.
+- Dado que el cliente entra a la pantalla principal → entonces ve hero (Qué/Dónde/Cuándo) + explorer (mapa + secciones) → sin necesidad de cuenta para explorar.
+- Dado que el cliente selecciona servicios → entonces el mapa y las cards se actualizan mostrando encaje por secciones → con glifo de plenitud + Recomendada.
+- Dado que el cliente ajusta día/horario/distancia/precio → entonces los resultados se filtran/ordenan dentro de cada bloque → en tiempo real con conteo.
+- Dado que el cliente toca "Reservar" en una card → entonces se abre el popup con servicios pre-seleccionados y slot más cercano → sin navegar a otra página.
+- Dado que el cliente toca "Confirmar" sin sesión → entonces el mismo popup pasa a estado auth → al volver conserva filtros y elecciones.
+- Dado que el cliente toca "WhatsApp" → entonces (interino) ve aviso "en desarrollo"; futuro: abre `wa.me` con mensaje pre-armado con contexto → sin pedir cuenta en web.
+- Dado que hay más locales que una página → entonces ve `Mostrar más` que agrega cards + pins progresivamente.
 
 ---
 
@@ -154,7 +158,7 @@ Requisitos derivados de la visión del producto y habilitados por el stack tecno
 
 ### Accesibilidad (a11y)
 
-- **Componentes propios del system design de Stitch** sobre la primitiva accesible `@base-ui/react` (accesibilidad de base) + patrones a11y propios (`focus-visible`, ARIA en checkbox/slider/toggle): accesibilidad garantizada por defecto.
+- **Componentes sobre la primitiva accesible `@base-ui/react`** (accesibilidad de base) + patrones a11y propios (`focus-visible`, ARIA en checkbox/slider/toggle): accesibilidad garantizada por defecto.
 - **Navegación por teclado** funcional en toda la aplicación.
 - **Contraste adecuado** según estándares WCAG.
 - **Screen reader compatible**: semántica HTML correcta en todas las páginas.

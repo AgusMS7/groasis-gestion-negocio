@@ -12,6 +12,10 @@ debe respetar.
 >
 > **Estado:** sincronizado con `schema.prisma` y `schema.dbml` (2026-09-03).
 > 19 modelos, 7 enums, RLS aplicado en producción.
+>
+> **Estado draft (2026-09-05):** esta pagina tiene en la §6 las **propuestas
+> pendientes de Architect** (Favorita + contrato WhatsApp sin cuenta). Son
+> BORRADOR: no hay migraciones aplicadas, no cambian el catálogo actual.
 
 ---
 
@@ -208,6 +212,17 @@ Cuando agregás/modificás tablas, campos o tipos:
 - [ ] Re-importar los tipos desde `src/lib/domain` (entidades/enums expuestos).
 - [ ] `npm run lint` + `npm run type-check` + `npm run test` + `npm run build`.
 - [ ] Migración: `prisma migrate dev` local y aplicado a producción vía flujo de migración segura (branch temporal) — ver `docs/workflow.md`.
+
+---
+
+## 6. Propuestas pendientes (índice)
+
+> Los borradores de esta capa (tabla `Favorita`, puente de identidad WhatsApp, `chat_context`
+> futuro) viven en su hogar único: `docs/drafts.md` (§1 y §6). Todo sigue en estado BORRADOR:
+> sin aprobar, sin migraciones aplicadas. Este índice existe solo para no romper referencias;
+> el contenido canónico está en `drafts.md`. Regla que no cambia: el cliente siempre es `user`;
+> en V2 el bot pide mínimos en el chat y `WhatsappContact.phoneNumber` (E.164) es el puente;
+> el front nunca arma URLs de `wa.me` (usa `buildWaMeUrl`).
 
 ---
 

@@ -6,13 +6,13 @@ Este documento describe la metodología de trabajo recomendada para el proyecto 
 
 ## 🎯 Principios Rectores
 
-1. **Un solo flujo de verdad**: `main` (o `master`) es la rama estable que siempre refleja la última versión lista para producción.
-2. **Trabajo en ramas aisladas**: Cada tarea, funcionalidad, corrección o experimento se desarrolla en su propia rama temporal.
+1. **Un solo flujo de verdad**: `main` es la rama estable que siempre refleja la última versión lista para producción.
+2. **Trabajo en ramas aisladas**: Cada tarea de código (funcionalidad, corrección, refactor, experimento) se desarrolla en su propia rama temporal y entra a `main` por Pull Request. La documentación puede ir directo a `main` si no acompaña código (ver "Camino a `main`").
 3. **Commits significativos**: Los commits siguen la convención de [Conventional Commits](https://www.conventionalcommits.org/) para generar changelogs automáticos y facilitar la revisión.
 4. **Revisión obligatoria**: Todo cambio que ingrese a `main` debe pasar por un Pull Request (PR) aprobado por al menos un revisor (humano o agente designado).
 5. **Automatización primero**: Las pruebas, linting, builds y demás chequeos deben ejecutarse en CI antes de permitir el merge.
 6. **Documentación viva**: Cada cambio significativo debe reflejarse en la documentación correspondiente (`docs/`, `README.md`, etc.).
-7. **Los agentes son miembros del equipo**: Los agentes pueden crear ramas, hacer commits, abrir PRs y participar en revisiones, pero siguen las mismas reglas que los humanos.
+7. **Los agentes son miembros del equipo**: Los agentes proponen cambios de código, documentación o configuración y participan en revisiones, pero siguen las mismas reglas que los humanos. Solo ejecutan operaciones Git (ramas, commits, PRs) con autorización explícita del usuario en esa tarea (ver `AGENTS.md`).
 
 ---
 
@@ -31,6 +31,20 @@ Este documento describe la metodología de trabajo recomendada para el proyecto 
 
 ---
 
+## 🛣️ Camino a `main` (regla operativa)
+
+No todo cambio merece el mismo proceso. La regla diferencia **documentación** de **código**:
+
+| Cambio toca... | Camino | Por qué |
+|---|---|---|
+| `docs/`, `README.md`, comentarios | **Push directo a `main`** | No afecta runtime, CI ni deploy; el overhead de PR es desperdicio. |
+| `src/`, `prisma/`, `package.json`, `.github/` | **Rama + PR obligatorio** | CI puede romperse (lint/test/build/BD previiew); el PR es la red de seguridad. |
+| Doc que *describe* código de un PR en curso | Viaja **dentro de ese PR** | `main` no documenta el futuro antes de tiempo. |
+
+Excepción: los agentes nunca operan Git sin autorización explícita del usuario en esa tarea (regla de `AGENTS.md`), aunque el cambio sea solo de documentación.
+
+---
+
 ## 🌳 Estrategia de Ramas
 
 Se sigue una variante de **GitHub Flow** adaptada para trabajo con agentes.
@@ -38,7 +52,6 @@ Se sigue una variante de **GitHub Flow** adaptada para trabajo con agentes.
 | Rama          | Propósito                                                                                                                               |
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------|
 | `main`        | Rama de producción. Siempre estable, pasa todas las pruebas y está lista para desplegar.                                                |
-| `develop` *(opcional)* | Rama de integración donde se prueban características listas para testing. Si se usa, los merges a `main` se hacen vía release tags.   |
 | `feature/<issue-id>-<descripción-en-español>` | Nueva funcionalidad o mejora. Ej: `feature/42-buscar-clientes`.                                                                      |
 | `bugfix/<issue-id>-<descripción-en-español>` | Corrección de error. Ej: `bugfix/108-corregir-zona-horaria-calendario`.                                                                        |
 | `refactor/<issue-id>-<descripción-en-español>` | Refactorización que no cambia comportamiento. Ej: `refactor/55-simplificar-queries-prisma`.                                              |
@@ -46,9 +59,11 @@ Se sigue una variante de **GitHub Flow** adaptada para trabajo con agentes.
 | `chore/<issue-id>-<descripción-en-español>` | Tareas de mantenimiento, actualización de dependencias, configuración de CI, etc. Ej: `chore/12-actualizar-nextjs`.                    |
 | `experiment/<issue-id>-<descripción-en-español>` | Trabajo exploratorio que puede o no llevarse a `main`. Se elimina tras concluirse.                                                    |
 
-- **Nombre de rama**: debe comenzar con el tipo (en inglés), seguido del número de Issue (si existe) y una descripción corta en español en kebab-case, sin espacios.
-- Las ramas se crean siempre desde `main` (o `develop` si se usa) y se hacen push al remoto tan pronto como se tenga el primer commit (incluso si es vacío) para facilitar la asignación de tareas a agentes.
-- Los agentes pueden crear ramas automáticamente al ser asignados a un Issue.
+**GitHub Flow puro**: no existe `develop`. Todo lo que entra a `main` está listo para producción; la integración previa ocurre en la propia rama de feature.
+
+- **Nombre de rama**: debe comenzar con el tipo (en inglés), seguido del número de Issue (si existe) y una descripción corta en español en kebab-case, sin espacios. Sin Issue, se omite el número (`feature/nuevo-buscador`).
+- Las ramas se crean siempre desde `main` actualizado (`git pull --rebase`) y se hace push al remoto apenas haya un primer commit significativo, para respaldar el trabajo y permitir el PR temprano.
+- Ningún agente crea ramas por su cuenta: solo con autorización explícita del usuario en esa tarea (ver `AGENTS.md`).
 
 ---
 
@@ -92,16 +107,18 @@ feat(auth): agregar login con Google
 Closes #57
 ```
 
-Los agentes deben seguir esta convención al generar commits. En caso de duda, pueden usar `fix` o `feat` y dejar el cuerpo vacío; un humano puede enmendar posteriormente mediante `git commit --amend` si es necesario.
+Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta convención al hacerlo. En caso de duda, puede usar `fix` o `feat` y dejar el cuerpo vacío; un humano puede enmendar posteriormente mediante `git commit --amend` si es necesario.
+
+**El formato es obligatorio, no opcional**: el hook local `commit-msg` (husky + commitlint) rechaza cualquier mensaje que no cumpla la convención, y CI lo exige en cada PR (job `commitlint`). Un commit con formato inválido no puede existir ni en local ni en el remoto.
 
 ---
 
 ## 🔁 Proceso de Pull Request
 
-1. **Crear la rama** desde `main` (o `develop`).
+1. **Crear la rama** desde `main` (siempre).
 2. **Desarrollar** el cambio, haciendo commits frecuentes y significativos.
 3. **Push** la rama al remoto.
-4. **Abrir un Pull Request** dirigido a `main` (o `develop` si se usa).
+4. **Abrir un Pull Request** dirigido a `main`.
 5. El PR debe contener:
    - Título que siga la misma convención que los commits (tipo(scope): descripción en español).
    - Descripción que incluya:
@@ -120,11 +137,12 @@ Los agentes deben seguir esta convención al generar commits. En caso de duda, p
      - Impacto en documentación.
      - Que no se introduzcan dependencias innecesarias.
    - Los agentes pueden participar como revisores automatizados (ejecutando linters, pruebas, revisando estilo) pero la aprobación final debe ser humana para cambios que afecten arquitectura o lógica de negocio críticos.
-7. **CI obligatorio**: El PR no podrá fusionarse hasta que todas las verificaciones de CI pasen (tests, lint, build, type-check, security scan si existe).
+7. **CI obligatorio**: El PR no podrá fusionarse hasta que todas las verificaciones de CI pasen (tests, lint, build, type-check, commitlint, y en PRs la validación de BD sobre branch preview de Neon).
 8. **Merge**:
    - Se prefiere **Squash and merge** para mantener un historial lineal en `main`.
    - El mensaje del merge será el título del PR (que ya sigue la convención de commit).
    - Después del merge, la rama se elimina automáticamente (configuración de GitHub).
+   - En local, tras mergear: `git checkout main && git pull --rebase && git branch -d <rama>` para no dejar ramas muertas.
 9. **Despliegue** (si aplica): Tras el merge a `main`, el pipeline de CD despliega automáticamente a staging o producción según la configuración.
 
 ---
@@ -138,22 +156,23 @@ Los agentes deben seguir esta convención al generar commits. En caso de duda, p
 | **Planner** | Define qué se debe hacer, desglosa Issues, establece prioridades, crea roadmap.          |
 | **Architect** | Decide cómo se debe construir técnicamente: estructura, componentes, contratos, APIs, decisiones de diseño. |
 | **Developer** | Implementa lógica de backend, servicios, integraciones, APIs, validaciones, manejo de errores. |
-| **Frontend** | Construye interfaces, componentes de UI, experiencia de usuario, integración con APIs.   |
-| **Fast Developer** | Encargado de tareas pequeñas, rápidas y de bajo riesgo (ej: cambios de texto, ajustes de estilo). |
-| **Reviewer** | Evalúa código, verifica cumplimiento de convenciones, sugiere mejoras.                  |
+| **Frontend** | Construye interfaces, componentes de UI, experiencia de usuario, integración con APIs (usa las Skills `groasis-design` y `groasis-assets`).   |
+| **Reviewer** | Evalúa código, verifica cumplimiento de convenciones (exige `code-quality.md`), sugiere mejoras y propone correcciones de fondo ante hallazgos recurrentes.                  |
+| **UI-Curator** | Dueño del design system (`design-system/groasis/` en la raíz): adapta assets del port con la capa Salvia/Ámbar por sesiones con aprobación del usuario, aprende de sus decisiones y mantiene el sistema consumible por OpenDesign. Solo por invocación. |
 
-### Flujo típico de un agente
+### Flujo típico de un agente (solo ejecuta pasos Git con autorización explícita)
 
 1. **Asignación**: Un Issue se asigna a un agente (o a un equipo de agentes) basado en su rol y carga de trabajo.
-2. **Preparación**: El agente lee el Issue, revisa la documentación relacionada (`docs/`, `architecture.md`, `design.md`) y comprende los requisitos.
-3. **Rama**: Crea una rama siguiendo la convención (`feature/XX-descripción-en-español`).
-4. **Desarrollo**: Escribe código, ejecuta pruebas locales (`npm test`, `npm run lint`, etc.) y hace commits frecuentes siguiendo Conventional Commits (type en inglés, descripción en español).
-5. **Push y PR**: Sube la rama y abre un PR con la plantilla adecuada.
+2. **Preparación**: El agente lee el Issue, revisa la documentación relacionada (`docs/`, `architecture.md`) y comprende los requisitos.
+3. **Rama**: Solo con autorización explícita del usuario, crea una rama siguiendo la convención (`feature/XX-descripción-en-español`). Sin autorización, propone los cambios sin operar Git.
+4. **Desarrollo**: Escribe código, ejecuta pruebas locales (`npm test`, `npm run lint`, etc.) y hace commits frecuentes siguiendo Conventional Commits (type en inglés, descripción en español) — los commits reales solo con autorización.
+5. **Push y PR**: Solo con autorización explícita: sube la rama y abre un PR con la plantilla adecuada. Sin autorización, indica qué rama/PR habría que crear y espera.
 6. **Revisión**: Participa en la revisión (responde a comentarios, ajusta código) hasta obtener la aprobación.
 7. **Cierre**: Tras el merge, elimina la rama local y marca el Issue como completado.
 
 ### Límites de los agentes
 
+- No ejecutan operaciones Git (ramas, commits, push, merges, PRs) sin autorización explícita del usuario en esa tarea. Nunca (ver `AGENTS.md`).
 - No pueden decidir cambios de **arquitectura mayor** sin consulta previa con el Architect (humano o agente senior).
 - No deben introducir **dependencias nuevas** sin justificación y revisión.
 - No deben romper **APIs públicas** o **contratos** establecidos sin un plan de migración y aprobación explícita.
@@ -187,12 +206,9 @@ Una tarea (Issue) se considera **completa** cuando se cumplen todos los siguient
 
 ## 📦 Gestión de Versiones y Lanzamientos
 
-- Se utiliza **Versioning Semántico** (SemVer) para versiones públicas: `MAJOR.MINOR.PATCH`.
-- Los cambios que incluyan **BREAKING CHANGE** en el footer de los commits incrementan `MAJOR`.
-- Los cambios que agreguen funcionalidad backward-compatible incrementan `MINOR`.
-- Los cambios que solo incluyan fixes o documentación incrementan `PATCH`.
-- Los tags de versión se crean desde `main` después de que se haya acumulado un conjunto de cambios listo para release.
-- Opcional: usar GitHub Releases para generar notas de liberación automáticamente a partir de los commits convencionales.
+- El versionado es **manual** (sin tooling de changelog automático). SemVer para versiones públicas: `MAJOR.MINOR.PATCH`.
+- Los cambios que incluyan **BREAKING CHANGE** en el footer de los commits incrementan `MAJOR`; funcionalidad backward-compatible, `MINOR`; fixes o documentación, `PATCH`.
+- Cuando se acumule un conjunto listo para release, se crea el tag `vMAJOR.MINOR.PATCH` desde `main` y una GitHub Release con las notas derivadas de los Conventional Commits acumulados. No hay releases por cada PR.
 
 ---
 

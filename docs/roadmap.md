@@ -12,7 +12,7 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 
 **Dependencias:** Ninguna (fase fundacional).
 
-**Estado:** **Completada.** Todo lo fundacional está validado: repo Next.js 16 + TypeScript + App Router + Tailwind + shadcn/ui, Prisma 7 + Neon, Auth.js v5 (Google + Facebook + Email), Tenant resolution + RLS, proxy.ts, 45 tests Vitest pasando, build + type-check OK, workflow CI rediseñado (A1+B2 — branch preview de Neon en PRs, solo calidad de código en push a main; falta subir y verificar primer run).
+**Estado:** **Completada.** Todo lo fundacional está validado: repo Next.js 16 + TypeScript + App Router + Tailwind + shadcn/ui (base inicial de UI — superada por showcase-port el 2026-09-21), Prisma 7 + Neon, Auth.js v5 (Google + Facebook + Email), Tenant resolution + RLS, proxy.ts, 45 tests Vitest pasando, build + type-check OK, workflow CI rediseñado (A1+B2 — branch preview de Neon en PRs, solo calidad de código en push a main; falta subir y verificar primer run).
 
 **Tareas:**
 
@@ -44,7 +44,7 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - CRUD de Servicios: crear, editar, inactivar servicios del negocio.
 - CRUD de Horarios/Disponibilidad: definir horario de apertura/cierre por día, por profesional.
 - Agenda visual: vista de semana y día del profesional con espacios marcados.
-- UI profesional con el system design propio de Stitch + Tailwind (sin shadcn).
+- UI desde `showcase-port` (exportación) + tokens Salvia/Ámbar (`design-system/groasis/`) + `@base-ui/react` en primitives accesibles — ver Skills `groasis-design` / `groasis-assets`.
 - Server Components para el dashboard y la agenda.
 - Navegación básica entre módulos.
 
@@ -88,22 +88,22 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 
 **Dependencias:** Fase 2 (Motor de disponibilidad, Reservas).
 
-**Diseño:** La pantalla principal del cliente ha sido definida en `docs/design.md`. Estructura de 4 bloques invisibles, sistema de colores de disponibilidad, cards con iconos ✓/✗, popup de reserva, filtros de rango para día y horario.
+**Diseño:** La pantalla principal del cliente está definida en `docs/screens.md` (composición Hero + Header + Explorer + B2B/Footer, UX vigente) con identidad en `docs/design.md` (Salvia/Ámbar). La UI se construye desde la plantilla `showcase-port` vía la Skill `groasis-assets` (ver Skill `groasis-design` para el flujo completo).
 
 **Tareas:**
 
 - Portal público del cliente: descubrimiento básico del negocio y sus servicios.
 - Selector de turno para cliente: filtra por disponibilidad real.
-- Flujo de reserva sin login: el cliente reserva con su nombre y contacto.
+- Flujo de reserva: por sitio con cuenta, por WhatsApp sin cuenta (el bot pide mínimos en chat). Sin formulario previo.
 - Confirmación por email al cliente (proveedor: Resend o similar).
-- Identidad mínima del cliente: registro ligero sin cuenta obligatoria.
+- Identidad mínima del cliente: `User` siempre; `WhatsappContact.phoneNumber` como puente cross-channel (ver `docs/drafts.md` §6).
 - Las reservas del cliente convergen en la misma agenda del profesional.
 
 **Riesgos:**
 
 - El portal público necesita SSR + SEO → requiere Server Components configurados.
-- El flujo sin login requiere un mecanismo de identidad mínima que no sea complejo.
-- El diseño de 4 bloques requiere integración con librería de mapas → evaluar opciones (Mapbox, Leaflet, Google Maps).
+- El flujo con cuenta + WhatsApp sin cuenta requiere el mecanismo de identidad mínima (`User` + `WhatsappContact`, ver `docs/drafts.md` §6).
+- La UI se construye desde `showcase-port` (plantilla terminada) con la identidad Salvia/Ámbar; la UI anterior del producto está obsoleta y se reescribe.
 
 ---
 
@@ -189,7 +189,7 @@ Fases progresivas e iterativas. Cada fase entrega un valor concreto y verificabl
 - Dashboard con métricas: turnos atendidos, ocupación, facturación aproximada.
 - Fuentes de reservas: webapp, WhatsApp, manual.
 - Clientes nuevos vs. recurrentes (identidad mínima).
-- Gráficos simples y accesibles (componentes propios del system design de Stitch, en Space Mono/tokens).
+- Gráficos simples y accesibles (componentes propios del sistema UI).
 - Información accionable, no abundancia de estadísticas.
 - Server Components para renderizar datos agregados del servidor.
 

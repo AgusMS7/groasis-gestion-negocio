@@ -491,37 +491,18 @@ Las rutas API deben incluir headers de seguridad apropiados cuando devuelvan dat
 
 Basado en el análisis del proyecto, aquí están las áreas donde otros agentes pueden enfocarse para mejorar la calidad del código:
 
-### 10.1. Inmediatas (Alta Prioridad)
+### 10.1. Completadas (archivadas)
 
-1. ~~**Completar el archivo `globals.css`**~~ → **HECHO (2026-09-04)**: `src/app/globals.css` reescrito con las variables CSS (tokens) del system design de Stitch (`docs/design.md`): modo oscuro `:root` + claro `html.light`, sombras, radios, tipografías, Material Symbols, `@theme` (Tailwind v4), `@custom-variant dark`, componentes y utilidades tipográficas.
+Las tareas de mejora que originaron este documento (globals.css, setup, pruebas Vitest,
+Zod como patrón único, validación en auth actions) están todas HECHAS. El detalle histórico
+vive en `docs/history-2026-09.md`. No agregar acá nuevas tareas: el trabajo futuro va al
+roadmap o a issues, no a este estándar.
 
-2. ~~**Documentar variables de entorno y setup**~~ → **HECHO (2026-09-04)**: creado `docs/setup.md` (variables `.env`, roles BD/RLS, Auth.js, comandos, stack UI, CI/CD, troubleshooting).
+### 10.2. Criterio para futuros agentes
 
-3. ~~**Implementar pruebas básicas**: Añadir pruebas unitarias para funciones críticas en `src/lib/`.~~ → **HECHO** (2026-09-03): Vitest configurado + 45 tests en `src/lib/tenant/` y `src/lib/validators/` (`slug`/`tenant`, `errors`, `index`, `auth`).
-
-4. ~~**Mejorar manejo de errores en auth actions**: El archivo `src/lib/auth/actions.ts` tiene validaciones básicas pero podría mejorarse con esquemas Zod.~~ → **HECHO** (2026-09-03): `register()` ahora valida con `registerSchema` de `src/lib/validators/auth.ts`.
-
-5. ~~**Consolidar patrones de validación**: Usar consistentemente Zod para validación en todas las entradas de usuario.~~ → **HECHO** (2026-09-03): Zod 4 instalado como dependencia directa; schemas en `src/lib/validators/` (`tenant.ts`, `auth.ts`); el proxy (Edge) usa el mismo schema de slug. Los helpers manuales de `slug.ts` se eliminaron.
-
-### 10.2. Mediana Prioridad
-
-1. **Extraer lógica compleja de componentes**: Algunos componentes podrían beneficiarse de la extracción de lógica a hooks custom o utils.
-
-2. **Optimizar queries de Prisma**: Revisar y optimizar queries para asegurar que usen índices apropiados y seleccionen solo lo necesario.
-
-3. **Añadir logging estructurado**: Implementar logging para eventos importantes y errores.
-
-4. **Crear más componentes reutilizables**: Identificar patrones repetidos en UI y convertirlos en componentes reutilizables.
-
-### 10.3. Baja Prioridad (para fases futuras)
-
-1. **Implementar caching estratégico**: Añadir caching para operaciones frecuentes que no cambian frecuentemente.
-
-2. **Implementar rate limiting**: Proteger endpoints críticos contra abuso.
-
-3. **Añadir feature flags**: Para lanzamiento gradual de funcionalidades.
-
-4. **Mejorar accesibilidad (a11y)**: Revisar y mejorar la accesibilidad de los componentes del system design propio (constructor de `focus-visible`, ARIA, controles personalizados como checkbox/slider/toggle) más allá de lo que brinda la primitiva `@base-ui/react` por defecto.
+Si el reviewer detecta un problema recurrente no cubierto por este estándar, lo propone como
+ampliación del estándar (vía Planner y con aprobación del usuario), no como parche local.
+El estándar crece por decisión, no por acumulación.
 
 ---
 
@@ -534,4 +515,4 @@ El agente Reviewer utilizará este documento como referencia para evaluar las co
 Recuerde: El objetivo no es la perfección inmediata, sino una mejora continua y consistente en la calidad del código a medida que el proyecto evoluciona.
 
 ---
-*Documento mantenido por el equipo de Groasis. Última actualización: $(date)*
+*Documento mantenido por el equipo de Groasis.*

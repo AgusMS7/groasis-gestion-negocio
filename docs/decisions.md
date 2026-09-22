@@ -14,7 +14,7 @@ Este documento registra las decisiones técnicas y de producto más relevantes, 
 | Lenguaje | TypeScript |
 | ORM / BD | Prisma + PostgreSQL |
 | Auth | NextAuth.js (Google OAuth + JWT + roles por tenant) |
-| UI | Sistema de diseño propio "Ateliers de Autor & Cuidado Botánico" (Stitch) + Tailwind CSS. ✓ ~~shadcn/ui~~ (descartado 2026-09-04) |
+| UI | **showcase-port** (plantilla de assets, export vía `tools/export-component.ps1`) + Tailwind CSS v4 + `@base-ui/react` (primitives accesibles). Iconos: SVG inline provenientes del port (sin librería npm). ShadcnSpace **obsoleto** (2026-09-21); `components.json` **eliminado** (2026-09-21). |
 | Client-side state | TanStack Query (React Query) |
 | Real-time | Pusher o Ably (channels por tenant) |
 | BD serverless | Neon (Postgres serverless) |
@@ -44,9 +44,21 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 7. **NextAuth.js.** Solución probada para autenticación en el ecosistema Next.js. Soporta OAuth social (Google), sesiones JWT y permisos basados en roles — necesario para diferenciar profesional, cliente y administrador dentro del mismo tenant.
 
-8. ~~**shadcn/ui + Tailwind.**~~ **SUPERSEDIDO (2026-09-04).** El usuario eligió como identidad definitiva el sistema de diseño **"Ateliers de Autor & Cuidado Botánico"** (variante Neo-Swiss Atelier, generado con Google Stitch), definido en `docs/design.md`. Groasis **no** usa shadcn/ui como base: componentes propios sobre tokens CSS (esquinas rectas, sin bordes, Micro Symbols / Material Symbols Outlined), con Tailwind v4 y opcional `@base-ui/react` solo para primitives accesibles. El motivo original (acelerar sin gastar en diseño base) queda cubierto por la espec de Stitch, que es la fuente de autoridad. **Estado de implementación (2026-09-04):** `lucide-react`, `shadcn` (CLI) y `tw-animate-css` eliminados; `material-symbols` instalado; tokens + utilidades + componentes del system design materializados en `src/app/globals.css` y `src/components/ui/button.tsx` (§6.6).
+8. **showcase-port como base de UI (supersede ShadcnSpace, 2026-09-21).** Los componentes
+   del producto se exportan desde la plantilla vanilla `showcase-port`
+   (`tools/export-component.ps1`) y se adaptan con los tokens Salvia/Ámbar
+   (`design-system/groasis/`). Prohibido recrear lo exportable e introducir identidad vieja.
+   `@base-ui/react` cubre las primitivas accesibles (menú, dialog, switch, slider…). El
+   registro de `components.json` (shadcn-space) quedó inerte y fue **eliminado** el
+   2026-09-21 (no hay CLI shadcn en uso). Esto acelera el desarrollo manteniendo control
+   total sobre el look.
 
-9. **TanStack Query.** Gestión del estado del servidor del lado del cliente. Elimina la carga manual de estados de carga, errores y caché de la agenda. El profesional ve siempre la información actualizada sin esfuerzos de sincronización manual.
+9. **TanStack Query (declarado, no instalado).** Gestión del estado del servidor del lado
+   del cliente prevista para la agenda. Elimina la carga manual de estados de carga, errores
+   y caché. **No está en `package.json` todavía**: la pantalla inicial usa mocks sin
+   server-state real; se instala cuando exista una capa de datos real que consumir. El
+   stack tabla-superior lo lista como capa prevista, con esta nota como regla de
+   instalación.
 
 10. **Pusher / Ably.** Servicios gestionados de real-time con free tiers. Canales por tenant permiten que cada barbería tenga su propia dimensión de actualización en vivo sin mezclar eventos de otros negocios.
 
@@ -80,7 +92,11 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 4. **NextAuth.js vs. auth自建.** NextAuth.js es robusto y rápido de implementar, pero su flexibilidad para autenticación sin proveedor social puede requerir workarounds. Se acepta este trade-off por la velocidad que aporta.
 
-5. ~~**shadcn/ui como base de UI.**~~ **SUPERSEDIDO (2026-09-04).** No es un framework de componentes "completo" como Material UI o Ant Design. Requiere construir los componentes desde una base, lo que da más control pero más trabajo inicial. Se acepta porque la experiencia de usuario de Groasis debe ser propia, no genérica. *(Este argumento —"la experiencia debe ser propia"— se mantiene y es exactamente lo que motivó adoptar el system design de Stitch en lugar de shadcn; ver decisión 8 y `docs/design.md`.)*
+5. **showcase-port como base de UI (supersede ShadcnSpace).** Componentes de plantilla
+   vanilla que se exportan al proyecto (copy-paste con `tools/export-component.ps1`),
+   sin dependencia npm. Permite arrancar con UI funcional sin construir cada componente
+   desde cero, manteniendo control total para personalizar con los tokens Salvia/Ámbar.
+   ShadcnSpace quedó obsoleto el 2026-09-21.
 
 ### Decisión de estrategia de multitenancy
 
@@ -335,6 +351,13 @@ Al tocar "Reservar" se abre un modal con:
 - Resumen en tiempo real
 - Dos botones: "Reservar en sitio" (primario) y "WhatsApp" (secundario)
 
+> **Decisión de diseño (FINAL): el barbero NO tiene rating.** Solo la barbería
+> tiene rating (fuente `MapsInfo`, del negocio). No es posible obtener el rating
+> de un barbero individual vía el rating de Google Maps, por lo que no se modela
+> ni se muestra rating por profesional en ninguna parte del proyecto. En el
+> selector de barbero, estos se listan **solo por su nombre** (sin estrellas ni
+> puntaje).
+
 ### Filtros de rango
 
 - **Día:** Slider con dos puntos. Desde (hoy, mañana, etc.) hasta (sin límite). Permite definir un rango o no filtrar.
@@ -369,132 +392,9 @@ Al tocar "Reservar" se abre un modal con:
 
 ### Documentación completa
 
-El diseño detallado de la pantalla principal se encuentra en `docs/design.md`.
+El diseño detallado de la pantalla principal se encuentra en `docs/screens.md`.
 
 ---
-
-## Decisión de paleta de colores
-
-### Qué se decidió
-
-Paleta oficial de 12 colores para Groasis:
-
-| HEX | Color | Rol |
-|---|---|---|
-| `#144b53` | Teal oscuro | Primary / background dark |
-| `#227883` | Teal medio | Primary |
-| `#5ec0a3` | Menta claro | Accent / disponible |
-| `#96d5c9` | Menta suave | Surface |
-| `#baded5` | Menta muy claro | Background light |
-| `#a0f9f9` | Cian brillante | Highlight |
-| `#ff8d42` | Naranja cálido | Accent / dorado |
-| `#ffc89a` | Durazno claro | Surface cálido |
-| `#593c3c` | Marrón oscuro | Texto principal |
-| `#ea1717` | Rojo | Error / destructive |
-| `#f1a600` | Dorado/ámbar | Accent premium |
-| `#27b32b` | Verde | Success / disponible |
-
-### Por qué se eligió
-
-1. **Teal = oasis.** Los tonos teal evocan agua, calma y frescura — conecta directamente con el nombre "Groasis" (oasis donde convergen canales).
-
-2. **Naranja/dorado = barbería.** El naranja cálido y el dorado transmiten elegancia, calidez y sofisticación — cualidades asociadas a las barberías de calidad.
-
-3. **Menta = modernidad.** Los tonos de menta dan un feel fresco, limpio y actual — sin ser genérico como el azul de muchas startups.
-
-4. **Marrón oscuro = texto cálido.** En lugar de negro puro, el marrón oscuro (#593c3c) da calidez a la interfaz y mantiene buena legibilidad.
-
-5. **Combinación única.** La mezcla de teal + naranja/dorado es inconfundible y memorable. No se parece a ninguna app de gestión genérica.
-
-### Alternativas evaluadas
-
-| Alternativa | Razón de descarte |
-|-------------|-------------------|
-| Paleta azul genérica (Tailwind blue) | No transmite oasis, ni barbería, ni elegancia. Demasiado "tech startup". |
-| Paleta verde puro | Podría funcionar para "oasis" pero pierde la elegancia de la barbería. |
-| Paleta oscura con dorado | Demasiado formal, no transmite calma ni frescura. |
-
-### Consecuencias
-
-**Diseño:**
-- La paleta define la identidad visual completa de la app
-- Los colores de disponibilidad (verde/ámbar/rojo) están integrados en la paleta
-- El dark mode usará los tonos teal oscuro como base
-- El light mode usará los tonos de menta como superficies
-
-**shadcn/ui:**
-- El style "New York" con esta paleta dará una UI elegante y moderna
-- Los colores primarios serán los tonos teal
-- Los accent serán los tonos naranja/dorado
-
-**Tailwind:**
-- Los colores se mapean directamente a la config de Tailwind
-- Se pueden generar escalas completas (50-950) a partir de estos colores base
-
-### Decisión de dark mode
-
-**Qué se decidió:** Paleta dark mode de 13 colores derivada de la paleta light usando principios de teoría del color.
-
-**Principios aplicados:**
-1. **Sin negro puro.** Background `#0a1a1a` con tinte teal, no #000000
-2. **Texto off-white.** `#e0e0e0` en lugar de #ffffff para reducir fatiga visual
-3. **Elevación por luminosidad.** Superficies más altas = más claras
-4. **Aumento de saturación.** Colores de disponibilidad más brillantes en dark
-5. **Superficies con tinte.** Superficies dark mantienen tinte teal de la marca
-6. **Contraste WCAG.** Todos los pares pasan AA (4.5:1 mínimo)
-
-**Colores dark generados:**
-
-| HEX | Rol | Equivalente light |
-|---|---|---|
-| `#0a1a1a` | Background | `#baded5` |
-| `#0f2424` | Card | `#ffffff` |
-| `#153030` | Surface 2 | `#f8f8f8` |
-| `#1a3a3a` | Border | `#dcdeDA` |
-| `#e0e0e0` | Texto principal | `#593c3c` |
-| `#a0a0a0` | Texto secundario | `#7a7a7a` |
-| `#70e0b0` | Accent disponible | `#5ec0a3` |
-| `#88c8a8` | Surface teal | `#96d5c9` |
-| `#ffb866` | Accent dorado | `#ff8d42` |
-| `#ffc080` | Surface cálido | `#ffc89a` |
-| `#ff5555` | Error | `#ea1717` |
-| `#ffcc33` | Accent premium | `#f1a600` |
-| `#55dd55` | Success | `#27b32b` |
-
-**Por qué se aplicaron estos principios:**
-- El negro puro (#000000) causa fatiga visual y problemas en OLED
-- El blanco puro (#ffffff) sobre fondo oscuro genera "halation" (el texto parece brillar)
-- Los colores saturados se ven más intensos en fondos oscuros, por eso se aumenta brillo
-- Las superiores con tinte teal mantienen la identidad de marca en ambos modos
-
-### Decisión de paleta del logo
-
-**Qué se decidió:** Paleta de 4 colores para el logo, derivada de la paleta oficial.
-
-| HEX | Color | Elemento |
-|---|---|---|
-| `#686766` | Gris metal | Navajas — acero, herramientas, barbería |
-| `#227883` | Teal | Oasis — agua, calma, corazón de la marca |
-| `#429b6e` | Verde | Planta — naturaleza, crecimiento, frescura |
-| `#282f32` | Gris oscuro | Borde/texto — legible, profesional, marco del logo |
-
-**Por qué se eligió:**
-
-1. **Gris metal para navajas.** Acero real, herramientas de barbero. Neutral pero preciso.
-
-2. **Teal para oasis.** Es el color central de la marca. Agua, calma, el corazón de Groasis. Mismo color que la UI.
-
-3. **Verde para planta.** Naturaleza, crecimiento. Contraste claro con el teal (verde vs azul-verde).
-
-4. **Gris oscuro para borde/texto.** Marco sólido, legible, profesional.
-
-**Alternativas evaluadas:**
-
-| Alternativa | Razón de descarte |
-|-------------|-------------------|
-| Azul `#2e80b7` para oasis | No es teal — desconectado de la identidad de marca |
-| Marrón `#593c3c` para navajas | El usuario prefirió gris metálico (acero real) |
-| Dorado `#c9a96e` para navajas | El usuario prefirió gris neutro |
 
 ---
 
@@ -709,10 +609,167 @@ El workflow CI (`.github/workflows/ci.yml`) usa la estrategia **A1 + B2**:
 
 ---
 
-## Decisiones futuras por tomar
+## Redefinición de la main page (2026-09-05) — supersede 4 bloques
 
-Se irán documentando conforme se tomen. El criterio para documentar una decisión: si afecta la arquitectura, la experiencia de usuario o la estructura del código, merece registro aquí.
+**Qué se decidió:** se reemplaza el layout de 4 bloques (Filtros / Mapa / Mejor opción / Resultados, sliders dobles, semáforo verde/amarillo/gris) por **Hero + Header + Explorer + B2B/Footer** (detalle en `screens.md`).
 
-Cualquier decisión debe poder responder:
+### 1. Hero 100vh + header transparente→sólido
+- Hero solo Qué/Dónde/Cuándo + CTA `Descubrir ↓` (se descartó `Reservar` porque promete compromiso cuando el hero solo busca; `Descubrir` invita a explorar sin filtros).
+- Sin login/registro en hero. Header siempre presente pero transparente sobre hero (se descartó "sin header hasta scrollear" por romper login/back y por CLS).
+- Filtros rápidos setean los específicos (única fuente de verdad). Vacío = sin filtro.
 
-> ¿Esto hace que Groasis sea mejor gestionando y automatizando la relación entre el negocio y sus clientes, o estamos construyendo otra cosa?
+### 2. Cuenta: sitio exige, WhatsApp no (cambio de producto)
+- Reserva por sitio **exige cuenta básica** (cambio vs requirements viejo donde se podía sin login). WhatsApp **sin cuenta en web**; el bot pide mínimos en chat (nombre/apellido/edad) más adelante. De eso no nos ocupamos ahora.
+- Se avisa upfront en el popup (`Para reservar por acá necesitás cuenta`), nunca como error al final (costo sorpresa descartado).
+- Se descartó formulario desplegable previo a WhatsApp (fricción doble: escribir datos en web para igual hablar con el bot). Si el bot es inteligente, que pida él.
+- Copy: "asistente que confirma tu turno", no "bot inteligente/IA" (confianza por capacidad, no hype). Transparencia: aclarar que es automático, no el barbero.
+- Auth wall = **mismo modal cambia a estado auth** + persistencia URL/localStorage (se descartó modal-sobre-modal por foco/a11y, y redirect con pérdida).
+- **Pendiente Architect (bloqueante de bot, no de maquetar):** identidad WhatsApp (`User` vs `WhatsappContact`), `BookingSource WEB/WHATSAPP`, bot que continúa con contexto en vez de reiniciar, número origen (`Tenant.phone`), costos/límites WhatsApp Cloud API vs `wa.me` gratuito.
+
+### 3. Mapa gratuito + rating solo en card
+- Leaflet + OSM (sin key, sin billing) protagonista, mapa un poco más central como diferenciador. Google **solo** rating en card con atribución; sin rating sobre pins (restricción overlay + ruido).
+- Ubicación: Geolocation API + texto libre para MVP (Places Autocomplete diferido por costo). Proyecto 100% gratuito como constraint.
+- Pins chicos; hover/click abre minicard. `Mostrar más` pagina cards y pinta pins progresivamente (escala ciudad, nunca todo de golpe). Sincronía hover card↔pin.
+
+### 4. Cards: misma base, glifo, 4 secciones, Priorizar dentro del bloque
+- 4 bloques viejos eran demasiada info de golpe → 3 zonas (mapa + cards + filtros en header) + hero/B2B.
+- Semáforo verde/amarillo/gris descartado (genérico, inaccesible solo-color, obliga a aprender leyenda). Sliders dobles descartados (no táctiles, no accesibles, "extremos al borde = sin filtro" incomprensible). Excepción: día/hora sí necesita rango (reservar punto exacto casi nunca encuentra) → va a prueba calendario-rango + timeline (ver punto 6).
+- Diferenciador elegido: **glifo plenitud monocromo** `●/◐/○` (opciones evaluadas: A plenitud, B bloque-habla, C racha `2/3`; se combinan A+B). Recomendada = mismo glifo + aro exterior (halo). Un componente `FitGlyph(fit, recommended)` en pin y en esquina superior-izquierda de card. `Recomendada` mejor que "Mejor opción" (transparente si se explica criterio).
+- Secciones con divisorio sutil (texto 4 veces, no por card): `Recomendada (una, mayor) / Coincidencias / Coincidencia parcial / Seguir explorando` (se eligió sobre `Para otra ocasión`; se descartó `No disponible` por negativo; transmite "otro servicio/otro momento").
+- **Bloques fijos por disponibilidad + `Priorizar por` dentro del bloque** (se descartaron 4 botones de "ordenar" que High expectation = reordenar todo; como solo cambia la Recomendada se llamaba a confusión → se renombró a Priorizar; default `Favoritos > Rating > Precio > Distancia` + toggle `Solo favoritas`). Una parcial barata nunca salta sobre una completa.
+- Principio: **nunca descartar, solo degradar** (se descartó card gris apagada/inerte: la no ajustada muestra horario real para invitar a pagar/viajar/ir en otro horario sin volver a filtros). Toda card accionable; el popup pre-configura lo más cercano.
+- Minicard = botón sin botones internos (a11y: botón-dentro-de-botón inválido), sin rating, solo filtrados (faltante apagado, sin ✗), ♥ display-only (se marca desde card). Click abre popup directo.
+
+### 5. Filtros específicos (orden cerrado)
+`Buscar local destacada (sugerencias: favoritas, últimas, cercanas — a detallar) > Servicios > Cuándo > Distancia > Precio`. Colapsable a pills + lupita. Distancia single `Hasta X km`; precio single `Hasta $X` sobre **suma de elegidos** (ej: 3500+2000=5500; el máximo manda). Búsqueda solo local específico.
+
+### 6. Cuándo en prueba
+Calendario-rango (1 mes mobile, 2 desktop, pasado off, click1→hover preview→click2, presets Hoy/Mañana/Finde/Semana/Sin límite, librería candidata `react-day-picker` MIT) + timeline 24h con franjas arrastrable + resumen + conteo en vivo. Fallback: Desde/Hasta nativos. Usuario escéptico → queda en prueba con asset/inspiración a buscar.
+
+### 7. Popup (orden cerrado)
+Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién (colapsado, solo nombre, sin rating — decisión final) > Resumen sticky > Confirmar/WhatsApp. Cierre X/fuera/Esc + foco atrapado; mobile bottom-sheet. Card lleva `Reservar` (sublabel `con cuenta` fuera del botón) + `WhatsApp` ancho completo secundario (transmite "más fácil"; layout a validar; interino toast "en desarrollo"; futuro `wa.me` con contexto tenant+elegidos+rango).
+
+**Por qué global:** reducir info de golpe, bajar fricción real (no sliders ciegos), no mentir con disponibilidad, no sorprender con cuenta, escalar a ciudad sin cargar todo, mantener proyecto gratuito.
+
+---
+
+## Decisión: Limpieza del middleware — rutas muertas (2026-09-22)
+
+**Qué se decidió:** quitar del `proxy.ts` las redirecciones a `/dashboard` y `/login` (rutas que ya no existen tras la migración a modal de login y la definición de dashboard como Fase 1), y eliminar `/portal.html` de `isPublicRoute`. El middleware queda solo para lo necesario hoy: extraer tenant slug y verificar auth básica.
+
+**Por qué:** las páginas `/login` y `/dashboard` fueron eliminadas en el reset UI (2026-09-21). `/portal.html` fue retirado. Mantener esas rutas genera redirecciones a 404. El happy path `/` no pasa por el middleware; el modal de login decide por su cuenta.
+
+**Alternativas evaluadas:**
+1. Quitar redirecciones (elegida) — simple, alineada con la decisión de modal.
+2. Restaurar rutas placeholder — código muerto temporal que hay que limpiar después.
+3. Mantener `/login` como ruta real — contradice la decisión de modal.
+
+**Consecuencias:**
+- `proxy.ts` solo extrae tenant slug y verifica auth general (no redirige a rutas específicas).
+- El modal de login se auto-gestiona (ya lo hace).
+- Si algo dependía de esas rutas, falla silenciosamente (verificado: no hay dependencias).
+- **Tarea para Developer:** implementar la limpieza del proxy tras esta decisión.
+
+---
+
+## Decisión: Iconos externos — excepción SOLAR / CC BY 4.0 (2026-09-22)
+
+**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg`. Se registra como excepción en `docs/drafts.md` con licencia y obligación de atribución.
+
+**Por qué:** los iconos del port no cubren las necesidades específicas del Hero (GPS, herramientas de estética). SOLAR es open-source con licencia clara (CC BY 4.0 = obligación de atribución, no comercial restrictivo).
+
+**Alternativas evaluadas:**
+1. Aprobar con atribución diferida a M6 (elegida) — footer con créditos de iconos.
+2. Rechazar — buscar alternativas del port (puede no existir equivalente).
+3. Aprobar sin atribución — viola la licencia CC BY 4.0.
+
+**Consecuencias:**
+- `docs/drafts.md` registra la excepción con IDs, licencia y motivo.
+- **M6** incluye sección de créditos en el footer (atribución de iconos SOLAR).
+- Si el usuario rechaza después, se buscan alternativas del port para los 6 iconos.
+- **Tarea para Frontend:** agregar la sección a `docs/drafts.md`.
+
+---
+
+## Decisión: Animación CTA diferida a M6 (2026-09-22)
+
+**Qué se se decidió:** diferir la animación "fade+slide" del CTA `Descubrir ↓` hacia explorer a **M6** (junto al resto del pulido de animaciones). M1 queda con el CTA funcional (ancla a `#explorer`) sin la animación.
+
+**Por qué:** la animación es pulido visual, no funcionalidad core. M6 es el lugar natural de animaciones (incluye `prefers-reduced-motion`, motion design completo). M1 ya tiene el CTA funcional.
+
+**Alternativas evaluadas:**
+1. Diferir a M6 (elegida) — respeta separación de hitos; M6 cierra animaciones.
+2. Implementar ahora — cumple M1 al 100%, pero puede requerir ajustes en M6.
+
+**Restricción:** cualquiera debe respetar las reglas del port (verbatim, sin animaciones inventadas) y `prefers-reduced-motion`.
+
+**Consecuencias:**
+- `progress.md` actualiza el criterio de fin de M1: CTA funcional, animación pendiente en M6.
+- M6 incluye animación hero→explorer en su alcance.
+- No es bloqueante para el cierre de M1.
+
+---
+
+## Decisión: Dependencia `@base-ui/react` reservada (2026-09-22)
+
+**Qué se decidió:** mantener `@base-ui/react` (^1.7.0) instalada como dependencia reservada para M2+ (primitives accesibles: menú, dialog, switch, slider). Documentar en `package.json` o comentario que está reservada. **Desinstalar `tailwind-merge`** (dependencia muerta comprobada, sin usos).
+
+**Por qué:** `@base-ui/react` es el stack declarado para primitives accesibles (`decisions.md` § Stack). Instalarlo ahora es coherente con la arquitectura; se usará en M2+ (header, popup, filtros). `tailwind-merge` ya no se importa en ningún lado (`cn` de `src/lib/utils.ts` volvió a clsx puro).
+
+**Consecuencias:**
+- `@base-ui/react` queda en `package.json` con comentario de reserva.
+- `tailwind-merge` se desinstala (`npm uninstall`).
+- `motion`, `react-day-picker`, `date-fns` se mantienen reservadas para M2/M5 (no tocar).
+- **Tarea para Developer:** desinstalar `tailwind-merge`, documentar reserva de `@base-ui/react`.
+
+---
+
+## Decisión: Login como modal con steppers (2026-09-21)
+
+**Qué se decidió:** el login/registro se presenta como **modal** dentro del popup de reserva
+(o desde el header), usando los steppers del showcase
+(`showcase-port/pages/navigation/stepper.html`, export vía Skill `groasis-assets`). Resuelve
+el pendiente #3 de `screens.md`.
+
+**Por qué:** mantiene la regla UX "sin modal-sobre-modal" (el popup cambia a estado auth
+en el mismo overlay, conservando filtros y elecciones con URL + localStorage) y evita
+recrear la página de login que se borró en el reset UI. El stepper guía al usuario paso a
+paso (email/datos → cuenta) sin navegar fuera de la reserva.
+
+**Alternativas descartadas:** página de login dedicada (navegación + pérdida de contexto del
+popup); modal-sobre-modal (foco/a11y); redirect con pérdida de estado.
+
+**Consecuencias:** los hilos de auth de Fase 0 (`src/lib/auth/`) se reutilizan tal cual; el
+modal usa la misma validación Zod (`src/lib/validators/auth.ts`). No hay página `/login`
+nueva por ahora.
+
+---
+
+## Decisión: Jerarquía del ámbar en la pantalla principal (2026-09-21)
+
+**Qué se decidió:** la jerarquía del "único ámbar por vista" (DESIGN.md §1/§4) entre el CTA
+del hero (`Descubrir`), `Reservar` de las cards y `Confirmar reserva` del popup la resuelve
+**Frontend** vía la Skill `groasis-design` al maquetar cada hito. El criterio es: un solo
+ámbar por zona de decisión; el resto en salvia secundario/ghost.
+
+**Por qué:** es una decisión visual que depende de la composición real (qué acción domina
+cada zona), no una directiva que pueda fijarse a priori sin verla.
+
+**Consecuencias:** no es bloqueante; se define en M1 (hero), M3 (cards) y M5 (popup) sobre
+el layout real, y si emerge un principio reutilizable se propone a `design.md` con
+confirmación.
+
+---
+
+## Design System Forest Green + Terracota (2026-09-05) — SUPERSEDED
+
+El 2026-09-05 se decidió reemplazar el dark mode genérico de ShadcnSpace por un sistema
+Forest Green + Terracota extraído de `stitch_mainpage.html` (identidad propia, light mode
+default, táctil, Material Symbols). Motivó: identidad de "cuidado personal", legibilidad
+de datos y consistencia táctil.
+
+**Supersesión (2026-09-20):** todo lo visual de esta decisión está obsoleto. La identidad
+vigente (Salvia + Ámbar, DM Serif/Manrope/Inter) vive en `docs/design.md`; el procedimiento
+en la Skill `groasis-design`. Se conserva acá solo el registro de que la decisión existió y
+por qué. Detalle histórico en `docs/history-2026-09.md`. Lo que sobrevive de esta época es
+únicamente el UX (`docs/screens.md`), no la piel.
