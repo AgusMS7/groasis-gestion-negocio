@@ -1,7 +1,8 @@
 # Archivo histórico — Groasis (hasta 2026-09-20)
 
-Registro consultable, fuera del flujo diario. Lo vigente vive en los 12 documentos de
-trabajo; acá solo historia y backlog rescatado.
+Registro consultable, fuera del flujo diario. Lo vigente vive en los documentos de
+trabajo (lista canónica en `AGENTS.md`, sección Documentación); acá solo historia y
+backlog rescatado.
 
 ---
 
@@ -309,7 +310,7 @@ todos resueltos el mismo día.**
 - **Homoglifo cirílico** `cuandо:` → `cuando:` en `src/lib/validators/search.ts`
   (U+043E; único encontrado en todo `src/` por barrido de bytes).
 - **Mojibake** en 5 comentarios de `src/app/port.css` (líneas 2, 3768, 3772,
-  3826, 3832: `â€”`, `Â§`, `DÃ³nde`, `anulÃ³`) → corregidos.
+  3826, 3832: `‐`, `§`, `Dónde`, `anuló`) → corregidos.
 - **`parseHeroFilters` all-or-nothing** → rewrite fail-soft por campo en
   `src/lib/hero-params.ts`: constante única `MAX_DONDE_LENGTH = 120`, validación
   independiente de `dia`/`franja`/`lat`/`lng`; el hook acota `setDonde` con
@@ -458,3 +459,124 @@ enforcement. El árbol sucio previo (28 modificados + 24 untracked) se partió e
   workflow.md + dbml-reference.md + history-2026-09.md — mientras que
   `AGENTS.md` aún dice "12 listados en el planner"; verificar si `dbml-reference.md`
   pertenece al conjunto oficial o es drift.
+
+---
+
+## Sesión de diseño Hero `/` (2026-09-23)
+
+Informe `informe-sesion-hero.md` (raíz del workspace) consumido y eliminado; el conocimiento
+se distribuyó a su hogar: composición a `screens.md`, decisión/excepción a `decisions.md`,
+pendientes a `progress.md`.
+
+- **Decisiones de la sesión (Frontend + usuario):** mínimo texto + iconos/animación para
+  comunicar; chips con dibujo (tijera/espejo/ojo/palette/cara), no letras; X por campo sin
+  empujar layout; CTA `Descubrir` como 4° segmento del box (difió el CTA en fila de
+  `screens.md`, actualizado); foto real `hero.webp` + velo negro (descartada ilustración de
+  mapa); wording rubro-neutro (H1 «Encontrá tu lugar. Tu estilo.»); iconos del port primero,
+  Solar solo si falta (excepción ya en `decisions.md`).
+- **Excepciones aprobadas (documentadas en código):** (1) blanco sobre Ámbar 600 (3.2:1,
+  válido solo para texto grande; alternativa que pasa todo: `#B45F05`); (2) sombra de texto
+  mínima (`0 1px 10px` 30%) solo en «Tu estilo.».
+- **Hallazgos técnicos (patrones ya aplicados en código):** muesca del outlined = legend
+  espejo con MISMO icono/medida (afecta TextField/Autocomplete); `overflow:hidden` vs
+  fieldset (altura fija + nowrap, nunca recorte); doble `router.replace` con estado viejo se
+  pisa → un solo update (`clearCuando()` en `use-hero-filters.ts`); ripple faltante en 7+
+  controles → `RippleButton`/`RippleOption` en `ui/`; assets: `brush.svg` 150KB como fondo
+  externo con clip-path, `hero.webp` 228KB (era PNG 1.8MB).
+- **Faltantes verificados del port** (grep, set solar ~119 svg): `gps`/`mirror` inexistentes;
+  `scissors`/`cosmetic`/`eye`/`palette` lineales inexistentes en el set (bold/duotone solo)
+  → traídos de Iconify Solar (CC BY 4.0) con comentario de origen; `brush.svg` es asset del
+  usuario, no Solar.
+- **Pendientes repartidos:** verificación visual del usuario en navegador (progress, cierre
+  M1); recorte de `hero.webp` en mobile (tarea Frontend M2); `screens.md` actualizado (CTA
+  4° segmento, wording); M2-M6 sin cambios de alcance.
+
+---
+
+## Sesión header + filtros (2026-09-24, Frontend + usuario)
+
+Ronda larga sobre la barra rápida, el panel y los filtros. Todo implementado con
+gates verdes (type-check + lint + 94 tests + build) y capturas headless de
+verificación (hero, chips, dropdown abierto, tinta del ripple).
+
+### Decisiones cerradas por el usuario (aplicadas)
+
+1. **Iconos hero/header** (excepción `decisions.md` ampliada): Dónde label+lista
+   `solar:point-on-map-bold-duotone`; Qué label `icon-park-outline:makeups`
+   (Apache 2.0); chip de ubi + pill `solar:map-point-wave-bold-duotone`;
+   pills del header con icono de campo (opción A, coherencia).
+2. **Header sólido salvia tenue a prueba** (`sage-100`, pastilla blanca intacta).
+3. **Tres superficies y sus funciones:** hero = rápido y acotado; quick del
+   header = solo ver + quitar; panel = completo, nace de la barra.
+4. **Panel, orden nuevo:** Buscar > Dónde (texto + GPS + distancia) > Día
+   (presets + calendario real 1 mes) > Hora (presets + slider doble 8–23h)
+   > Servicios (igual Hero) > Precio (hasta $X, máx $50.000 step $500) +
+   footer con conteo vivo + `Limpiar todo`. Rápidos por sección.
+5. **Modelo a rangos:** `desde/hasta` + `horaDesde/horaHasta`; los presets
+   escriben rangos; etiquetas derivadas (`Hoy`, `jue 24 → sáb 26`, `14–19h`);
+   `dia/franja` viejos se descartan fail-soft. `screens.md` actualizado.
+6. **Barra rápida:** toggle sort adentro (un solo
+   `solar:sort-from-top-to-bottom-bold`, rota 180°), sin lupita; el fondo
+   abre salvo en chips; panel con revelado por recorte (antes accordion por
+   altura: se trababa re-maquetando el calendario).
+7. **Vocabulario quitar:** tacho monocromo por item (chips/pills/deletes, tapa
+   al hover) + escoba `streamline-plump` (CC BY 4.0) para borrar-todo
+   (limpiadores de campo + footer). `ui/trash-icon.tsx`, `ui/broom-icon.tsx`.
+8. **Ripple:** en todo clickeable salvo animación propia del port (text field).
+   Tinta del fondo solo en la barra (en campos se retiró); vida mínima 250ms.
+9. **RangeSlider doble** (port 419) en `ui/Slider.tsx`; `lib/localities.ts` y
+   `ui/service-icons.tsx` compartidos.
+
+### Hallazgos técnicos
+
+- El `:not()` amplio sobre el control rompió el `fieldset` (lo sacó de su
+  `absolute` y pintó píldoras fantasma): verificar reglas anchas contra
+  absolute del port; se detectó y corrigió con captura headless.
+- El giro del port en el botón + el giro animado del svg sumaban 360° (la
+  flecha "no rotaba"): el giro vive solo en el svg (`.rotate-icon`).
+- `useRipple` no sirve en contenedores con botones (secuestra Enter/Espacio):
+  `useBarRipple` solo-puntero reutilizando sus clases.
+- Harness CDP propio (click real + medición de tinta + capturas) para probar
+  lo interactivo sin adivinar; scripts en `Temp/opencode` (fuera del repo).
+
+### Pendientes y candidatos (no implementar sin cierre)
+
+- **ABIERTO — ripple invisible en el navegador del usuario aun con hold,**
+  con tinta probada en DOM + fotos headless. Marcador de frescura: escobas =
+  código actual. Si persiste en fresco: cambiar de mecanismo.
+- Verificación visual del usuario en navegador (recargas duras; el HMR no es
+  confiable con archivos nuevos).
+- Tinte `sage-100`: consagrar al paquete o revertir (puntual por ahora).
+- `GpsIcon` duplicado Hero/panel → módulo compartido al tercer uso.
+- Menú de perfil sin ripple (plomería de refs BaseUI; fuera del flujo).
+- `screens.md`: wording hero y resto sin cambios.
+
+---
+
+## Asignación de modelos free + retiro de ui-curator (2026-10-09, workflow-architect)
+
+- Investigación previa (benchmarks oficiales, `opencode.ai/data`, comunidad):
+  Space Bunny constructor elite pero pésimo cazando bugs; Big Pickle obrero
+  generoso con Atlas-QnA 50.8% (no oráculo); Muse contributor = mismo cerebro,
+  techo xhigh en free + tier frágil; Step 5 free de ~1 semana (vence ~15/10).
+- `opencode.json`: titulares + `fallback_models` (2 por agente, plugin
+  `@razroo/opencode-model-fallback`) + limpieza del override muerto de
+  `nex-n2.5-pro:free` + `compaction.keep.tokens: 12000`. Frontmatter de los
+  `.md` unificado como fuente única de `model` (developer divergía: `.md`
+  minimax vs json nex, ambos muertos).
+- ui-curator eliminado (`.opencode/agents/ui-curator.md` borrado): sin app
+  OpenDesign su checklist no tiene consumidor. Preservado: `MAPPINGS.md` (4
+  precedentes, ahora los consulta `groasis-design`), `ADAPTATION.md` (todo
+  pendiente, vigente), paquete de tokens (dueño: Frontend). Actualizados
+  `workflow.md` (fila), este archivo y `decisions.md`.
+- Estructura resultante: 5 agentes + workflow-architect supervisor (con modelo
+  propio por primera vez). Probar primero: planner+Step 5 en español,
+  architect+big con contratos, frontend+bunny en Max.
+- Post-cierre (mismo día): `settings` modernizado (default a muse-contrib,
+  `largeModel` no documentado eliminado, smallModel big-pickle para títulos);
+  built-ins `build`/`plan` deshabilitados (`disabled: true`, no se usan y
+  ensucian Tab/catálogo).
+- Carpeta `.opencode/research/` (nueva, fuera del conjunto cerrado de docs):
+  `free-models.md` con fichas verificadas de los 30 free al 2026-10-09
+  (specs medidas, benchmarks con fuente, comunidad, caveats). Sin asignaciones
+  a agentes a propósito; re-verificar con `free-models.ps1` (staleness guard).

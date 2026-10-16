@@ -46,7 +46,8 @@ Estos principios guían el diseño de todas las pantallas:
 ```
 ┌─────────────────────────────────────────────────┐
 │ HERO (100vh)                                    │
-│ Qué / Dónde / Cuándo + [Descubrir ↓]            │
+│ Box: Qué / Dónde / Cuándo / [Descubrir ↓]       │
+│ (CTA = 4° segmento del box, ver Bloque 0)       │
 ├─────────────────────────────────────────────────┤
 │ HEADER (transparente → sólido al scrollear)     │
 │ logo | para tu negocio | toggle tema | perfil   │
@@ -71,8 +72,19 @@ Estos principios guían el diseño de todas las pantallas:
 - **Qué:** multi-select de servicios (más usados primero + ver todos). Vacío = sin filtro.
 - **Dónde:** texto libre + "usar mi ubicación" (Geolocation API). Autocomplete Google diferido (costo) — ver decisiones.
 - **Cuándo:** desplegable con dos ButtonGroups — `Día` (Hoy / Mañana / Esta semana) y `Horario` (Mañana / Tarde / Noche). Una opción por grupo; tocar de nuevo la opción la quita (toggle). La selección se acumula en chips (reloj/calendario) dentro del campo y setea el rango específico (única fuente de verdad).
-- CTA: `Descubrir ↓` (invita a explorar sin filtros, no promete reserva).
-- Animación hero→explorer: fade + slide, header de transparente a sólido (sin salto de layout).
+- **Box Qué | Dónde | Cuándo | CTA (composición, 2026-09-23):** los tres campos y el CTA
+  viven en la misma fila (box de altura fija, una línea, ancho máximo del contenido). El
+  CTA `Descubrir ↓` es el **4° segmento del box** (no una fila debajo, como decía la
+  versión anterior), con flecha en V. Invita a explorar sin filtros, no promete reserva.
+- Animación hero→explorer: fade + slide **diferida a M6** (decisión 2026-09-22, ver
+  `decisions.md`); header de transparente a sólido (sin salto de layout). En M1 el CTA es
+  funcional (ancla a `#explorer`) sin animación. Reposo asistido (decisión usuario):
+  la hero es binaria (se ve entera o no): 25% superior sube siempre, 50% del medio
+  manda la dirección medida contra el último reposo (subiendo termina de subir,
+  bajando termina de bajar; ante micro-deriva, al más cercano), 25% inferior baja
+  siempre; animación propia (hasta 600ms, curva easeInOut del sistema, proporcional
+  y abortable ante input). El destino queda pegado bajo el header fijo (64px, sin
+  resto de hero en el medio). Lado explorer y `prefers-reduced-motion`: reposo libre.
 
 ### Bloque Header + filtros específicos
 
@@ -80,14 +92,112 @@ Estos principios guían el diseño de todas las pantallas:
 - No autenticado: `Entrar / Crear cuenta`.
 - Autenticado: `Mis reservas / Mi cuenta / Dashboard (solo admin) / Cerrar sesión`. `Cambiar contraseña` y `eliminar cuenta` viven dentro de Mi cuenta, no en el menú.
 
-**Barra específica (colapsable bajo el header, sticky):**
-Orden: `Buscar local (destacada, con sugerencias: favoritas, últimas, cercanas) > Servicios > Cuándo > Distancia > Precio`.
-- **Buscar:** solo local específico (nombre). Con sugerencias.
-- **Servicios:** mismo estado que el Qué del hero.
-- **Cuándo (EN PRUEBA):** `calendario-rango + timeline-rango + presets`. Día `Desde → Hasta` (Hoy/Mañana/fecha/Sin límite), hora `Desde → Hasta` (time nativo + franjas). Resumen `Jue–Sáb · 14–19h` + conteo en vivo. Fallback si no convence: Desde/Hasta nativos.
-- **Distancia:** single `Hasta X km` (mínimo siempre 0).
-- **Precio:** single `Hasta $X` sobre la **suma de los servicios elegidos** (el máximo es lo que importa).
-- Colapsada muestra pills resumen (`Corte · Mañana · <5km ✕`) + lupita siempre visible.
+**Barra específica (pestaña + desplegable de una sola pieza, overlay sin push por
+ahora):** la barra rápida y su desplegable **son una sola forma** —pestaña blanca
+apoyada en el borde de la banda que se despliega en el panel— dibujada como una
+silueta única, no como dos cajas pegadas (asset propio, no existe en el port; ver
+`decisions.md`). Cerrada: la pestaña apoya contra el borde de la banda con radio
+chico arriba y **costados rectos de punta a punta**. Abierta: sus costados siguen
+rectos y sólo su mitad de abajo **se abre en curva** hasta el borde del panel,
+quedando una sola superficie blanca sin línea ni costura en la unión. Sin línea de
+resumen: las pills son el resumen.
+Los filtros completos crecen debajo con revelado (referencia de conducta:
+acordeón 708 del port). El fondo de la pestaña **no** despliega: sólo el botón sort lo hace
+(decisión del usuario 2026-10-05; antes el fondo abría y además era un `div` clickeable sin rol
+ni teclado). Sin lupita.
+Registro (cerrado 2026-10-07, Ronda 10; recomposición 2/2/2 en Ronda 11): tres facetas
+en columnas —1 columna en móvil, 2 desde 768px y 3 desde 1280px, con hairline entre
+ellas—, **dos secciones cada una**, sin pies de faceta:
+- **`Mi ubicación` + `Buscar local`** (columna 1): `Mi ubicación` = texto libre + botón
+  GPS + distancia (presets rápidos `≤2 / ≤10 / ≤25 / ≤50 km` + piso `Desde X km` /
+  tope `Hasta X km` + slider). La distancia vive acá porque **necesita centro**: el renglón de
+  rango está **desactivado hasta que haya una ubicación** (por texto o por GPS, que también
+  pone `2 km` de radio si el usuario no eligió piso ni tope); los presets quedan vivos.
+  `Buscar local` = sugerencias por nombre.
+- **`Día` + `Hora`** (columna 2): `Día` = presets `Hoy / Mañana / Esta semana / Este mes`
+  + campos de dos cifras `Desde · Hasta` + **cinta de días** + calendario flotante,
+  tope de 60 días. El de fin espeja el de inicio. `Hora` = presets `Mañana / Tarde / Noche`
+  + campos hora, slider 0–23h. El extremo de las tres barras es el máximo real y arrastrar
+  **más allá** de ese extremo es el paso final al estado sin límite. En las tres, **siempre un
+  step de diferencia entre los dos thumbs** —superpuestos no se podrían separar—, y el
+  value-label de un extremo sin límite dice `∞` con la unidad de su barra (`∞ km`, `∞`, `$∞`),
+  porque `∞` y el máximo ocupan el mismo punto del riel.
+- **`Servicios` + `Precio`** (columna 3): `Servicios` (mismo estado y control que el Qué
+  del hero, con los chips chicos **que entran por el ancho disponible** y sólo después el
+  `+N`) y `Precio` (piso `Desde $X` / tope `Hasta $X` sobre la suma
+  de los elegidos, máx $100.000 + rápidos `Max $10k / $50k / $100k`).
+
+Cada sección es `punto de estado · rótulo · regla · valor · escoba` en una línea de
+**36px —la misma medida que un control—**, y los controles al ancho completo abajo. El
+punto va en gris con la sección vacía y en salvia cuando tiene filtro; el **valor** de la
+derecha —*itálica* y en un tono apagado— dice *qué* se está filtrando. Ese texto **no es
+propio del panel**: sale de la misma fuente que los chips de filtros activos
+(`filter-summaries`), así que rótulo y chip no pueden diferir. El precio **siempre** lleva
+`$` y la distancia **siempre** su operador (`≥` en el piso, `≤` en el tope):
+`Palermo ≤ 25 km`, `08 oct – 20 oct`, `09:00 – 18:00`, `Hasta $10.000`, `Corte +2`.
+Y la regla es el aire que queda entre ambos: llega
+**hasta el borde de la sección** cuando no hay filtro y se acorta sola, con su margen, cuando
+el valor y la escoba aparecen. La escoba no aparece sin valor (y no deja hueco). Las dos
+secciones de una misma columna arrancan en la misma línea base **y terminan en la misma altura**:
+las tres columnas cierran a la misma `y` y el aire de las secciones cortas queda **abajo**.
+La escoba limpia la sección entera. **Todos los controles del panel miden lo mismo**
+(36px de alto, 8px de radio, borde `neutral-400` —con los tres estados del `TextField`
+(base / hover / seleccionado) en el spinbox y la cinta—; los extremos de rango tienen ancho fijo
+de 100px, o 116px en precio y día, que son los que no entran en 100). Los controles
+**muestran** el valor, no lo describen; el nombre del extremo de un rango va en **tooltip**,
+no en placeholder. Los extremos tienen **estado base en vez de hueco**: el de inicio
+arranca en `0` (= sin piso) y el de fin en `∞` (= sin techo, un estado, no un valor) —
+sin negatividad y el primer `+` da siempre el primer step. **Bajar desde el estado sin
+límite da el tope**, no el piso (`∞ --−--> 50 km`), y el `∞` se recupera con un `+` más
+allá del tope, que es el último valor real: el extremo derecho de la barra **es** 50 km.
+Dentro del spinbox el reparto es `prefijo · valor · unidad` con el **valor centrado en
+horizontal y vertical**, la unidad a su derecha con el texto pegado al número y el `∞` en
+el lugar del valor: `[12 km | ⌃⌄]`, `[$ 10.000 | ⌃⌄]`, `[09:00 hs | ⌃⌄]`,
+`[∞ oct | ⌃⌄]`. Lo tipeado manda —cruzando el otro extremo lo ajusta— y lo inválido
+no se aplica. **Dos familias de pasos**: el spinbox es fino (1 km · 1 día · 15 min ·
+$500) y la barra del medio es gruesa (1 km · 1 h · $1000); la barra acepta posiciones
+entre pasos y sólo redondea lo que se arrastra. Mantener apretado una flecha repite
+el paso acelerando **el ritmo**, no el valor; con teclado no hay repetición.
+**Día no tiene slider**: la cinta del medio es un control (un rectángulo redondeado que
+scrollea, con el rango como banda continua y el inicio del rango a una celda del borde
+izquierdo, con el difuminado empezando ahí) y es la que **alterna** el calendario con un
+click —no se arrastra—; el scrolleo es el nativo (rueda y dedo). Al cambiar el rango la cinta **se desliza** con una curva
+que se pasa un poco del destino y vuelve (una rueda buscando el valor).
+**El día rompe la regla de los otros tres** en sus tres extremos: el de **inicio** tiene
+`∞` por estado base (su primer `+` da hoy, y bajar desde hoy vuelve a `∞`), y el de **fin es
+espejo del de inicio** —muestra lo mismo mientras no se toque, su `−` está apagada siempre
+y no se puede tocar antes que el de inicio—, así que el filtro es un día puntual hasta que
+se lo extiende. El espejo es de pantalla: `hasta` sigue valiendo "el mismo día que
+`desde"`, así que la URL no cambia.
+Las columnas se separan **sólo con aire** (32px), sin hairline vertical.
+El calendario **no agranda el panel**: es un popover flotante anclado a la cinta
+(portal al `body`, plano con borde como el desplegable del campo, cierre por click
+afuera —que cierra **sólo el calendario**, no el panel— o `Esc`): 1 mes en móvil, 2
+desde 768px, y **desliza al cambiar de mes** (la grilla entra y sale, la etiqueta se
+desvanece).
+Footer sticky al pie del panel, a la derecha y en ese orden: `Limpiar todo` (texto
+apagado) + `Mostrar N locales` (conteo calculado sobre lo que el panel va a aplicar;
+única acción con texto blanco). El aire de arriba y de abajo es el mismo (16px).
+`Limpiar todo` limpia **borrador y aplicado** de una vez, así que se habilita con
+cualquiera de los dos: *hay algo que limpiar*, que no es lo mismo que *hay algo que
+aplicar* (con filtros aplicados y el borrador sin tocar no hay nada que aplicar, pero sí
+todo que borrar). El CTA de aplicar, en cambio, depende sólo de lo segundo.
+**Borrador → aplicar:** el panel no escribe la URL mientras se edita; el CTA la escribe (un
+solo replace). Las pills de la pestaña reflejan lo aplicado.
+- Colapsada, solo se ve la pestaña con pills resumen (`Corte · Mañana · <5km` + tacho).
+  Distancia y precio llevan **un** pill por rango (piso, tope o ambos) y su tacho limpia el
+  rango completo.
+- **Los chips de filtros activos salen de una sola lista** (`useFiltrosActivos`), y el texto de
+  cada uno es **el mismo que muestra la línea de rótulo de su sección**: `Palermo ≤ 25 km`,
+  `08 oct – 20 oct`, `09:00 – 18:00`, `Hasta $10.000`. **Servicios es la única excepción**: un chip
+  por servicio elegido. Los chips reflejan lo **aplicado** (la URL), no el borrador del panel. La
+  hero usa esa misma lista —mismo texto, mismo tacho— y sólo cambia el dibujo (su chip vive dentro
+  del campo).
+- La pestaña mide **exactamente el ancho de la columna del middle** (a 1280 o más), y la fila de
+  pills es un scrolleo horizontal: el borde que todavía tiene chips va **difuminado** (más a la
+  derecha, o a los dos lados en el medio) y se puede **arrastrar con el mouse**. Con 4px de
+  umbral: por debajo es click —borrar el chip— y por encima es arrastre, cuyo click no borra
+  nada.
 - Filtros del hero setean estos; si se entra con Descubrir, todo en default (todos, sin fecha, sin distancia, sin tope, búsqueda vacía).
 
 ---
@@ -191,7 +301,7 @@ Recibe tenant + servicios pre-seleccionados + rango Día/Hora + profesional (si 
 
 ## Selector de rango de día/hora (detalle)
 
-Ver "Cuándo (EN PRUEBA)" arriba. Reglas: pasado deshabilitado, `Desde → Hasta` con `Sin límite` como default superior, conteo en vivo, mobile un mes + bottom-sheet.
+Trial construido 2026-09-24 (era "EN PRUEBA"): calendario real + slider doble de hora + presets que escriben rangos + resumen derivado (`Hoy` o `jue 24 → sáb 26` / `Tarde` o `14–19h`) + conteo en vivo en el footer. Si el trial no convence: fallback a Desde/Hasta nativos. Reglas: pasado deshabilitado, `Desde → Hasta` con `Sin límite`/`Todo el día` como defaults, mobile un mes + bottom-sheet.
 
 ---
 
@@ -238,7 +348,7 @@ Ver "Cuándo (EN PRUEBA)" arriba. Reglas: pasado deshabilitado, `Desde → Hasta
 
 1. Wording final de acciones (validar en diseño el layout Reservar-sublabel + WhatsApp ancho completo).
 2. Búsqueda con sugerencias (favoritas/últimas/cercanas) — a detallar.
-3. ~~Login modal vs página~~ → **Decidido (2026-09-21): modal** con steppers del showcase (`showcase-port/pages/navigation/stepper.html`), dentro del popup (mantiene la regla sin modal-sobre-modal — ver "Auth wall" en decisiones).
+3. ~~Login modal vs página~~ → **Decidido (2026-09-21): modal**, dentro del popup (mantiene la regla sin modal-sobre-modal — ver "Auth wall" en decisiones). **Sin stepper desde 2026-10-05**: el login se resuelve en una pantalla y el contador anunciaba 3 pasos para un recorrido de 1.
 4. Cuándo visual: resolver con componentes del showcase (`showcase-port`, date-pickers) + Skill `groasis-design`.
 5. Mobile fino (a cargo de Frontend).
 6. Bot WhatsApp + identidad sin cuenta (con Architect).

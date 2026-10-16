@@ -1,0 +1,407 @@
+# Archivo histórico — Groasis (2026-10)
+
+Registro consultable, fuera del flujo diario. Lo vigente vive en los documentos de
+trabajo (lista canónica en `AGENTS.md`, sección Documentación); acá solo historia y
+backlog rescatado.
+
+---
+
+## Sesión shape/elevation: la identidad canónica ya decide radio y sombra (2026-10-05, Frontend + usuario)
+
+Partió de una pregunta del usuario —"¿lo que llevamos del header va bien según el sistema
+de diseño? quiero coherencia entre redondeados, botones y sombras, y una identidad basada
+siempre en el port"— y terminó **agregándole** las dos secciones que faltaban al sistema
+de diseño**.
+
+### El diagnóstico
+
+El paquete de marca tenía color y tipografía, pero **no tenía radio ni elevación**. No era
+un vacío teórico: se había traducido en cinco valores fuera de escala, todos decidiéndose
+por componente y dentro del CSS.
+
+| Dónde | Valor | Problema |
+|---|---|---|
+| `.hero-cta` | `20px` | Fuera de toda escala del port |
+| `.auth-btn--primary/ghost`, `.auth-oauth__btn` | `10px` a mano | No eran el `Button` del port |
+| `.site-header__login` | `999px` + `#FFFFFF` crudo | Tercer estilo de botón; violaba `USAGE.md` |
+| Sombra de la silueta | `drop-shadow(0 14px 28px /20%)` | Inventada, no era ningún token |
+| `TAB_R` | `12` en un `.tsx` | Decisión del usuario escrita como número mágico |
+
+La causa no era descuido: **no había dónde escribir la decisión**. El `:root` de `port.css`
+apagaba las sombras del tema (el port viene plano) y el radio base era suyo. Nadie lo había
+transcrito al paquete de marca.
+
+### Lo que se decidió
+
+`DESIGN.md` suma **§9 Shape** y **§10 Elevation**, transcritas 1:1 del port. Lo importante
+no es la tabla: es la **regla**, que es lo que evita la reinvención.
+
+- **Dos familias de radio que nunca se mezclan.** Control (lo que se aprieta) → pastilla =
+  `alto/2`, o `--radius-sm` constante. Superficie (lo que contiene) → múltiplo de 8. Por
+  eso un chip, un login y un FAB se leen como familia aunque tengan radios distintos.
+- **Plano por default.** Anillo de 1px para lo que está en el flujo; sombra sólo para lo que
+  tapa contenido. Una sombra necesita una razón de existir.
+
+Con eso, la pestaña del header pasó de "12 porque sí" a **`--radius-lg` porque es una
+superficie** — y el CTA del hero quedó como **excepción nombrada** (es un bloque, no un
+botón; su silueta la define la caja contra la que se apoya). El usuario lo dejó así a
+propósito: "el CTA es especial, puede permitirse ser diferente".
+
+### Hallazgo técnico: `drop-shadow()` sólo acepta tres longitudes
+
+Al mover la sombra de la silueta a un token con spread negativo, **la sombra desapareció sin
+error**: `getComputedStyle().filter` devuelve `none`, la regla es válida, el selector
+matchea y `:has()` matchea. La causa: el filtro `drop-shadow()` de Blink acepta offset-x,
+offset-y y blur — y **nada más**. Un cuarto valor invalida la declaración entera.
+
+Lo importante es que **el cuarto valor no tiene que ser un spread con signo: un `0`
+explícito también lo mata**. O sea, `box-shadow: 0 8px 16px 0 X` anda; llevado a
+`drop-shadow(0 8px 16px 0 X)` no se ve nada. Por eso `--elev-float` se guarda sin el `0`,
+aunque `box-shadow` lo aceptaría: es la única forma de que el mismo token sirva para las dos
+propiedades.
+
+Se ordenaron las hipótesis equivocadas (transición del `d`, especificidad, `:has()`) antes
+de medir la propiedad. Queda escrito en `DESIGN.md` §10 y en el comentario del CSS porque es
+el tipo de detalle que se vuelve a romper.
+
+### Bugs secundarios que salieron en la verificación
+
+- **Los botones OAuth del AuthModal partían el texto en dos líneas** y con el `min-height`
+  del port el botón se estiraba a 62px. El wrap ya existía (a 180px de columna), pero con
+  la altura fija del port se hizo visible. Bajados a `size="medium"` (14px) y el grid a
+  `minmax(240px, 1fr)`: una columna, 36px.
+- **La captura del harness miraba el lugar equivocado.** `Page.captureScreenshot` con
+  `clip` usa coordenadas de **página**, no de viewport: sin sumar el scroll, la "verificación"
+  de la unión salía de otra parte de la página y daba un falso limpio.
+
+### Estado al cerrar la sesión
+
+- Gates verdes: `type-check`, `lint`, **94 tests**, `build`.
+- Verificado en navegador (headless + capturas inspeccionadas): los 7 tokens de radio y los
+  5 de elevación llegan computados; `--shape-border-radius` resuelve por el alias; la sombra
+  es `none` cerrada y `drop-shadow(rgba(26,31,26,.25) 0 8 16px)` abierta; **las dos uniones
+  limpias a 8×** (sin costura ni halo); `tab.bottom == panel.top` (gap 0); login 8px /
+  Inter 500 / 36px (30px en mobile, sin scroll horizontal a 390px y 768px).
+- **Lo que sigue abierto:** la animación del gesto (duración, curva, peso de cada parte), que
+  venía pendiente desde la sesión de la silueta.
+- **Contradicción deliberada, abierta entonces:** la fila del header en `DESIGN.md` §5 dice
+  `#FFFFFF` (95%) y el código usaba `--sage-100`; se reescribe cuando el header esté
+  terminado (verificar vigencia).
+- **Descartada:** la guarda mecánica contra la reinvención (un test que verifique que los
+  tokens de `globals.css` no divergan de `DESIGN.md`): un test que lee CSS es frágil y no
+  frena lo que más duele —un componente nuevo inventando un radio—, que lo frenan las
+  reglas y el alias de `port.css`.
+
+> **Nota (2026-10-10):** los pendientes que esta sesión compartía con las siguientes
+> —animación/ajuste del gesto, mobile <768px, ripple invisible, huecos del grid, revisión
+> del Hero y `hero.webp`— quedan registrados **una sola vez**, con su estado más reciente,
+> en «Pendientes y candidatos» de la sesión silueta (al final de este archivo). El plan
+> del gesto de esta época: `drafts.md` §9 Ola 3. Lo específico de este cierre quedó arriba
+> en «Estado al cerrar la sesión».
+
+---
+
+## Sesión correcciones de la zona pestaña+panel (2026-10-05, Frontend + usuario)
+
+El usuario llegó con una lista de lo que le molestaba —"no sé por dónde empezar, hay
+muchísimas cosas que arreglar"— y el trabajo real fue **medir antes de proponer**. La lista
+resultó ser de dos tipos: cuatro bugs de correctitud y tres de gusto. Los de correctitud
+tenían una causa raíz compartida que nadie había visto.
+
+### El hallazgo que resolvía dos síntomas
+
+La silueta se mide con `getBoundingClientRect()`, que **incluye los transforms**. Y la caja
+medida llevaba el transform del reveal (`y: (1 - morph) * 8`). Como el `ResizeObserver` no
+se dispara con transforms, la forma se congelaba en la posición del último redibujo: en
+banda sólida la barra estaba en `24..64` y la silueta dibujada en `32..72`. Al hacer click
+se volvía a medir y la pestaña saltaba 8px — de ahí "empieza en una posición y se baja al
+hacer click". Y al bajar la barra con el panel abierto, el panel le tapaba 8px del borde.
+
+**El arreglo:** la caja que se mide no lleva transform; el reveal pasó a un hijo interno
+(`.site-header__quick-inner`). Efecto colateral aceptado: el texto deja de moverse 8px al
+hacer scroll.
+
+### Los otros
+
+- **La barra blanca sobre el hero:** la silueta no tenía opacidad (siempre 1) mientras el
+  contenido sí se ocultaba con el morph. Por eso la foto del hero tenía un rectángulo
+  blanco vacío. La opacidad ahora se escribe en el handler de scroll.
+- **`motion.svg` no sirve para esto:** `motion` no actualiza el `opacity` de un elemento SVG
+  — queda clavado en el valor inicial. Se comprobó midiendo el atributo `style`. La
+  silueta escribe la opacidad por DOM.
+- **La sombra no podía existir donde debía:** la forma entra 24px en un panel de 529px, así
+  que era estructuralmente imposible que proyectara sombra abajo. Además el panel (z 42)
+  tapaba la parte que sí llegaba.
+- **La banda gris al cerrar (captura del usuario):** el `clip-path` del reveal recortaba el
+  panel y **no** el path, así que la sombra sobrevivía a la superficie que la proyectaba.
+  Ésta es la clase de bug que sale de poner la sombra en una forma decorativa.
+
+### La sombra: opción A, y un ajuste que hizo falta
+
+Decisión del usuario entre tres: sombra del panel / agrandar la silueta / sin sombra. Fue
+**la del panel**. Y el motivo técnico resultó ser el inverso del esperado: `clip-path`
+recorta el `box-shadow` del propio elemento (spec), así que una sombra en `box-shadow`
+quedaría cortada durante el gesto y saltaría al quitar el clip. Va en un `::after` con
+`filter: blur()`, fuera del elemento clipado.
+
+**El primer intento se veía mal y hubo que corregirlo:** con el rect arrancando en
+`top: 100%`, la densidad de la sombra subía hacia el medio de la banda y el resultado leía
+como un **bloque gris plano**. Se tomó la captura, se miró, y se movió el rect 14px *antes*
+del borde para que el blur pusiera la densidad máxima justo en el borde. Ese ajuste de una
+línea es la diferencia entre "sombra" y "franja gris".
+
+### Radio de la pestaña: se corrigió una decisión propia
+
+De 12px a 8px. En la sesión anterior se defendió 12px por el precedente de las cards del
+port, pero el precedente **literal** de este gesto —el papel del accordion expandido— usa el
+base. Y con el panel ya construido, 12 era el único radio distinto en toda la banda: login,
+botones del panel, presets de día y campos usan 8. Corregido en `DESIGN.md` §9 y en el
+código, con el razonamiento escrito para que no se re-litigue.
+
+### Ripple
+
+El wrap del ripple ya traía `border-radius: inherit` del port — lo que faltaba era que la
+barra declarara radio. Con `0`, la tinta (un círculo) se recortaba contra un rectángulo de
+640×40 y entraba en las esquinas redondeadas de la pestaña, visible sobre la banda.
+
+### Estado al cerrar la sesión
+
+- Gates verdes: `type-check`, `lint`, **94 tests**, `build`.
+- Verificado a 1440, 768 y 390 px y con `prefers-reduced-motion`: `d` idéntica antes y
+  después del scroll, opacidad 0 en hero y 1 en banda sólida, wrap 8px 8px 0 0, panel cierra
+  solo al subir, uniones limpias a 8×, sombra con caída suave desde el borde, sin scroll
+  horizontal, reveal instantáneo con movimiento reducido.
+- **Abierto:** la curva y duración del gesto (Ola 3), que necesita que el usuario describa
+  cómo se siente el cierre.
+
+### Ola 4 — el bulto de la boca, la línea, y la sombra que se mueve
+
+El usuario mandó un frame del morph y tres observaciones: el costado "como un círculo
+metido", la línea de abajo, y que todo cierre tiene que ser animado.
+
+**El bulto era una regla de SVG que no se estaba mirando.** `yJoin` usaba `FLARE_Y` fijo
+mientras `ry` interpolaba 0→18. SVG escala los radios de un arco que no alcanzan para cerrar
+su cuerda, así que para todo `t < 0.5` el navegador corregía solo. Medido: el ancho que
+pintaba el renderer daba `0 → 25.5 → 28.2 → 32.5 → 35.6 → 34.3 → 34.9 → 39.8 → 44` para
+`t = 0…1`. Subía, se achicaba y volvía a crecer. No era una interpolación.
+
+**El arreglo definitivo no fue "atar `yJoin` a `ry`"** (que también funciona) sino **dejar una
+sola cantidad que interpola**: `ry` y `yJoin` constantes, sólo `rx` variable. La cuerda no
+cambia nunca, el radio siempre la alcanza, y no hay nada que el renderer pueda corregir. Las
+formas final y cerrada no cambian, porque `rx = 0` es un arco degenerado que SVG dibuja como
+línea recta. Medido con el código final: el ancho renderizado es exactamente `rx` en los
+nueve pasos, monótono.
+
+**El guard que escribí primero no funcionaba, y eso fue lo más útil de la ronda.** Calculaba
+el invariante en vez de leerlo del `d` producido, así que reintroduje el bug de las tres
+formas posibles y las tres pasaron. Un guard que no falla es peor que ninguno: da confianza
+falsa. El que quedó afirma sobre la salida real y **se verificó rompiéndolo a propósito** —
+las tres regresiones lo hacen fallar.
+
+**Y un bug que metí yo.** Al mover el `clip-path` del panel al `panel-inner` (para que la
+sombra no se cortara) no moví el JS, que seguía animando el `outer`: dos recortes, el del CSS
+en el inner y el inline en el panel. Con eso la sombra quedaba dentro del elemento clipado y
+saltaba al terminar el gesto. Segundo ref apuntando al inner.
+
+**La sombra dejó de ser "una sombra del panel" y pasó a ser "la sombra del header, que se
+mueve".** El usuario lo pidió así y además es más coherente con la idea de una sola
+superficie: es **un** elemento, no un crossfade entre dos. `SiteHeader` publica `--panel-h` y
+lo vuelve a 0 al cerrar; el CSS transiciona el `top`. La banda perdió su `border-bottom` de
+1px — la sombra lo sustituye, que es justo lo pedido. Verificado en 390 / 768 / 1440 px:
+`borde del panel − 14` en los tres.
+
+---
+
+## Sesión silueta de la barra rápida (2026-10-05, Frontend + usuario)
+
+Partió de "terminar la animación de la barra rápida al abrirse" y terminó siendo un
+rediseño de la forma. El usuario tenía el comportamiento claro; yo llevaba cinco formas
+distintas fallidas. El corte real fue dejar de adivinar la geometría y buscar.
+
+### Decisiones cerradas por el usuario
+
+1. **La forma:** la barra rápida y su panel son **una sola superficie blanca** — la
+   pestaña es el panel "guardado". Al abrir, no es que aparezca un panel: es que la
+   pestaña **se despliega**.
+2. **Los costados son líneas rectas de punta a punta** (radio solo arriba, 12px;
+   abajo nunca redondeados, en ninguno de los dos estados). Lo que cambia al abrir es
+   la **mitad de abajo** de cada costado: se abre en curva hacia afuera y aterriza
+   tangente en el borde del panel. "No se abren del todo": una elipse tendida, no una
+   trompeta.
+3. **Sin nada que separe pestaña y panel**: sin línea, sin costura, sin sombra en la
+   unión.
+4. **Mobile:** fuera de alcance por ahora ("para mobile después").
+
+### Cómo se resolvió
+
+El bloqueo era geométrico, no de técnica: en el punto donde el costado vertical de la
+pestaña se cruza con el borde horizontal del panel, si ambos están al mismo nivel, es
+una esquina de 90°. Redondearla → la salvia muerde la pestaña. Taparla con blanco → el
+blanco sale de la pestaña. Un arco de `border-radius` no puede ser tangente a las dos
+líneas sin separar sus puntos de tangencia, y el costo lo paga el lateral.
+
+Salida: **la silueta es un único `<path>`** y la animación es el morph de `d` (los dos
+estados con los mismos 14 comandos, condición de interpolación de SVG 2 §Paths). La
+curva es parte del contorno, así que no tiene que pelearse con ninguna caja. Detalle
+completo y alternativas descartadas en `decisions.md` § La pestaña del header es UNA
+silueta SVG que se transforma.
+
+### Hallazgos técnicos
+
+- **`sweep-flag` de los arcos:** los dos arcos de la boca van con `0`. Con el derecho en
+  `1` el navegador no encuentra la elipse, ajusta los radios por su cuenta y del lado
+  derecho sale un escalón en vez de la curva. Pasé un rato buscando el bug en la
+  geometría antes de mirar el flag.
+- **Radios con la misma proporción:** el error que se repitió cinco veces. Con `rx == ry`
+  la curva es una circunferencia y pegada al costado se lee como un bulto. Con los dos
+  radios distintos (44×18) se lee como curva.
+- **La sombra va en el `path`, no en el panel:** la del panel (`--customShadows-dialog`)
+  dejaba 4px de halo arriba de su borde (`24 − 64/2 + 12`) y ese halo cruzaba la unión
+  con la pestaña, leyéndose como una línea que las separaba. Corriendo el offset a 20px
+  el halo arranca justo en el borde. Al final la sombra quedó como `drop-shadow` sobre
+  el path (sigue la forma) y sólo con el panel abierto.
+- **`d` como propiedad CSS** verificado en Edge: `transitionProperty: "d"`, 0.3s. Sin
+  soporte, el atributo `d` del JSX manda → forma correcta sin morph.
+- **`top: 100%` de un hijo absoluto resuelve contra el padding box** del header (64px),
+  no contra el border box: por eso el panel arrancaba 1px más abajo y el hairline de la
+  banda quedaba justo en la unión.
+- Verificación headless con harness CDP propio (click real + medición + capturas al 6×
+  de las dos uniones), scripts en `Temp/opencode` (fuera del repo).
+
+### Estado al cerrar la sesión
+
+- Gates verdes: `type-check`, `lint`, **94 tests**, `build`.
+- Verificado en navegador: forma cerrada y abierta, columnas simétricas, morph
+  interpolando, `tab.bottom == panel.top` (gap 0), sombra sólo con el panel abierto.
+- **La forma está aprobada. La animación no:** el usuario pidió "ajustar mucho la
+  animación". Queda como primera tarea de la próxima sesión.
+
+### Pendientes y candidatos (no implementar sin cierre)
+
+- **ABIERTO — ajustar el gesto:** cómo se reparte el movimiento entre la silueta y el
+  `clip-path` del panel, duración, curva y peso de cada parte. Los números están juntos
+  arriba de `silhouettePath` en `SiteHeader.tsx`.
+- **ABIERTO — mobile de la barra rápida (<768px):** hoy la barra es sólo el toggle
+  centrado. `screens.md` M6 dice bottom-sheet; no se decidió. El `ResizeObserver`
+  recalcula la silueta sola, así que no rompe, pero no está mirada.
+- **ABIERTO — ripple invisible en el navegador del usuario** (desde 2026-09-24): sigue
+  sin diagnosticar. En las capturas headless la tinta SÍ aparece.
+- **AJUSTE — huecos en el grid del panel:** el campo Día es alto y el `auto-fit` deja
+  columnas vacías debajo. Es composición del panel, no de la silueta.
+- Revisión visual del Hero por el usuario (desktop/mobile/reduced-motion) — criterio de
+  cierre de M1.
+- `hero.webp` en mobile (fondo al 38%) — tarea T6 de la sesión Hero.
+
+---
+
+## Cierre de la intervención de workflow (2026-10-10)
+
+- **Modelos del reviewer actualizados** (verificados antes de asignar con `free-models.ps1`
+  + invocación real de los dos): primario `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`,
+  fallback único `openrouter/thinkingmachines/inkling:free`. Cadena declarada en los dos
+  lugares donde vive el modelo del reviewer: `.opencode/opencode.json` y frontmatter de
+  `.opencode/agents/reviewer.md`. Salen de la cadena `gemma-4-31b-it`, `inkling-small` y
+  el Ultra por ruta Zen. `temperature: 0.1` del reviewer se mantiene (rol auditoría →
+  repetibilidad; OpenRouter pasa temperatura). Nota: el test por ruta OpenRouter mostró
+  ~13 tool calls seguidos sin abandonar (el "abandona a los ~5" es de la ruta Zen) —
+  buen augurio para el reviewer, que es tool-heavy.
+- **Conjunto cerrado armonizado** — resuelve el hallazgo abierto desde el cierre del
+  2026-09-22 (`history-2026-09.md:456-460`): había tres listas que no coincidían
+  (`AGENTS.md` sin lista, `planner.md` con 12 que incluían `planner_context`/`drafts`, y
+  la tabla de `planner_context.md` con otros 12 que los excluían a sí mismos). Lista
+  única y canónica en `AGENTS.md` (sección Documentación): los 12 del planner +
+  `setup.md` + `workflow.md` + `dbml-reference.md`; los `history-*` quedan como registro
+  histórico consultable, no documentos de trabajo. `planner.md`, `planner_context.md` y
+  `workflow-architect.md` dejan de enumerar y referencian `AGENTS.md` — hogar único.
+  Referencias al número viejo alineadas: `progress.md` (métrica), `design.md` (puntero)
+  y los encabezados de los dos `history-*`. `workflow-architect.md` también actualizado:
+  el cierre registra en el history del mes en curso.
+- Preservado: la regla "hogar único por documento" de `planner.md`, los punteros a
+  `schema.dbml` → `prisma/schema.prisma` y la función de `planner_context.md` como
+  memoria del razonamiento vivo. Descartado: las enumeraciones duplicadas y la cita
+  "Lista explícita por `AGENTS.md:59`" (AGENTS.md no contenía lista). No se toca
+  `history-2026-09.md:457` ("los 12 del planner"): es el hecho vigente a esa fecha.
+- **Deduplicado el bloque de pendientes de este archivo:** los ítems comunes figuraban en
+  dos cierres (sesiones shape/elevation y silueta, ambas 2026-10-05). Queda un solo bloque
+  —«Pendientes y candidatos» de la sesión silueta, el más reciente—. Lo único del primer
+  cierre se conserva en su propia sección «Estado al cerrar la sesión» (la contradicción
+  de `DESIGN.md` §5 y la guarda mecánica descartada), y en el lugar del bloque eliminado
+  queda un puntero con el plano del gesto (`drafts.md` §9 Ola 3). Nada se descartó.
+
+---
+
+## Cierre de la intervención de workflow (2026-10-15)
+
+- **Modelos free por agente actualizados** (según decisión 2026-10-15 en `docs/decisions.md`):
+  planner `openrouter/thinkingmachines/inkling:free` (fallback muse-spark);
+  architect `opencode/muse-spark-1.3-contributor-free` (fallback deepseek-v4.1-flash-free);
+  developer `opencode/deepseek-v4.1-flash-free` (fallback mimo-v2.6-flash-free);
+  frontend `opencode/space-bunny-free` (fallback gemma-4-31b-it:free, sin cambios);
+  reviewer `openrouter/thinkingmachines/inkling:free` (fallback nemotron-3-ultra-550b-a55b:free;
+  temp 0.1 intacta); workflow-architect `opencode/muse-spark-1.3-contributor-free`
+  (fallback inkling-small:free). `settings.smallModel` → `opencode/nemotron-3.5-lightning-free`
+  (big-pickle retirado por slot rotativo no-determinístico).
+- **Sincronizados** `.opencode/opencode.json` y frontmatter de `planner.md`, `developer.md`,
+  `reviewer.md`, `workflow-architect.md` (arquitect y frontend sin cambios de titular).
+- `nemotron-3.5-super-vl-free` ingresa como **reserva de visión/documentos** (watchlist; no titular
+  por DeepSWE 24.65 e IFBench ~71). `cat-jam-free` declarado sin datos (no asignable).
+- `research/free-models.md` revisado a 2026-10-15: altas deepseek/super-vl/cat-jam; baja step-5
+  (muerto por invocación real); big-pickle marcado como slot rotativo; MiMo marcado como entrena.
+- **Preservado:** hogar único del modelo en frontmatter `.md`; conjunto cerrado de docs sin
+  cambios; `history-2026-09.md` no tocado.
+- **Descartado:** step-5-preview-free de todas las cadenas (planner, workflow-architect y sus
+  fallbacks en opencode.json); big-pickle de `smallModel`.
+
+---
+
+## Cierre de la intervención de workflow (2026-10-16, workflow-architect)
+
+- **Causa:** en sesión nueva el reviewer no encontraba proyecto ni su `.review/` (como si no
+  tuviera instrucciones). Verificado: `Groasis/` no es repo Git (el `.git` vive en
+  `groasis-gestion-negocio/`, rama `feature/header-auth-filtros`) y no existía `AGENTS.md` en
+  la raíz, así que el grounding (`groasis-gestion-negocio/AGENTS.md`, sección Dónde estás
+  parado) no se auto-cargaba y los `git branch/diff` del Paso 5 fallaban desde la raíz.
+- **Cambio 1 — `Groasis/AGENTS.md` creado** (puntero mínimo, sin duplicar): raíz como cwd,
+  producto/plantilla/`.review/`, Git con workdir en `groasis-gestion-negocio/`, rutas
+  explícitas, y `groasis-gestion-negocio/AGENTS.md` como reglas globales que mandan.
+- **Cambio 2 — `reviewer.md`: bloque Sesión cero** antes del Inicio: verificar cwd, listar
+  `.review/`, resolver tema rama ↔ `.review/<tema>.md` (si no hay 1:1, preguntar), recién
+  después Inicio y rango.
+- **Preservado:** `reviewer.md` íntegro (solo inserción), `AGENTS.md` del producto, `.review/`
+  y rama actuales. **Descartado:** nada. Los cambios no tocan el repo del producto
+  (raíz fuera del repo: no ensucian su `git status`).
+- **Pendiente (requiere sí):** disciplina anti-desborde de alcance del reviewer (no crea
+  funciones; audita rango, estandariza, asigna; micro-ajuste solo con autorización) — diff
+  exacto propuesto al usuario, sin implementar.
+
+---
+
+## Cierre de la intervención de workflow — alcance del reviewer (2026-10-16)
+
+- **Comprobación (pedida por el usuario):** el `.review/ui-m0-m2-...md` declara alcance UI
+  M0/M2 y fuera de alcance Mapa M4, Fase 1+ y recuperación de contraseña; aun así contiene
+  hallazgos que generan trabajo nuevo fuera del rango (#13 instala Leaflet M4, #12
+  implementa dark-mode + ThemeToggle + `use-theme`, #14 re-trabaja backend OAuth, #15 sigue
+  como hallazgo pese a estar diferido). Patrón confirmado: reviewer como generador de
+  trabajo, no solo auditor.
+- **Cambios en `.opencode/agents/reviewer.md`** (autorizados, criterio de redacción propio):
+  `## Correcciones` → `## Correcciones (regla de alcance)` — audita rango declarado
+  (código, documentación, bugs, casos de uso/límite, comentarios, estructura por
+  `code-quality.md`); no crea funciones ni agrega comportamiento; pone sobre rieles y asigna
+  a un solo agente; ciclo halla → corrigen → verifica; corrección propia solo con
+  autorización explícita (micro-ajustes reversibles); lo fuera de rango va a `drafts.md` o se
+  declara fuera de alcance sin bloquear el cierre. Auto-revisión: solo con autorización
+  explícita (se elimina el "hallazgo obvio" como vía libre). Formato: hallazgos con
+  `asignado a`, más `### Alcance y rango` y `### Mapa de Dependencias y Paralelismo`
+  obligatorio (sutura con `AGENTS.md`). Conjunto cerrado: hogar corregido a
+  `groasis-gestion-negocio/AGENTS.md`.
+- **Verificado:** frases permisivas viejas eliminadas del reviewer (grep sin restos);
+  `Groasis/AGENTS.md` y bloque Sesión cero intactos; cambios fuera del repo del producto.
+- **Preservado:** resto de `reviewer.md`, `AGENTS.md` del producto, `.review/` y rama.
+  **Descartado:** nada.
+- **No tocado (se reporta, no se ejecuta):** `planner.md` y `architect.md` aún dicen que
+  `docs/` "es dinámica" — contradice el conjunto cerrado. Alineado el 2026-10-16 con el sí
+  del usuario: ambos ahora remiten a la lista canónica de `AGENTS.md` (conjunto cerrado) y
+  exigen confirmación antes de usar un documento fuera de la lista como fuente; se conserva
+  la robustez ante proyecto en formación (trabajar con los que existan). Grep final sin
+  restos de "dinámica"/"lista fija" en agentes.

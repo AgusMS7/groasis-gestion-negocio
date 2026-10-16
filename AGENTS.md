@@ -26,9 +26,35 @@ entre un agente y este archivo, manda este archivo.
 - Ningún agente ejecuta operaciones Git (ramas, commits, push, merges, resets) sin
   autorización explícita del usuario en esa tarea. Nunca.
 - Cuando el usuario lo autoriza, se sigue `groasis-gestion-negocio/docs/workflow.md`.
+- El código se trabaja en una **rama creada desde `main` antes del primer cambio**; los
+  commits se hacen en esa rama y `main` solo cambia por merge de PR. Un commit en la
+  rama propia **no es el gate**: es una foto de trabajo. El gate es el merge, que va
+  siempre después de la revisión y con autorización. Excepción: lo que toque
+  únicamente `docs/` puede ir directo a `main` (ver `workflow.md`).
+- La rama la **crea el agente que empieza la tarea de código** (developer o frontend),
+  con el nombre que el planner propuso en la asignación; si la tarea no pasó por
+  planner, la nombra él con la convención de `workflow.md`.
 - Proponer un cambio Git en la respuesta y esperar confirmación no es opcional: es el default.
 - Todo commit (humano o agente autorizado) debe cumplir **Conventional Commits**: lo
   valida el hook local `commit-msg` (husky + commitlint) y CI en cada PR.
+
+## Revisiones
+
+- Las correcciones de una revisión se coordinan en un archivo temporal
+  `.review/<tema>.md` en la raíz del workspace (fuera del repo: no ensucia
+  `git status` ni cuenta como documento del conjunto cerrado). Cuándo se abre, cómo
+  se usa y cuándo se borra: ver `.opencode/agents/reviewer.md`.
+- El reviewer audita también la documentación del proyecto (duplicación,
+  información fuera de lugar, obsolescencia, referencias) y dice a dónde va cada
+  cosa; lo de nivel workflow lo deriva a workflow-architect.
+- **Mapa de dependencias obligatorio**: todo informe de review DEBE incluir una sección
+  "Mapa de Dependencias y Paralelismo" que indique:
+  1. Qué hallazgos bloquean a cuáles (dependencias duras).
+  2. Qué hallazgos pueden ejecutarse en paralelo (independientes).
+  3. Orden de ejecución recomendado por fases.
+  4. Qué tareas puede avanzar cada agente mientras espera dependencias.
+  Esto evita que un agente se quede bloqueado sin hacer nada cuando tiene trabajo
+  independiente disponible.
 
 ## Calidad de código (exigible)
 
@@ -38,8 +64,28 @@ entre un agente y este archivo, manda este archivo.
 
 ## Documentación (conjunto cerrado)
 
-- Los documentos de trabajo son 12 y están listados en el planner; no crear nuevos sin
-  aprobación del usuario.
+Lista única y canónica de los documentos de trabajo (agentes y documentos la
+referencian; no crear documentos nuevos sin aprobación del usuario):
+
+1. `groasis-gestion-negocio/docs/vision.md` — visión de producto y norte estratégico
+2. `groasis-gestion-negocio/docs/planner_context.md` — razonamiento vivo del Planner
+   (hipótesis, preguntas abiertas, riesgos)
+3. `groasis-gestion-negocio/docs/requirements.md` — requisitos funcionales y no funcionales
+4. `groasis-gestion-negocio/docs/decisions.md` — decisiones técnicas y de producto con rationale
+5. `groasis-gestion-negocio/docs/drafts.md` — propuestas no aprobadas (borradores)
+6. `groasis-gestion-negocio/docs/roadmap.md` — fases e hitos planificados
+7. `groasis-gestion-negocio/docs/progress.md` — estado actual, métricas, qué sigue
+8. `groasis-gestion-negocio/docs/architecture.md` — arquitectura técnica y stack
+9. `groasis-gestion-negocio/docs/design.md` — puntero a la identidad visual vigente
+10. `groasis-gestion-negocio/docs/screens.md` — composición UX, flujos y reglas visuales
+11. `groasis-gestion-negocio/docs/data-layer.md` — contrato de la capa de datos
+12. `groasis-gestion-negocio/docs/code-quality.md` — estándares de código exigibles
+13. `groasis-gestion-negocio/docs/setup.md` — entorno, roles BD/RLS, comandos, troubleshooting
+14. `groasis-gestion-negocio/docs/workflow.md` — flujo de trabajo con Git y agentes
+15. `groasis-gestion-negocio/docs/dbml-reference.md` — referencia de sintaxis DBML
+
+Registro histórico consultable (no son documentos de trabajo):
+`groasis-gestion-negocio/docs/history-2026-09.md` y `history-2026-10.md`.
 - Cada información tiene un hogar único: referenciar, no copiar. La copia literal de reglas
   entre archivos se considera defecto (el reviewer la marca).
 - Hechos visuales: `design-system/groasis/` (raíz del workspace: `DESIGN.md` prosa,

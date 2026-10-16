@@ -64,6 +64,105 @@ src/
 - `src/proxy.ts`: Ubicado en la raíz de `src/` porque es un archivo especial de Next.js middleware que necesita estar en esa ubicación específica.
 - `src/app/layout.tsx` y `src/app/page.tsx`: Archivos especiales de Next.js App Router.
 
+### 1.4. Patrones Estructurales Obligatorios
+
+Los siguientes patrones son **exigibles** en todo el código. Su incumplimiento es hallazgo del reviewer.
+
+#### 1.4.1. Barrel Files para Grupos Relacionados
+
+| Grupo | Archivo Barrel | Qué Exporta |
+|-------|----------------|-------------|
+| Iconos SVG inline | `src/components/ui/icons.tsx` | Todos los iconos inline como componentes nombrados (`GpsIcon`, `CheckIcon`, `TrashIcon`, `BroomIcon`, etc.) |
+| Hooks compartidos | `src/hooks/index.ts` | Hooks reutilizables (`useIsomorphicLayoutEffect`, etc.) |
+| Utils compartidas | `src/lib/utils.ts` | Funciones puras reutilizables (`keepFocusOnMouseDown`, `cn`, etc.) |
+| Constantes de UI | `src/lib/ui-constants.ts` | Números mágicos nombrados (`PANEL_DUR`, `PILLS_DRAG_THRESHOLD_PX`, `FEEDBACK_DUR`, etc.) |
+| Mocks | `src/lib/mock/index.ts` | Única importación pública de mocks (`mockTenants`, `runMockSearch`, etc.) |
+
+**Regla**: No crear archivos individuales por icono/hook/utilidad. Agrupar en barrel file. Excepción: wrappers con lógica (ej: `ServiceIcon` que mapea `id → SVG`) viven en su propio archivo.
+
+#### 1.4.2. Tipos Compartidos Centralizados
+
+**Archivo**: `src/lib/types/<dominio>.ts` (ej: `search.ts`, `auth.ts`, `tenant.ts`)
+
+**Regla**: Si un tipo se usa en **≥2 capas** (URL params + mock + API validator, o Server Component + Server Action + Client Component), vive en `src/lib/types/`. No duplicar definiciones.
+
+**Ejemplo actual**: `HeroFilters` (`hero-params.ts`), `MockSearchInput` (`mock/search.ts`), `SearchQueryValidated` (`validators/search.ts`) → deben consolidarse en `src/lib/types/search.ts` con tipos base (`FilterRange`, `LocationFilter`, `ServiceFilter`, `PriceFilter`, `DateTimeFilter`).
+
+#### 1.4.3. Extracción de Organismos Grandes
+
+**Límite**: Organismo > **300 líneas** = extraer sub-componentes.
+
+**Estructura objetivo**:
+```
+src/components/organisms/
+├── hero/
+│   ├── Hero.tsx              # <300 líneas, compone:
+│   ├── HeroWhat.tsx          #   Qué (Autocomplete + chips)
+│   ├── HeroWhere.tsx         #   Dónde (Autocomplete + GPS)
+│   ├── HeroWhen.tsx          #   Cuándo (ButtonGroups + chips)
+│   └── HeroCTA.tsx           #   CTA ámbar
+├── header/
+│   ├── SiteHeader.tsx        # <300 líneas, compone:
+│   ├── HeaderSilhouette.tsx  #   SVG morph
+│   ├── HeaderPills.tsx       #   Pills + drag
+│   ├── HeaderBrand.tsx       #   Logo + wordmark
+│   ├── HeaderProfile.tsx     #   Avatar + Popover
+│   └── HeaderAuthModal.tsx   #   AuthModal
+├── filters/
+│   ├── FilterPanel.tsx       # <300 líneas, compone:
+│   ├── FilterSection.tsx
+│   ├── RangeControl.tsx
+│   ├── DayStrip.tsx
+│   ├── DayCalendar.tsx
+│   ├── SuggestControl.tsx    # Extraído de FilterPanel
+│   └── FilterFooter.tsx
+└── ...
+```
+
+**Regla**: Cada sub-componente en su carpeta `organisms/<feature>/`. El organismo padre solo compone.
+
+#### 1.4.4. Tokens: Una Sola Fuente de Verdad
+
+| Token | Dónde Vive | Dónde NO Vive |
+|-------|------------|---------------|
+| Colores, radios, sombras, tipografía | `design-system/groasis/tokens.css` → `globals.css` | `port.css`, componentes |
+| Motion (`--feedback-dur`, `--ease-feedback`) | `globals.css` / `tokens.css` | `port.css` |
+| Shim del port (geometría, animaciones) | `port.css` | `globals.css` |
+
+**Regla**: `port.css` solo **consume** tokens (via `var(--token)`), nunca los define. Excepción: shim de geometría del port que no tiene equivalente en design system.
+
+#### 1.4.5. Constantes de UI Centralizadas
+
+**Archivo**: `src/lib/ui-constants.ts`
+
+**Regla**: Números mágicos en componentes → constante nombrada en `ui-constants.ts`.
+
+```typescript
+// src/lib/ui-constants.ts
+export const PANEL_DUR = 300;
+export const PANEL_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+export const PILLS_DRAG_THRESHOLD_PX = 8;
+export const HERO_CLOSE_MORPH = 0.15;
+export const FEEDBACK_DUR = 200;
+export const EASE_FEEDBACK = 'cubic-bezier(0.0, 0, 0.2, 1)';
+```
+
+#### 1.4.6. Estructura de Carpetas por Feature (Organismos Complejos)
+
+Para organismos > 300 líneas, usar carpeta por feature:
+
+```
+src/components/organisms/
+├── hero/              # Hero + sub-componentes
+├── header/            # SiteHeader + sub-componentes
+├── filters/           # FilterPanel + sub-componentes
+├── auth-modal/        # AuthModal
+├── explorer/          # Explorer (cuando exista)
+└── footer/            # SiteFooter
+```
+
+**Regla**: Organismos complejos = carpeta propia con sub-componentes. Primitivas (`ui/`) siguen planas.
+
 ---
 
 ## 2. Convenciones de Nomenclatura
@@ -420,7 +519,7 @@ Antes de crear un PR, siempre ejecutar:
 ```bash
 npm run type-check   # TypeScript
 npm run lint         # ESLint
-npm test             # Pruebas Vitest (obligatorio: el suite es el gate de 82 tests)
+npm test             # Pruebas Vitest (obligatorio: el suite completo es el gate)
 npm run build        # Build de Next.js
 npm run db:check     # Verificación de conexión a base de datos
 ```

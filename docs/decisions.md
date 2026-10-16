@@ -79,7 +79,7 @@ La elección responde a la alineación con la visión y a las restricciones expl
 | Django / Rails | Excelentes frameworks fullstack, pero el ecosistema TypeScript/Next.js es más alineado con el perfil de portfolio y las necesidades real-time del producto. |
 | Supabase en lugar de Neon + Prisma | Supabase ofrece Auth + Real-time + Postgres en un solo servicio, pero Prisma ofrece mejor experiencia de ORM con tipos generados y migraciones. La separación Vercel + Neon + Prisma es más modular y cada herramienta es mejor en su dominio. |
 | Firebase en lugar de PostgreSQL | No soporta consultas relacionales complejas necesarias para la lógica de disponibilidad de la agenda. El modelo de datos del producto es inherentemente relacional. |
-| Socket.io自建 | Requeriría infraestructura propia de WebSocket. Pusher/Ably son servicios gestionados que eliminan esa carga. |
+| Socket.io propio | Requeriría infraestructura propia de WebSocket. Pusher/Ably son servicios gestionados que eliminan esa carga. |
 | Astro / Qwik | No ofrecen el ecosistema de Server Actions, SSR híbrido y middleware que Next.js provee para este caso de uso. |
 
 ### Trade-offs clave
@@ -90,7 +90,7 @@ La elección responde a la alineación con la visión y a las restricciones expl
 
 3. **PostgreSQL serverless (Neon) vs. gestión propia.** El free tier de Neon es suficiente al inicio, pero hay límites de conexión y almacenamiento. No es la opción más barata a escala masiva, pero elimina la gestión de infraestructura de BD, que es prioridad para 1 dev.
 
-4. **NextAuth.js vs. auth自建.** NextAuth.js es robusto y rápido de implementar, pero su flexibilidad para autenticación sin proveedor social puede requerir workarounds. Se acepta este trade-off por la velocidad que aporta.
+4. **NextAuth.js vs. auth propia.** NextAuth.js es robusto y rápido de implementar, pero su flexibilidad para autenticación sin proveedor social puede requerir workarounds. Se acepta este trade-off por la velocidad que aporta.
 
 5. **showcase-port como base de UI (supersede ShadcnSpace).** Componentes de plantilla
    vanilla que se exportan al proyecto (copy-paste con `tools/export-component.ps1`),
@@ -175,6 +175,8 @@ La elección responde a la alineación con la visión y a las restricciones expl
 3. Instagram no ofrece OAuth para login (limitación de Meta), se descarta
 4. El nombre y apellido se auto-completan desde Google/Facebook sin pedirlos
 
+> **Matiz (2026-10-10, ver decisión al final del archivo):** el punto 4 era parcialmente incorrecto. Google (OIDC, `defaultProfile` solo `id/name/email/image`) y Facebook (`userinfo` solo `id,name,email,picture`) **no** entregan apellido/edad/género por defecto. El nombre sí llega; el apellido se rescata con `profile()` custom (`family_name`/`last_name` → `surname`); edad y género **nunca** vienen y se piden en el paso de completado pre-creación (cookie firmada). `events.createUser` corre post-insert y no sirve.
+
 **Flujo de registro:**
 1. Profesional hace click en "Continuar con Google/Facebook", o se registra con email + password
 2. Si es primera vez → se crea la cuenta automáticamente con datos del proveedor (o pidiendo los 4 datos si es email)
@@ -188,6 +190,8 @@ La elección responde a la alineación con la visión y a las restricciones expl
 ### Decisión de datos mínimos del usuario
 
 > **Actualización (2026-09-02):** Revisada junto al diseño del schema. La decisión nueva es que **los 4 datos son obligatorios** (nombre, apellido, edad y género) porque siempre se obtienen — por Google/Facebook OAuth, por ingreso del usuario, o preguntando por WhatsApp. Aplica a todos los usuarios (profesionales, admins y clientes). Queda registrada así:
+
+> **Matiz (2026-10-10):** el "siempre se obtienen — por Google/Facebook OAuth" se precisa: OAuth aporta nombre/email/imagen + apellido parcial vía `profile()` custom; **edad y género se piden en el paso de completado** (flujo interceptado pre-creación, cookie firmada, sin migración). La obligatoriedad de los 4 **no cambia**. Ver decisión al final del archivo.
 
 **Qué se decidió:** Todos los usuarios deben proporcionar **4 datos obligatorios**: nombre, apellido, edad y género. Se obtienen siempre (OAuth los auto-completa; si no, se piden; por WhatsApp se preguntan).
 
@@ -250,7 +254,7 @@ URL: /mi-barberia/dashboard
 | Cache in-memory en el proxy | Proxy corre en Edge sin DB; in-memory en serverless es inútil (cold start). Además, Neon free tier soporta ~36M lookup queries/mes. |
 | Cache in-memory en el server (Map) | Inútil en Vercel serverless: cada cold start resetea el Map. Útil solo con tráfico alto (>100K requests/day). |
 | Prisma Extension (`$extends`) para RLS | Más acoplado al cliente Prisma. Interactive Transaction es más explícito y no oculta el `set_config`. |
-| Header `x-tenant-id` (ID numérico) | El proxy (Edge) no puede resolver slug→ID (sin DB). El header携带 slug, el server resuelve. |
+| Header `x-tenant-id` (ID numérico) | El proxy (Edge) no puede resolver slug→ID (sin DB). El header lleva el slug, el server resuelve. |
 | `SET SESSION` en vez de `SET LOCAL` | Se fuga entre conexiones del pool (PgBouncer transaction mode). `SET LOCAL` es seguro porque muere con el COMMIT/ROLLBACK. |
 
 ### Consecuencias
@@ -371,7 +375,7 @@ Al tocar "Reservar" se abre un modal con:
 | Tabs por sección | Oculta información y requiere navegación adicional |
 | Filtros con date picker | Más clicks necesarios, más fricción |
 | Botón único de reserva (sin WhatsApp) | Elimina una opción válida para el usuario |
-| Navegación a nueva página para reserva | Rompe el contexto y增加了 fricción |
+| Navegación a nueva página para reserva | Rompe el contexto y agrega fricción |
 
 ### Consecuencias de esta decisión
 
@@ -674,7 +678,7 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 
 ## Decisión: Iconos externos — excepción SOLAR / CC BY 4.0 (2026-09-22)
 
-**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg`. Se registra como excepción en `docs/drafts.md` con licencia y obligación de atribución.
+**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg` (asset del usuario, no Solar). **Ampliación 2026-09-24 (header/Dónde, a pedido del usuario):** `solar:point-on-map-bold-duotone` (label + lista del Dónde), `solar:map-point-wave-bold-duotone` (chip de ubi + pill del header) e `icon-park-outline:makeups` (Icon Park de ByteDance, Apache 2.0; label del Qué + pills de servicio del header). **Rediseño barra rápida 2026-09-24:** `solar:sort-from-top-to-bottom-bold` (toggle del panel, rota 180°) + `streamline-plump:clean-broom-wipe` (Streamline CC BY 4.0, "Limpiar todo" del panel: barre, no tira). Se inlinean en el componente con comentario de origen + licencia (aplicado en `Hero.tsx`/`SiteHeader.tsx`/`FilterPanel.tsx`). Detalle de faltantes verificados del port: `docs/history-2026-09.md` (sesión Hero 2026-09-23).
 
 **Por qué:** los iconos del port no cubren las necesidades específicas del Hero (GPS, herramientas de estética). SOLAR es open-source con licencia clara (CC BY 4.0 = obligación de atribución, no comercial restrictivo).
 
@@ -684,10 +688,10 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 3. Aprobar sin atribución — viola la licencia CC BY 4.0.
 
 **Consecuencias:**
-- `docs/drafts.md` registra la excepción con IDs, licencia y motivo.
-- **M6** incluye sección de créditos en el footer (atribución de iconos SOLAR).
+- Iconos inline con comentario de origen + licencia en cada componente (ya en `Hero.tsx`/`SiteHeader.tsx`).
+- Sin atribución visible en el sitio por ahora; **M6** incluye sección de créditos en el footer (atribución de iconos SOLAR + Icon Park).
 - Si el usuario rechaza después, se buscan alternativas del port para los 6 iconos.
-- **Tarea para Frontend:** agregar la sección a `docs/drafts.md`.
+- `drafts.md` §7 (donde se registró la excepción) se cerró al aprobarse: la decisión vive acá.
 
 ---
 
@@ -710,6 +714,513 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 
 ---
 
+## Decisión: La pestaña del header es UNA silueta SVG que se transforma (2026-10-05)
+
+**Qué se decidió:** la barra rápida y su desplegable **no son dos cajas**: son una sola forma blanca, un `<path>` (`.site-header__shape`) que va desde el techo de la pestaña hasta adentro del panel. La forma se anima **interpolando el atributo `d`** entre el estado cerrado y el abierto (ambos con exactamente los mismos 14 comandos en el mismo orden, que es la condición de interpolación de SVG 2 §Paths). Los costados de la pestaña son **líneas rectas de punta a punta**; sólo su mitad de abajo se abre en una elipse tendida (`FLARE_X` 44 × `FLARE_Y` 18) que aterriza tangente en el borde del panel. La geometría vive en `SiteHeader.tsx` y se recalcula con la posición real de la pestaña (`ResizeObserver`), porque su ancho es flexible.
+
+**Por qué:** con dos cajas, el punto donde el costado vertical de la pestaña se cruza con el borde horizontal del panel es una esquina de 90°, y sólo hay dos salidas, **las dos malas**: redondear la esquina (la salvia muerde la pestaña) o tapar con blanco (el blanco sale de la pestaña y queda un bulto). Ninguna curva de `border-radius` resuelve las dos cosas a la vez — un arco tangente a ambas líneas separa sus puntos de tangencia `ry` px, y ese costo lo paga el lateral. La silueta única no tiene la restricción: la curva es parte del contorno, no una construcción de cajas. Además el morph es **gratis del navegador**: no hay JS de animación ni loop de `requestAnimationFrame`.
+
+**Alternativas evaluadas:**
+1. Silueta SVG con morph del `d` (elegida) — única sin restricción de tangencia; `d` es interpolable nativamente en Chrome/Edge/Safari 16+/Firefox 97+.
+2. CSS puro con alas/curvas (`border-radius`, `radial-gradient`, `clip-path`) — probada y descartada en cinco formas: se leía "mordida" o "con bultos". Requiere que el coste de la curva caiga sobre el lateral o sobre la banda.
+3. Aire de salvia entre banda y panel + curva del panel — funciona, pero baja 20px el borde de la banda al abrir y agrega una franja que hay que pintar.
+4. Técnica "round out borders" (CSS-Tricks) — corte cóncavo de ~8px con un círculo del color de fondo; buena para pestañas de navegación, acá se come 8 de los 40px del lateral.
+
+**Faltante del port (confirmado):** no existe asset. `showcase-port` tiene Tabs 661–675 (indicador lineal), Collapse/Accordion 708–711 (altura) y navbar 811–815 (estática); ninguno es "pestaña fundida a su desplegable". Es el faltante ya declarado en `drafts.md` §8. Comportamiento de referencia para el revelado: Collapse 708 (`clip-path`, curva easeInOut) — pero **la duración ya no es la del Collapse**: es fija (`PANEL_DUR`) y se inyecta como `--panel-dur` para que silueta y panel duren lo mismo.
+
+**Consecuencias:**
+- La sombra **estuvo** en el `path` (`drop-shadow`) y sólo con el panel abierto. **Corregido el 2026-10-05**: la sombra la dibuja el panel (ver la decisión de sombra de overlay más abajo). El `clip-path` del reveal recorta el panel y no el path, así que al cerrarse la superficie se iba y la sombra se quedaba: una banda gris colgando.
+- `prefers-reduced-motion` y táctil: sin transición del `d` (snap binario), igual que el panel.
+- Degradación: si el navegador no soporta `d` como propiedad CSS, manda el atributo `d` del JSX → **la forma correcta pero sin morph**. Aceptado.
+- La caja `.site-header__quick` no puede llevar fondo ni radio de superficie: la forma la pinta el path. **Puede** llevar `border-radius` (sí lleva, 8px) porque no pinta nada: sólo recorta el wrap del ripple.
+- `screens.md` §Header actualizado (la redacción de "filetes cóncavos de 24px" quedó obsoleta).
+
+---
+
+## Decisión: Shape y Elevation pasan a la identidad, transcritos del port (2026-10-05)
+
+**Qué se decidió:** la identidad canónica (`design-system/groasis/`) suma **§9 Shape** y **§10 Elevation**, con sus tokens en `globals.css`. No son reglas nuevas: son la escala del port transcrita 1:1, con la piel Salvia/Ámbar. El `:root` de `port.css` deja de tener los valores y pasa a **apuntar** a los tokens de la identidad (`--shape-border-radius: var(--radius-sm)`, `--shadows-8: var(--elev-menu)`, etc.), así que una sola fuente de verdad para los ~60 componentes del port.
+
+**Por qué:** el paquete de marca tenía color y tipografía, pero **no tenía radio ni elevación**. No era un vacío teórico: se notaba en el código. `.hero-cta` usaba `20px` (fuera de toda escala), `.auth-btn--*` y `.auth-oauth__btn` usaban `10px` a mano, `.site-header__login` usaba `999px` con `#FFFFFF` crudo, y la sombra de la silueta era `drop-shadow(0 14px 28px /20%)`, inventada. Todo decidiéndose por componente, en el CSS. La tabla sola no evita eso; **la regla** es la que lo evita:
+
+- **Dos familias de radio que nunca se mezclan.** Control (lo que se aprieta) → pastilla = `alto/2`, o `--radius-sm` constante. Superficie (lo que contiene) → múltiplo de 8. Por eso un chip, un login y un FAB se leen como familia, y una card, un dialog y un campo como otra.
+- **Plano por default.** Anillo de 1px para lo que está en el flujo; sombra sólo para lo que de verdad tapa contenido.
+
+**Consecuencias:**
+- **La pestaña del header es `--radius-lg` (12px), no pastilla.** Es una *superficie*, no un control: no tiene botón ni estado, y contiene pills. Una pastilla tiene dos tapas; tapar arriba y abrir abajo es una forma que se contradice. 12px además es el radio real del port para sus superficies con forma de card (`8 × 1.5`), y a 8px sobre una pestaña de 44px las esquinas quedan casi rectas y se pierde la lectura de "pestaña". Queda escrito como **excepción nombrada** en §9 para que no se re-litigue en cada superficie.
+- **El CTA del hero queda como excepción nombrada:** es un bloque, no un botón — su silueta la define la caja del hero contra la que se apoya. Su `20px` es deliberado y está fuera de la escala a propósito. **No "corregirlo" sin decisión del usuario.**
+- **Login y AuthModal migran al `Button` del port** (`src/components/ui/button.tsx`), que estaba portado y sin usar. Se elimina un tercer estilo de botón. La primaria del modal pasa de `amber-700` + texto blanco (4.6:1) a la canónica `amber-600` + texto oscuro (5.3:1).
+- **`Button` gana los colores `white`/`black`** del port, que hacen falta para controles sobre foto (el login sobre el hero). No es una extensión propia: son `.button--*-color-white/black` del port.
+- El estado sólido del login pasó de CSS (`.is-solid .site-header__login`) a la prop `color`. El ajuste de mobile se escribe con las **mismas variables que usa `.button--size-*`** (`--button-py`/`--button-px`/`min-height`), no con números propios.
+- **Pendiente, no se resuelve acá:** la fila del header de `DESIGN.md` §5 dice `#FFFFFF` (95%) y el código usa `--sage-100`. Es una contradicción conocida entre doc y código; se reescribe **una sola vez** cuando el header esté terminado, no antes (decisión del usuario: el header sigue en diseño).
+
+**Alternativas evaluadas:**
+1. Transcribir las escalas al paquete de marca (elegida) — una sola casa; `AGENTS.md` exige hogar único por información.
+2. Un documento aparte de "shape & depth" — descartada: parte una sola casa en dos.
+3. Dejar la identidad como está y seguir decidiendo por componente — es exactamente lo que YA pasaba y produjo los cinco valores fuera de escala de arriba.
+
+**Alcance:** la deck no cambió en color, tipografía ni layout. Sólo radio, elevación y el botón del login/modal. Lo demás sigue pendiente de M3+.
+
+---
+
+## Decisión: La silueta se mide sin transform; la sombra la lleva el panel (2026-10-05)
+
+**Qué se decidió:** cuatro correcciones sobre la zona pestaña+panel, todas con la causa
+medida en navegador (no supuestas). El detalle del diagnóstico y el plan están en
+`drafts.md` §9; acá queda la decisión y por qué.
+
+1. **La caja que se mide no lleva transform.** El reveal del scroll (`opacity` + `y: 8`)
+   pasó a un hijo interno (`.site-header__quick-inner`). Antes la llevaba la caja que
+   `applyShape()` mide con `getBoundingClientRect()`, que **incluye** el transform: la
+   silueta quedaba dibujada 8px más abajo de donde estaba el texto, y como el
+   `ResizeObserver` no se dispara con transforms, no se recomponía sola. Al hacer click
+   se volvía a medir y la pestaña saltaba. **Causa raíz de dos síntomas del usuario.**
+2. **La forma se apaga con la banda.** Su `opacity` se escribe en el handler de scroll,
+   en el mismo canal que `morph`. Antes sólo se ocultaba el contenido, así que sobre la
+   foto del hero quedaba una barra blanca vacía.
+3. **El panel se cierra solo al volver a la zona hero**, con umbral `morph < 0.15`. Se usa
+   `morph` —la misma señal que mueve el reveal— y no `scrollY`, así que no es una regla
+   nueva ni depende del alto de la pantalla. Además tapaba 8px de la pestaña al bajar.
+4. **La sombra la lleva el panel, no la silueta** (decisión del usuario entre tres
+   opciones: sombra del panel / agrandar la silueta / sin sombra).
+
+**Por qué la sombra va en el panel y no en la silueta:** `clip-path` recorta el
+`box-shadow` del propio elemento, así que un overlay que se revela con `clip-path` tendría
+la sombraCortada durante el gesto y saltaría al quitar el clip. Y al revés —dejar la sombra
+en una forma decorativa que no se recorta junto con la superficie— es peor: la sombra
+sobrevive a la superficie y queda colgando cuando ésta se cierra (la banda gris que
+reportó el usuario). Estructura final: `.site-header__panel` es la caja de alto completo,
+sin fondo ni clip, y lleva la sombra en un `::after` con `filter: blur()` **fuera** del
+elemento clipado; el blanco, el borde y el `clip-path` del reveal viven en
+`.site-header__panel-inner`. Ver `DESIGN.md` §10.
+
+**Radio de la pestaña: 12px → 8px.** Corrige una decisión de la sesión del 2026-10-05 (ver
+§Shape de `DESIGN.md`): 12px era el radio de las *cards* del port, pero el precedente
+literal de este gesto —el papel del accordion expandido— usa el base 8px, y 12 era el único
+radio distinto en toda la banda. **La pestaña tampoco puede ser pastilla:** es una
+superficie, no un control, y una pastilla tiene dos tapas —tapar arriba y abrir abajo es una
+forma que se contradice.
+
+**Ripple:** el wrap se recorta con `border-radius` heredado de la barra (8px 8px 0 0). El
+`border-radius: inherit` del port ya estaba; lo que faltaba era que la barra declarara radio,
+así que la tinta se recortaba contra un rectángulo y entraba en las esquinas de la pestaña.
+
+**Consecuencias:** el texto de la pestaña deja de moverse 8px al hacer scroll (efecto
+colateral del 1, aceptado). Además `motion.svg` resultó inservible para la opacidad de la
+silueta —`motion` no actualiza el `opacity` de un elemento SVG y queda clavado en el valor
+inicial—, así que se escribe por DOM.
+
+**Verificación:** `type-check`, `lint`, 94 tests, `build`. En navegador a 1440, 768 y 390:
+`d` idéntica antes y después del scroll, opacidad 0 en hero y 1 en banda sólida, wrap del
+ripple 8px 8px 0 0, panel cierra solo al subir, uniones limpias a 8×, sombra con caída
+suave desde el borde, sin scroll horizontal, y reveal instantáneo con
+`prefers-reduced-motion`.
+
+---
+
+## Decisión: el morph de la silueta interpola UNA sola cantidad (2026-10-05)
+
+**Qué se decidió:** en el arco de la boca, `ry` y `yJoin` son **constantes** (`FLARE_Y` y
+`yPanel - FLARE_Y`). La única magnitud que el navegador interpola es `rx`, el ancho de la
+boca. La geometría pasó a `src/lib/header-silhouette.ts` con 13 tests que afirma el
+invariante sobre el `d` real.
+
+**Por qué:** el usuario reportó "un círculo metido en el costado". La causa es una regla de
+SVG: **si los radios de un arco no alcanzan para cerrar su cuerda, el navegador los escala
+por su cuenta.** Con `yJoin` fijo y `ry` interpolando 0→`FLARE_Y`, para todo `t < 0.5` el
+radio quedaba más chico que la mitad de la cuerda y el renderer corregía. Medido, el ancho
+que pintaba daba `0 → 25.5 → 28.2 → 32.5 → 35.6 → 34.3 → 34.9 → 39.8 → 44` para
+`t = 0…1`: subía, se achicaba y volvía a crecer. No era una interpolación, era un bulto.
+
+**Por qué "una sola cantidad" y no "atar `yJoin` a `ry`":** atar `yJoin` a `ry` también
+funciona (la cuerda escala con el radio), pero deja **dos** números que el navegador
+interpola por separado, y la condición `ry >= cuerda/2` queda satisfied sólo por casualidad
+aritmética. Con los dos fijos, la cuerda no cambia nunca y el radio la alcanza holgadamente
+para todo `t`: no hay nada que el renderer pueda corregir. **Menos piezas, menos formas de
+romperlo.**
+
+**Consecuencias:**
+- Las formas final (abierta) y cerrada **no cambian**: `rx = 0` es un arco degenerado, que SVG
+  dibuja como línea recta. Medido con el código final: el ancho renderizado es exactamente
+  `rx` en los nueve pasos muestreados, y monótono.
+- **El bug era invisible a los tipos, al lint y a los tests.** Y no es testeable desde los
+  dos estados: la función es correcta en `t=0` y en `t=1` y está mal en el medio, porque el
+  problema es la interpolación, no los extremos. El primer guard que escribí calculaba el
+  invariante en vez de leerlo del `d`, y pasó las tres regresiones. El que quedó lo afirma
+  sobre la salida real y **se verificó rompiendo el bug a propósito**.
+- Movió la geometría fuera del componente (`code-quality.md` §7: la lógica de `lib/` va con
+  su test).
+
+**Regla general que deja:** cuando una forma SVG interpola, la cantidad de números que
+dependen unos de otros tiene que ser **una**. Si dos números tienen que mantener una
+relación en todo el morph, no pueden ser ambos interpolados.
+
+---
+
+## Decisión: la sombra del header es una sola y se mueve con el panel (2026-10-05)
+
+**Qué se decidió:** la sombra del header es **un único elemento**, `.site-header::after`, que
+marca el borde inferior de la banda cuando está cerrado y **baja hasta el borde inferior del
+panel** cuando está abierto. `SiteHeader` publica `--panel-h` al montar el panel y lo vuelve a
+0 al cerrar; el CSS transiciona el `top`. La banda perdió su `border-bottom: 1px`: la
+sombra lo sustituye.
+
+**Por qué no un crossfade entre dos sombras** (una en la banda y otra en el panel): dos
+sombras inevitably desincronizan en el instante del cambio y se leen como dos objetos. Una
+sombra que **viaja** mantiene la lectura de "una sola superficie" que sostiene toda la
+decisión de la silueta. Y es lo que pidió el usuario: "un sombreado al header que se va a
+mover cuando se abra el panel".
+
+**Consecuencias:** la sombra quedó fuera del elemento con `clip-path` (va en el header, el
+recorte del reveal está en `.site-header__panel-inner`), así que no se corta durante el
+gesto. `SHAPE_OVERLAP` sigue sirviendo para que la unión no se abra durante el morph.
+Verificado en 390 / 768 / 1440 px: `sombra top = borde del panel − 14` en los tres.
+
+**También corregido:** el JS animaba el `clip-path` del panel (`outer`) mientras el CSS lo
+tenía en el `panel-inner` — dos recortes. Con eso la sombra quedaba dentro del elemento
+clipado y saltaba al terminar el gesto. Segundo ref (`panelClipRef`) apuntando al inner.
+
+**Sombras que sólo caen (2026-10-05, segundo pase).** El rect de la sombra arrancaba 14px
+**antes** del borde para meter la densidad en el borde, y como el `::after` se pinta por
+encima del fondo del propio header, eso pintaba un degradado sobre los últimos 14px de la
+banda: **una sombra interior**. Una sombra proyectada cae hacia abajo — nada del rect puede
+quedar arriba del borde. El rect arranca justo en el borde y, para que igual se lea como
+sombra y no como franja, la caída es más larga y suave (`18%` / `blur(14px)` / 28px de alto).
+Queda escrito en `DESIGN.md` §10 como regla.
+
+**Alto de la pestaña derivado del botón (2026-10-05).** La pestaña usa
+`--tab-top: calc((100% - var(--btn-h)) / 2)` y `height: calc(100% - var(--tab-top))`: como
+el login está centrado en la fila, su borde superior está a `(100% - btn-h)/2` del techo, y
+la pestaña va de ahí hasta abajo de la fila. Los bordes superiores alinean **por construcción**,
+no por número. `--btn-h` tiene que bajar a 30px en mobile junto con el login — medido: si no,
+la pestaña se alinea contra una posición que ya no existe (3px de desvío).
+
+**Panel a ancho completo (2026-10-05).** El `max-width: 1280px` del inner se sacó (decisión
+del usuario). Efecto colateral útil: **destapó el campo `Servicios`**, que con el contenido
+capado caía fuera de la grilla y no se veía. Consecuencia a decidir: el contenido del panel
+arranca en `x=16` y la fila del header en `x=80`, así que **ya no alinean**; la alternativa es
+devolver el cap de 1280 y que el panel se aligne con la fila de arriba.
+
+---
+
+## Decisión: una sombra va por debajo de lo que la proyecta — y eso exige capas (2026-10-05)
+
+**Qué se decidió:** la banda del header se pinta en su propia capa, `.site-header::before`
+(z 41), y la sombra queda en `.site-header::after` (z 40). El header no lleva fondo propio.
+
+**Por qué es estructural y no un ajuste:** aunque el rect de la sombra arranque exactamente en
+el borde, **`filter: blur()` sangra hacia arriba por diseño** — y un hijo, aunque sea un pseudo,
+**nunca** se pinta por debajo del fondo de su padre. No hay valor de `top`, `blur` ni `z-index`
+de hijo que arregle eso. La única forma de garantizarlo es darle su propia capa a la
+superficie. Verificado: `backgroundColor` del header `transparent`, banda z41 > sombra z40, y el
+sangrado cae debajo de la banda.
+
+**Bug encontrado al verificar lo anterior:** con la opacidad de la banda en el `style` del
+`motion.header`, **`motion` no actualiza custom properties después del primer render** — las
+escribe una vez y quedan clavadas. Con `prefers-reduced-motion` la banda quedaba invisible
+(`is-solid` puesto, `--band-a` en `0`). Ahora `--band-a` se escribe por DOM en el handler de
+scroll, igual que la opacidad de la silueta.
+
+**Perfil:** replica la geometría de `--elev-float` (port `customShadows-z8` — la que el port usa
+para lo que flota: FAB, toast, barra sticky, accordion expandido): pico a ~10px del borde,
+apagado a ~28px. Vive como `--shadow-soft-*` y no como `--elev-float` porque aquél lleva
+`box-shadow` con offset y acá hace falta un rect difuminado (§10). `18%` / `blur(14px)` / 18px de
+alto.
+
+---
+
+## Decisión: el feedback de un control arranca en el primer frame (2026-10-05)
+
+**Qué se decidió:** el feedback de un control —rotación de un ícono, check, toggle, ripple— usa
+`--feedback-dur` (200ms) y `--ease-feedback` (el `--transition-easing-easeOut` del port). Los
+movimientos simétricos de contenedor pueden seguir con `easeInOut`.
+
+**Por qué, medido:** el usuario reportó que el botón de filtros "esperaba a que el desplegable
+subiera para girarlo". **No había delay**: icono y clip arrancan en el mismo frame (t=94ms). Lo
+que pasaba era la curva — con `transform 225ms ease-in-out`, a los 105ms el icono había girado
+**18.2° de 180°**: el primer frame es imperceptible y se lee como vacilación. Con `easeOut`, a
+los 110ms ya va **79.5°**. El icono termina antes que el panel (277ms vs 370ms), que es lo
+correcto: el feedback precede al contenedor, no lo espera.
+
+**Las dos cosas que no son "esperar":**
+1. **No condicionar el feedback de un control a una animación de layout.** Nunca. Arrancan
+   juntos; si las duraciones difieren, el control simplemente termina primero.
+2. **`ease-in-out` en feedback es el culpable habitual**, no un offset de tiempo. Ante un
+   "parece que espera", sospechar la curva antes de agregar un delay.
+
+**Alcance:** aplicado al sort del header y a `.rotate-icon` (flechas de los desplegables del
+panel), que tenían el mismo `ease-in-out`. Los tokens viven en `.site-header__row`; la regla,
+en `DESIGN.md` §11, para que sea replicable.
+
+---
+
+## Decisión: la pestaña es superficie, no control — y el feedback es del port (2026-10-05)
+
+**Qué se decidió (usuario):** el fondo de la pestaña **no abre ni cierra el panel**. Sólo el
+botón sort lo hace. Y se quita la tinta que se generaba sobre el fondo.
+
+**Por qué la tinta:** era un ripple propio (`useBarRipple`), no el del port: un segundo
+comportamiento de feedback con su propio DOM, su propio ciclo de vida y su propio recorte de
+radio. El port ya define cómo se siente el feedback de un control; duplicarlo en una
+superficie produce exactamente la clase de detalle que después hay que defender. Los botones
+dentro de la barra (chips y sort) **conservan** su ripple del port, que sí es el estándar.
+
+**Efectos secundarios que había que limpiar (no opcionales):**
+- El `onClick` estaba en un `div` sin rol ni teclado: era un problema de accesibilidad
+  independiente del pedido. Al sacar el handler, la caja es superficie y listo.
+- `cursor: pointer` prometía una acción que ya no existe → `auto`.
+- `useBarRipple` quedó huérfano y se eliminó de `Ripple.tsx`.
+- `border-radius` y `z-index: 1` de la barra existían solo para recortar la tinta; el radio se
+  queda (es el token de la pestaña) pero el `z-index` y sus comentarios ya no.
+
+**Regla reutilizable candidata** (pendiente de confirmación del usuario para `DESIGN.md`): el
+feedback de tinta es **de los controles, del port, y no se replica en superficies**. Si algo no
+es un control, no lleva ripple.
+
+---
+
+## Decisión: "¿montado?" y "¿desplegado?" son dos estados distintos (2026-10-05)
+
+**Qué se resolvió:** el ícono del sort, su `aria-expanded` y su etiqueta se gobiernan por
+`expanded` ("¿desplegado?"), **no** por `panelOpen` ("¿está montado el panel?").
+
+**El bug que lo destapó:** al cerrar, `panelOpen` sigue en `true` los 300ms que dura
+el pliegue — se desarma en el `setTimeout` de fin de gesto. El ícono leía `panelOpen`, así que
+**no rotaba hasta que el accordion ya había terminado**: la espera exacta que reportó el
+usuario. En la apertura no se notaba porque ahí `panelOpen` cambia de inmediato; por eso la
+ronda anterior lo arregló sin tocar el cierre y el cierre quedó con el mismo error.
+
+`expanded` ya existía para el `d` de la silueta (el morph de cierre necesita seguir vivo con el
+panel montado). Pasarlo a gobernar también el ícono no inventó un estado: **reconcilió dos que
+ya discrepaban.** Antes la forma se plegaba mientras el ícono seguía apuntando arriba.
+
+**Medido (latencia desde `pointerdown`):** primer cambio visible **49ms**, yendo **132° de
+180°**; 0° a los **216ms**. El ícono termina **antes** de que el panel se desmonte (300ms).
+
+**Regla reutilizable candidata** (pendiente de confirmación): *el estado que se muestra es el de
+la intención, no el del montaje.* Un `aria-expanded` que tarda 300ms en bajarse le miente a un
+lector de pantalla; y un indicador que espera al contenedor a cerrarse se lee como bloqueo.
+
+---
+
+## Decisión: la primitiva de overlay es dueña de su geometría (2026-10-05)
+
+**Qué se decidió:** el CSS del producto **no** pone `position`, `inset`, `width` ni `height` en
+los positioners de `@base-ui/react`. Se conserva sólo la piel (color, radio, sombra, tipografía) y
+lo que la primitiva no escribe (el `z-index`). Y **el popup queda en flujo**, no en `absolute`.
+
+**Por qué, medido.** Los dos wrappers de overlay estaban mal y rompían cosas distintas:
+
+- **`Dialog`**: el port define tres clases —`dialog-backdrop`, `dialog-container`,
+  `dialog-paper`— y sólo se renderizaba backdrop + paper. El `dialog-container` es el que
+  centra (`position: fixed; inset: 0; display: flex; align-items: center`). Sin él, el paper
+  queda en flujo normal al final del `<body>` y **el modal aparecía abajo de la página**. También
+  le daba al paper la altura de referencia de su `max-height`.
+- **`Menu`**: el positioner llevaba `position: fixed; inset: 0` y el popup `position: absolute`.
+  Tres fallos encadenados, todos medidos:
+  1. Con `inset: 0` el popup abría en la **esquina** (x=5), a 1300px del avatar.
+  2. Con el positioner a `0×0`, los `max-width/max-height: calc(100% - …)` del paper se
+     resolvían contra 0, daban negativos y **colapsaban el popup a 16×16**: los items quedaban
+     sin ancho y **sin click** — "Cerrar sesión" no cerraba la sesión.
+  3. Con el popup en `absolute` (fuera de flujo) el positioner queda vacío, así que la primitiva
+     **no puede medirlo para alinear**: `align="end"` no hacía nada y el menú se salía de la
+     ventana por la derecha.
+
+  La causa de fondo del 3 es la misma del 2: **el popup en flujo es lo que permite al positioner
+  medirlo.** Con el paper en `relative`, el positioner lo envuelve (134×124) y la alineación y la
+  anti-colisión de la primitiva funcionan solas.
+
+**Las dos reglas:**
+1. **El positioner es de la primitiva.** Su geometría (posición, tamaño, alineación,
+   anti-colisión) no se toca desde el CSS del producto: se pelea con la aritmética interna y
+   siempre se pierde.
+2. **El popup queda en flujo** (`position: relative`), nunca `absolute`. Es lo que permite que el
+   positioner lo mida. Y los límites de tamaño van contra el **viewport** (`vw`/`vh`), nunca en
+   `%`: un `calc(100% - 32px)` sobre un ancestro que shrink-wrap al popup se auto-referencia.
+
+**Corolario:** el `z-index` sí es nuestro (la primitiva no lo escribe), y es lo único que
+corresponde a esta capa del CSS.
+
+---
+
+## Decisión: el login sin stepper, y el modal sin título visible (2026-10-05)
+
+**Qué se decidió (usuario):** el modal de auth **no muestra título**, **no lleva stepper**, y
+agrega una **X** de cierre. Los botones sociales van `soft` con el logo a color.
+
+**Por qué el stepper era un problema de concepto, no de estilo.** El modal tenía **una**
+estructura de 3 pasos (`Cuenta → Tus datos → Listo`) para **dos** recorridos:
+
+| | Recorrido | Pasos que usa |
+|---|---|---|
+| Login | Cuenta → ~~Tus datos~~ → Listo | **1 de 3** |
+| Registro | Cuenta → Tus datos → Listo | 3 de 3 |
+
+Tres fallas encadenadas: anunciaba 3 pasos para algo que se resuelve en uno; **contaba "Listo"
+como paso**, y una confirmación no es un paso; y el login **se saltaba el 2**, así que el
+indicador describía un recorrido que el usuario no estaba haciendo. Con dos pantallas, el
+progreso lo dicen el contenido y el botón "Volver".
+
+**El estado pasó a ser `AuthView`, no un índice de paso.** Entrar y registrarse **no comparten
+recorrido** —el login nunca pide los 4 datos—, así que son tareas distintas y cada una tiene su
+propio nombre accesible. Eso arregla además un bug: el título era `title="Entrar a Groasis"`
+**hardcodeado** y no cambiaba nunca, así que decía "Entrar" mientras el usuario creaba la cuenta.
+
+**Título oculto ≠ título ausente.** El dialog necesita nombre para el lector de pantalla
+(`aria-labelledby`); `hideTitle` lo saca de la vista pero lo deja en la capa de accesibilidad,
+y **cambia con la vista**. La X y el padding son la contrapartida: al ocultar el título se pierde
+el `padding: 24px` que daba el paper, así que el contenido lo recupera (48px = la X + su `top` +
+aire), y la X es la única salida visible porque en mobile no hay `Esc`.
+
+**Copy:** `Continuar` → **`Entrar`**. "Continuar" promete un paso siguiente que en el login no
+existe; era el eco del stepper fantasma.
+
+**Orden (decisión del usuario, tomado como referencia de la industria):** credenciales → acción
+principal **a todo el ancho** → divider → OAuth **apiladas a todo el ancho, logo a la izquierda**
+→ enlace a registro al pie, separado por una línea. Se descartó la idea de poner Google, Facebook
+y "Crear cuenta" en una fila de tres: **no son el mismo tipo de acción** —las dos primeras te
+identifican, la tercera te compromete—, y en fila de iguales se leen como equivalentes.
+
+**El color de marca va en el logo, no en el botón.** Los logos vienen a color del port
+(`632-social-icons`: Google a 4 colores, Facebook `#1877F2`) y el botón es **`outlined` neutro**
+(sin fondo, borde `grey/48%`). Se evaluó teñir el fondo con el tono del proveedor y **no convence**
+—duplicaba el color y le disputaba el peso al CTA ámbar, que tiene que seguir siendo lo único
+saturado de la vista—, así que el botón queda neutro y el logo hace todo el trabajo de
+reconocimiento. El set monocromo del port (`642-social-icons-set`) queda descartado justamente
+por esto: con logo monocromo el botón sería un óvalo neutro indistinguible de otro, y ahí sí
+habría que mudarle el color al fondo.
+
+**El divider dice sólo "o".** Los botones de abajo ya dicen "Continuar con…", así que
+"o continuá con" repetía la misma palabra dos veces y, además, el texto largo apretaba las
+líneas del divider contra los bordes.
+
+**Links dentro de un texto: convención del port (asset 701, breadcrumbs).** Un link embebido en
+una frase **hereda el color del texto y no se subraya; el subrayado aparece al hover**
+(`.breadcrumb-link { color: inherit; text-decoration: none }` + `:hover { text-decoration: underline }`).
+Estaban en salvia y siempre subrayados, que es lo contrario de la convención — y con dos enlaces
+de salvia el pie competía con el CTA en vez de acompañarlo. El foco no se pierde: lo aporta el
+**ripple pulsante** del port (`is-pulsate` al `focus`), no un outline.
+
+**El aire del cierre lo aporta el contenido, no el dialog.** El `.dialog-content` sólo trae el
+padding lateral (24px); normalmente el cierre lo cierra `.dialog-actions`. El modal de auth no
+tiene botonera —la X va arriba y el CTA vive dentro del contenido—, así que el contenido suma su
+`padding-bottom: 24px`. Sin eso el último renglón quedaba pegado al borde. Mismo 24px del lateral
+para que el bloque se lea parejo.
+
+**"Olvidé mi contraseña": DISEÑADO, NO IMPLEMENTADO** (decisión del usuario). No hay proveedor de
+email instalado, `AUTH_RESEND_KEY` está comentado en `.env` y no existe la acción
+`forgotPassword`; el modelo `VerificationToken` está sin usar. La vista está designed y el aviso
+es explícito ("todavía no está disponible") en vez de fingir que se envió un correo — un link
+ausente es honesto, uno roto no.
+
+**La sesión se refleja al entrar, no al cerrar.** El refresh del server ocurre en `onSuccess`, no
+en `close`. Antes el header se quedaba stale durante toda la vista de "Listo": se veía que la
+cuenta se había creado y el header decía que no, que se lee como un fallo. El modal es estado de
+cliente, así que refrescar no lo cierra ni lo interrumpe — el avatar queda listo detrás y el cierre
+sólo confirma. El `refresh` de `close()` se conserva: es el camino de cerrar sin haber iniciado
+sesión, y no cuesta nada.
+
+### El login: dos pasos, y el fallo nunca saca del modal (2026-10-05)
+
+**Qué se decidió:** el login por email se intenta **en modo modal** (con `redirect: false`) y,
+sólo si la sesión **de verdad** quedó, se repite **por el path del redirect** (el único que
+escribe la cookie siempre). Un fallo se muestra en el modal y **no navega**.
+
+**Por qué dos pasos.** `next-auth@5.0.0-beta.32` es inconsistente según el modo:
+
+| Modo | Login OK | Login fallido |
+|---|---|---|
+| `redirect: false` | a veces **sin `Set-Cookie`**; a veces **`TypeError`** en `new URL(data.url)` con `data.url = null` — having éxito y rechazar | se queda en el modal ✓ |
+| redirect (default) | `302` + `Set-Cookie`, siempre ✓ | **navega a `/api/auth/error`** (inglés, sin modal): el usuario pierde el formulario ✗ |
+
+Ninguno de los dos modos sirve solo. El de modal da buenos errores pero no garantiza la cookie;
+el de redirect garantiza la cookie pero **destruye el formulario al fallar**. Encadenados se
+cubren los tres casos: éxito con `ok`, éxito que launchó `TypeError` (la sesión existe) y
+fracaso real (no hay sesión).
+
+**Dos trampas de `signIn` que hay que conocer:**
+
+1. **`res.ok` es el status HTTP, no "entró bien".** El server responde `200` también cuando el
+   login falla: el error viaja en el body y `res.url` queda `null`. El discriminante real es
+   **`res.error`**.
+2. **`/api/auth/session` devuelve `null`, no `{}`, sin sesión.** Acceder a `.user` sobre ese
+   `null` revienta con `TypeError` y el `catch` genérico muestra "No se pudo entrar" en vez de
+   "Email o contraseña incorrectos" — otro mensaje falso.
+
+**El precio:** en el login correcto se hacen **dos** requests (el primero en modo modal, el
+segundo el que deja la cookie). Es el precio de que el login sea correcto en los dos sentidos:
+nunca entra sin cookie y nunca pierde el formulario.
+
+---
+
+## Decisión: el desplegable de perfil es un Popover, no un Menu (2026-10-05)
+
+**Qué se decidió:** las opciones de cuenta (*Mis reservas / Mi cuenta / Cerrar sesión*) se muestran
+con el **Popover del port (asset 714, variante "icon")**, con su flecha, en lugar del `Menu`.
+
+**Por qué:** el pedido fue usar el efecto y la viñeta del popover tal cual para las opciones
+desplegables. `side=bottom` + `align=end` es la posición `top-*` del asset: el popover queda debajo
+del avatar y pegado a su borde derecho (medido: `popover right = 1344 = avatar right`).
+
+**Cómo:** el `Popover` acepta ahora **trigger propio** (`BasePopover.Trigger`), que es lo correcto
+para un desplegable — el ancla y el trigger son el mismo elemento. El modo `anchor` queda para el
+caso en que el ancla ya es trigger de otro overlay, que fue para lo que se inventó.
+
+**Accesibilidad:** los items llevan `role="menuitem"` y la lista `role="menu"`, y los dos
+pendientes van `disabled` + `aria-disabled`. Se pierde el *roving focus* con flechas que daba el
+`Menu` de la primitiva (el popover no lo trae); `Tab`, `Esc` y el cierre por click afuera sí
+funcionan. Aceptado: con una acción viva ("Cerrar sesión") alcanza, y `role="menu"` sigue siendo
+correcto.
+
+**Bug al portarlo:** el popover salió **sin fondo**. Los wrappers del port resuelven sus tokens
+resolviendo `--palette-*` **en la raíz del componente** (`.menu-popover`, `.dialog-paper`,
+`.slider`… están en esa lista). `.popover-root` no estaba, así que `--palette-background-paper`
+quedaba indefinido y el `background-color` no resolvía. Sumado al token list.
+
+**Pendiente de decidir:** `src/components/ui/Menu.tsx` quedó **sin uso** (y con él
+`.menu-popover` / `.menu-paper`). No se borró: es una primitiva del port y eliminar una primitiva
+no es necesario para esta tarea. Queda a criterio del usuario.
+
+---
+
+## Decisión: el registro es UNA pantalla con revelado progresivo (2026-10-05)
+
+**Qué se decidió:** el alta pide correo y contraseña, y **el bloque "Tus datos" aparece recién
+cuando esas dos quedan completas**. Sin navegación, sin stepper, sin vista aparte de perfil.
+Indicador: dos renglones numerados (círculo + rótulo).
+
+**Por qué no el stepper vertical 698,** que el usuario propuso como referencia: el *concepto* de
+revelado progresivo es correcto y se conserva, pero la máquina no. En un dialog de 444px —y más a
+390— una columna vertical con conector y etiquetas come altura **antes** de mostrar un campo; y
+con dos secciones, el número no dice nada que el propio rótulo no diga. Es el mismo criterio por
+el que se sacó el stepper del login.
+
+**Por qué no dos pantallas:** la navegación obliga a decidir si el CTA de la primera pantalla
+"continúa" o "crea", y obliga a un botón "Volver". Con revelado no hay ningún paso: se escribe
+correo y contraseña, el bloque aparece abajo, se completa y se crea.
+
+**Orden de campos:** Correo → Contraseña → Nombre → Apellido → Edad → Género. Identidad y
+credenciales primero (el email *es* el identificador de acceso, y va pegado a su credencial);
+**los demográficos al final**, que es lo estándar y además son lo más sensible y lo que menos
+entiende el usuario.
+
+**Copy de la segunda sección:** *"Son los datos que necesita el profesional para saber con quién
+reserva"* — el por qué de los 4 datos, que antes no estaba en ningún lado y es lo que hace que la
+pregunta tenga sentido.
+---
+
+## Decisión: `drop-shadow()` sólo acepta tres longitudes (2026-10-05)
+
+**Qué se decidió:** toda sombra de forma no rectangular (silueta SVG, `clip-path`, etc.) usa un token de **tres longitudes** — `--elev-float` (`0 8px 16px`). Los tokens con spread negativo (`--elev-menu`, `--elev-dropdown`, `--elev-dialog`) son **sólo para cajas**.
+
+**Por qué:** el filtro `drop-shadow()` de Blink acepta offset-x, offset-y y blur, y **nada más**. Un cuarto valor —el spread— invalida la declaración entera y la sombra desaparece **en silencio**: `getComputedStyle().filter` devuelve `none` y no hay error en consola. Y el cuarto valor no tiene que ser un spread con signo: **un `0` explícito también lo mata**. Es decir, `box-shadow: 0 8px 16px 0 X` funciona;llevado a `drop-shadow(0 8px 16px 0 X)` no se ve nada.
+
+**Cómo se encontró:** al pasar la sombra de la silueta de `drop-shadow(0 14px 28px /20%)` (sin spread, andaba) a un token con spread, el `filter` computado volvió `none`. La regla CSS era válida, el selector matcheaba, `:has()` matcheaba — y no había sombra. Se ordenaron las hipótesis equivocadas (transición del `d`, especificidad, `:has()`) antes de medir la propiedad directamente.
+
+**Consecuencia:** `--elev-float` se guarda **sin el `0` de spread**, aunque `box-shadow` lo aceptaría. Es la única forma de que el mismo token sirva para las dos propiedades. El hecho queda escrito en `DESIGN.md` §10 y en el comentario del CSS, porque es el tipo de detalle que se vuelve a romper.
+
+---
+
 ## Decisión: Dependencia `@base-ui/react` reservada (2026-09-22)
 
 **Qué se decidió:** mantener `@base-ui/react` (^1.7.0) instalada como dependencia reservada para M2+ (primitives accesibles: menú, dialog, switch, slider). Documentar en `package.json` o comentario que está reservada. **Desinstalar `tailwind-merge`** (dependencia muerta comprobada, sin usos).
@@ -725,6 +1236,10 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 ---
 
 ## Decisión: Login como modal con steppers (2026-09-21)
+
+> **SUPERADO en parte (2026-10-05): el modal sigue siendo la decisión, pero SIN stepper.**
+> Ver "Login sin stepper" más abajo. Se conserva el texto original como registro de
+> por qué se eligió modal en lugar de página.
 
 **Qué se decidió:** el login/registro se presenta como **modal** dentro del popup de reserva
 (o desde el header), usando los steppers del showcase
@@ -773,3 +1288,117 @@ vigente (Salvia + Ámbar, DM Serif/Manrope/Inter) vive en `docs/design.md`; el p
 en la Skill `groasis-design`. Se conserva acá solo el registro de que la decisión existió y
 por qué. Detalle histórico en `docs/history-2026-09.md`. Lo que sobrevive de esta época es
 únicamente el UX (`docs/screens.md`), no la piel.
+
+---
+
+## Decisión: Modelos free por agente + retiro de ui-curator (2026-10-09)
+
+**Qué se decidió:** cada agente tiene modelo titular free y cadena de fallback
+(plugin `opencode-model-fallback`, 2 fallbacks por agente): planner `step-5-preview-free`
+→ muse → inkling-small; architect `muse-spark-1.3-contributor-free` → big-pickle →
+inkling grande; frontend `space-bunny-free` → muse → gemma-4-31b; developer
+`mimo-v2.6-flash-free` → muse → north-mini-code; reviewer `gemma-4-31b-it:free`
+(temp 0.1) → inkling-small → nemotron-3-ultra-free; workflow-architect
+`step-5-preview-free` → muse. Se elimina el agente `ui-curator` (sin uso de la app
+OpenDesign; su checklist no tiene consumidor): el paquete `design-system/groasis/`
+pasa a Frontend, los precedentes (`MAPPINGS.md`) los consulta la Skill
+`groasis-design`, y la identidad vigente sigue en `design.md`.
+
+**Por qué:** relevamiento de benchmarks oficiales + uso real en opencode +
+opiniones de comunidad (retención, rate-limits, timeouts). Reglas que emergen:
+mismo cerebro ≠ mismo servicio (el tier free capa esfuerzo y confiabilidad);
+Space Bunny genera pero no audita (Bug Finding 4.6/20); Big Pickle es obrero
+generoso, no oráculo (escalar tras 2 fallos); nada sensible por Big Pickle
+(entrena con tus datos).
+
+**Consecuencias:** `model` vive en el frontmatter de cada `.md` (fuente única);
+`opencode.json` agrega solo `fallback_models`, `temperature` de reviewer y el
+plugin. Step 5 free vence ~15/10: si cae, planner y workflow-architect absorben a
+muse sin cambios. `compaction.keep.tokens` en 12000 (más contexto reciente
+conservado).
+
+---
+
+## Decisión: Modelos free por agente — actualización 2026-10-15
+
+**Qué se decidió:** replanteo de titulares y fallbacks tras caída confirmada de
+`step-5-preview-free` (invocación real falló) y entrada de 3 modelos nuevos en el
+registro Zen/OpenRouter (`deepseek-v4.1-flash-free`, `nemotron-3.5-super-vl-free`,
+`cat-jam-free`, más `inkling:free` e `inkling-small:free` en OpenRouter):
+
+| Agente | Titular | Fallback 1 | Motivo |
+|---|---|---|---|
+| planner | `openrouter/thinkingmachines/inkling:free` | `opencode/muse-spark-1.3-contributor-free` | HLE-tools 46.0 (razona con herramientas), 1M ctx, pesos abiertos Apache 2.0; DeepSeek descartado (consenso: mal planificador) |
+| architect | `opencode/muse-spark-1.3-contributor-free` | `opencode/deepseek-v4.1-flash-free` | Mejor generalista free (AA 62, MRCR 98.5); salida DeepSeek por grounding de implementabilidad |
+| developer | `opencode/deepseek-v4.1-flash-free` | `opencode/mimo-v2.6-flash-free` | TB2.1 90.6, DeepSWE 74.2, **zero-retention**; MiMo baja a suplente |
+| frontend | `opencode/space-bunny-free` | `openrouter/google/gemma-4-31b-it:free` | 524K out + visión + zero-retention; gemma por IFBench 91.5 (respeta tokens de diseño) |
+| reviewer | `openrouter/thinkingmachines/inkling:free` | `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | SWE-V 77.6 > Ultra 70.7; IFBench 79.8; salida 262K vs 64K del Ultra por OR; `temperature: 0.1` intacta |
+| workflow-architect | `opencode/muse-spark-1.3-contributor-free` | `openrouter/thinkingmachines/inkling-small:free` | 1M ctx sobrado para docs/config; inkling-small más obediente (IFBench 89.2) que Ultra/Super VL para este rol liviano |
+
+**Cambios fuera de tabla:**
+- `settings.smallModel` pasa de `opencode/big-pickle` a `opencode/nemotron-3.5-lightning-free` (big-pickle es slot rotativo no-determinístico: cambió de GLM-4.6 → deepseek → ox-alpha según fecha).
+- `nemotron-3.5-super-vl-free` entra como **reserva especializada de visión/documentos** (watchlist: DeepSWE 24.65 muy bajo e IFBench ~71 lo descartan como coder/reviewer titular; GPQA 89.5 y 1M ctx lo hacen apto para fallback de visión). No asignado a ningún rol hoy.
+- `cat-jam-free`: sin benchmarks, no seleccionable. Se declara sin datos.
+
+**Por qué:** DeepSeek V4.1 Flash es el mejor agéntico del pool (TB2.1 90.6, DeepSWE 74.2) y es el único free con zero-retention confirmado por docs oficiales de Zen. Inkling supera al Ultra como reviewer (SWE-V 77.6 vs 70.7, IFBench 79.8, 262K out). El consenso comunitario clasifica a DeepSeek como "ejecutor, no planificador" — por eso no va de planner ni reviewer titular.
+
+**Consecuencias:** `model` sigue viviendo en el frontmatter de cada `.md` (fuente única); `opencode.json` declara `model` + `fallback_models` por agente para que el plugin de fallback resuelva. `compaction.keep.tokens` se mantiene en 12000. `temperature: 0.1` del reviewer se mantiene.
+
+---
+
+## Decisión: OAuth usuarios nuevos — paso de completado con cookie firmada (2026-10-10)
+
+**Fecha:** 2026-10-10 (a pedido de Developer, hallazgo #14 del review ui-m0-m2)
+
+### Qué se decidió
+
+Patrón *additional signup step* para el primer login Google/Facebook: `callbacks.signIn` (en `src/lib/auth/index.ts`) intercepta **antes** de crear la cuenta y redirige a "Completá tu registro"; los pendientes (edad/género/apellido) viajan en cookie firmada `groasis_oauth_pending` (JWE, httpOnly, 10–15 min, single-use) y se mergean en un wrapper de `adapter.createUser`. `profile()` custom por provider mapea `family_name`/`last_name` → `surname`. Sin migración, sin tabla nueva, sin tocar `schema.dbml`; registro email+password y "Olvidé mi contraseña" (Fase 3) intactos. Detalle técnico en `architecture.md` §3.3/§5.6.
+
+Matiza (no revierte) la decisión 2026-09-02 "OAuth los auto-completa": OAuth aporta nombre/email/imagen + apellido parcial vía `profile()` custom; **edad y género nunca vienen** y se piden en el paso de completado. La obligatoriedad de los 4 datos no cambia. Corrige además la nota de `drafts.md` §8: `events.createUser` corre **post-insert** y no sirve para este problema.
+
+### Por qué se eligió
+
+1. **Es el mecanismo nativo para este install** (`next-auth@5.0.0-beta.32` / `@auth/core@0.41.3`): `handleAuthorized` corre antes de `handleLoginOrRegister` y un string de retorno redirige saltando la creación. Sin hacks.
+2. **El spread del adapter instalado lo permite:** `createUser: ({ id, ...data }) => p.user.create(...)` deja pasar el `surname` mapeado sin adapter custom.
+3. **Respeta el invariante NOT NULL** sin debilitarlo para todos (lo que haría nullable + progressive profiling) y sin tabla/cleanup nuevos.
+4. **Falla cerrado:** sin pendientes válidos no hay INSERT; el abandono expira solo sin filas huérfanas.
+
+### Alternativas evaluadas y descartadas
+
+| Alternativa | Razón de descarte |
+|-------------|-------------------|
+| Tabla `pending_oauth_signup` | Escrituras pre-auth (abuso/spam), TTL + job de limpieza, migración y queries extra en el camino crítico, filas huérfanas. Solo se justificaría con auditoría, resume multi-device o payload > 4 KB — ninguno aplica. Complejidad prematura. |
+| `events.createUser` con defaults | Corre **después** del INSERT (`handle-login.js`): no puede aportar los NOT NULL. |
+| Campos nullable + progressive profiling | Requiere migración y debilita el invariante de los 4 obligatorios (stats de clientela) para resolver un borde de OAuth. |
+| Pasar pendientes por query string | PII en URL (historial/logs); la cookie JWE httpOnly no la expone. |
+
+### Consecuencias
+
+- **Backend (Developer):** `signIn` con lookup `Account(provider, providerAccountId)` en `index.ts` (nunca en `config.ts` edge); `profile()` Google/Facebook con mapeo de apellido; wrapper `createUser` con merge (cookie manda) + borrado single-use; Server Actions `ingestOAuthTicket` / `completeOAuthPending` / `getOAuthPending` (Zod, subset de `registerSchema`, máquina `stage:'profile' → 'ready'`); `redirect` same-origin con preservación de `callbackUrl`; `allowDangerousEmailAccountLinking` sigue `false`.
+- **Frontend:** el paso vive en el modal (sin página nueva): Edad + Género obligatorios + Apellido editable solo si vino vacío; pasos 1–2 precompletados con logo del proveedor; submit → Server Action → relanzar OAuth mismo provider; conservar filtros vía URL/`callbackUrl` de la cookie. Estados `oauth-loading` / `oauth-error` en la banda existente.
+- **Seguridad:** JWE con `AUTH_SECRET`, sin tokens OAuth en la cookie ni en el ticket, `Secure` en prod, `SameSite=Lax`, validación Zod en lectura, single-use, `postMessage` solo same-origin.
+- **Evolución:** si algún día hiciera falta auditoría/multi-device, se migra cookie → tabla sin cambiar el UX.
+
+---
+
+## Decisión: OAuth en popup con modal en cargando (2026-10-10, opción A)
+
+**Fecha:** 2026-10-10 (decisión del usuario sobre `drafts.md` §10)
+
+### Qué se decidió
+
+El paso de completado vive en el modal de registro (no en `/completar-registro`): click OAuth → popup del proveedor + **modal en cargando** ("Conectando con Google…", todo deshabilitado) → el popup vuelve con ticket JWE a la ruta liviana `/oauth/finish` → cookie `stage:'profile'` → el modal reabre en el paso que falte → submit → rebote silencioso que crea el User → usuario adentro en la home. **Fallo o cancelación nunca dejan el modal colgado:** cierre manual → "Cancelaste, intentá de nuevo"; error de red/proveedor → "No se pudo conectar, probá de nuevo"; email en conflicto → "Ya existe una cuenta con ese email, iniciá sesión"; expiración → se reabre el form. Todo en la banda de error existente, volviendo al estado anterior (filtros intactos, nada creado). Si el popup es imposible (bloqueador, `res.url` nulo, móvil sin opener) → **fallback redirect** clásico con marcador `?oauth=pending`. Detalle en `architecture.md` §5.6.
+
+> **Actualización (2026-10-16):** el copy de email en conflicto pasó a "Email ya registrado. Probá con el método original." Solo texto (`oauth-copy.ts`); el código del contrato (`existing-account`) no cambió.
+
+### Por qué se eligió
+
+1. La home no se descarga ni el modal se destruye: el usuario entiende qué pasa (estaba "conectando") en vez de aterrizar en otra pantalla sin explicación.
+2. El cargando con mensajes cierra los 4 finales abiertos del flujo: éxito, fallo, cancelación y expiración — antes el cancelado quedaba en limbo.
+3. El fallback preserva la robustez: popup donde se puede, redirect donde no. Los filtros sobreviven en ambos porque viven en la URL.
+
+### Consecuencias
+
+- `window.open` vacío va **antes** del `await signIn(..., { redirect: false })` (después pierde el gesto y el navegador lo bloquea).
+- `/oauth/finish` es pública, sin tenant, sin auth; `proxy.ts` sin cambios.
+- La extracción del stepper (`RegisterStepper` reutilizable, modo `solo-lo-que-falta`) sigue en paralelo y además resuelve review #21 en estructura.
