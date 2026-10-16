@@ -9,7 +9,8 @@
 > | Valores (variables CSS, clases de texto y botones) | `design-system/groasis/tokens.css` |
 > | Orden de lectura, Do/Avoid, reglas para agentes de diseño | `design-system/groasis/USAGE.md` |
 >
-> Este archivo queda como puntero para no romper el conjunto cerrado de 12 documentos
+> Este archivo queda como puntero para no romper el conjunto cerrado de documentos
+> (lista canónica en `AGENTS.md`, sección Documentación)
 > (el contenido anterior, idéntico en valores, se migró 1:1 al paquete el 2026-09-21;
 > el historial completo está en git).
 >

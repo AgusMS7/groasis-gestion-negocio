@@ -82,8 +82,7 @@ razonamiento estratégico que las rodea.
 - ¿Theming por tenant futuro (brand colors por barbería) sin romper la base?
 - ¿Carga de disponibilidad en tiempo real sin peticiones excesivas (debounce + caché)?
 - OpenDesign (decisiones pendientes del usuario): ¿piloto por A (Studio sobre el repo) o B (prototipo aislado)? ¿contrato de marca directo (`design.md`/`screens.md`) o `DESIGN.md` derivado one-way? ¿motor OpenCode o BYOK aparte? — el loop ya se validó (2026-09-21); hoy la pantalla `/` se construye desde el port, sin depender de esta decisión.
-- **SSR del Hero (T1):** ¿acepta el equipo que `/` sea dinámica (lectura de `searchParams` en server component)? Recomendado: sí, porque es pantalla con filtros por URL y el SSR híbrido ya es decisión confirmada (`decisions.md`). Confirmar con Architect.
-- **Orden DOM Header/Hero:** precondición de M2 — `screens.md` exige header sticky transparente→sólido sobre el hero; hoy el DOM tiene Hero antes de SiteHeader. Definir si se reordena en M1 o M2.
+- **Orden DOM Header/Hero:** precondición de M2 — `screens.md` exige header sticky transparente→sólido sobre el hero; hoy el DOM tiene Hero antes de SiteHeader. Definir si se reordena en M1 o M2 (M1 cerrado sin reordenar → queda para M2).
 - **Jerarquía del ámbar (resuelta parcialmente):** la resuelve Frontend por zona vía Skill `groasis-design` en M1 (hero), M3 (cards) y M5 (popup). Si emerge un principio reutilizable, se propone a `design.md` con confirmación.
 
 ## Riesgos a monitorear
@@ -107,3 +106,14 @@ razonamiento estratégico que las rodea.
 Liviano por diseño. Si una hipótesis se confirma o descarta, sale de acá: a `decisions.md`
 (decisión), `requirements.md` (requisito), `drafts.md` (propuesta pendiente) o se elimina.
 Si una pregunta se responde, sale de acá.
+
+---
+
+## Documentos de trabajo (conjunto cerrado)
+
+Lista única y vigente: `groasis-gestion-negocio/AGENTS.md`, sección "Documentación".
+Incluye este archivo, `drafts.md`, `setup.md`, `workflow.md` y `dbml-reference.md`.
+Cada información tiene un hogar único; no crear documentos nuevos sin aprobación del
+usuario. Los `history-2026-09.md` / `history-2026-10.md` son registro histórico
+consultable, no documentos de trabajo. Diseño de BD: `schema.dbml` → `prisma/schema.prisma`
+(ver "Fuentes de verdad" en `AGENTS.md`).

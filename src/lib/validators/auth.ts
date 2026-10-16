@@ -12,6 +12,14 @@ import { z } from 'zod';
 export const GENDERS = ['MALE', 'FEMALE', 'NON_BINARY', 'UNDEFINED'] as const;
 
 /**
+ * Tipo del género. Derivado de `GENDERS` —la misma fuente que valida el schema—
+ * para que el contrato de auth (las Actions de `lib/auth/actions.ts`) y la UI no
+ * puedan desincronizarse del enum. Vive acá y no en un componente: lo consumen
+ * las dos capas.
+ */
+export type GenderValue = (typeof GENDERS)[number];
+
+/**
  * Schema de registro por email+password.
  *
  * - El email se normaliza (trim + minúsculas) al parsear.

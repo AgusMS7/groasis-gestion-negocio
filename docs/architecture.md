@@ -122,6 +122,8 @@ Esto rompe falsamente en dos tablas el concepto de "User" que el Planner trató 
 
 **Implicación para Developer:** hay **un solo cliente** (`lib/prisma/db.ts`), usado tanto para el dominio como para el adapter de Auth.js. Ya no existe `lib/prisma/prisma-client.ts` ni `src/prisma/contract.prisma`.
 
+> **OAuth usuarios nuevos — capa de completado (2026-10-10, ver §5.6 y `decisions.md`):** el `PrismaAdapter(db)` simple de arriba es la **base**, no toda la historia. Sobre él hay una capa de completado pre-creación: `callbacks.signIn` en `src/lib/auth/index.ts` (Node, con acceso a BD — **no** en `config.ts` edge) intercepta el primer login OAuth sin cuenta linkeada y redirige el popup a `/oauth/finish` con ticket JWE; los `profile()` por provider mapean `family_name`/`last_name` → `surname`; y un wrapper de `adapter.createUser` mergea los pendientes (edad/género/apellido) desde la cookie firmada `groasis_oauth_pending` antes del INSERT. El paso vive en el modal (sin página nueva). Sin migración, sin tabla nueva. `events.createUser` corre **post-insert** y no sirve para esto.
+
 ---
 
 ## 4. Schema de Prisma completo
@@ -426,6 +428,42 @@ AUTH_FACEBOOK_ID=...
 AUTH_FACEBOOK_SECRET=...
 (AUTH_RESEND_KEY=... solo si se usa envío transaccional para recuperar contraseña)
 ```
+
+### 5.6. OAuth usuarios nuevos — paso de completado pre-creación (2026-10-10)
+
+**Problema:** `User.surname/gender/age` son `NOT NULL` sin defaults (migración `20260903042803`) y el `PrismaAdapter` crea el User solo con `name/email/image` → el primer login Google/Facebook revienta. Ningún proveedor entrega edad ni género; el apellido solo llega si se mapea (`family_name`/`last_name`).
+
+**Patrón (validado contra el install: `next-auth@5.0.0-beta.32` / `@auth/core@0.41.3` / `@auth/prisma-adapter@2.11.3`):** *additional signup step* — interrumpir el login social **antes** de crear la cuenta, pedir los faltantes y crear el usuario completo. Descartados: *progressive profiling* (exigiría nullable + migración, contra la decisión de 4 obligatorios) y `events.createUser` (corre post-insert en `handle-login.js`, no sirve).
+
+**Flujo (variante modal con popup — decisión 2026-10-10, opción A):**
+1. Click "Continuar con Google/Facebook" dentro del modal → el modal pasa a estado **cargando** (`busy`, botones y X deshabilitados, mensaje "Conectando con Google…"). La home no se navega.
+2. Se abre `window.open` **vacío y sincrónico** en el gesto (si lo devuelve `null` = bloqueador → fallback redirect abajo) y luego `signIn(provider, { redirect: false })` → `popup.location = res.url`. Si `res.url` es `null` → fallback redirect.
+3. El popup hace el dance y llega a `/api/auth/callback/:provider`. `callbacks.signIn` (**en `src/lib/auth/index.ts`, Node con BD — nunca en `config.ts`**): sin `Account(provider, providerAccountId)` linkeada → retorna `"/oauth/finish#t=<JWE>"` (ticket de perfil, exp 5 min, **sin tokens OAuth**). `handleAuthorized` lo convierte en redirect del popup y **salta** la creación. Con pendientes `ready` válidos → `true` (crea); con cuenta existente → `true` (login normal, se limpia pendiente rancio).
+4. Ruta liviana `/oauth/finish` (pública, sin tenant, sin auth): lee el ticket del fragmento (fallback query si el spike muestra que Auth.js pela el fragmento), lo POSTea a la Server Action `ingestOAuthTicket()` (valida JWE + Zod, setea la cookie `stage:'profile'`), hace `postMessage({ type:'groasis:oauth-pending' })` al opener con guarda de origen y se cierra. Ante error → `postMessage({ type:'groasis:oauth-error', code })` y se cierra. Sin opener → muestra "volvé a la pestaña principal".
+5. El opener recibe el mensaje → `router.refresh()` + `getOAuthPending()` (lee la httpOnly en servidor, devuelve perfil para prefill) → el modal **sale de cargando** y abre el registro en el paso que falte: pasos 1–2 precompletados (email + logo del proveedor, nombre bloqueado), apellido editable solo si vino vacío, paso 3 pide edad + género. `Atrás` deshabilitado solo (sin regla especial: se apaga cuando no hay paso editable anterior).
+6. Submit → `completeOAuthPending({ age, gender, surname })` (Zod, `stage:'ready'`) → se **relanza el OAuth** (mismo popup, rebote silencioso, modal en cargando) → `signIn` ve `ready` → `true` → `profile()` custom + wrapper `createUser` crean el User completo y borran la cookie → `postMessage({ type:'groasis:oauth-done' })` → el opener verifica con `leerSesion()` (`/api/auth/session`), cierra el modal y el usuario queda adentro en la home.
+7. **Fallo / cancelación (el modal nunca queda colgado):** cierre manual del popup sin mensaje (detectado por `popup.closed` + foco) → "Cancelaste el ingreso, podés intentar de nuevo"; error de proveedor/red → "No se pudo conectar, probá de nuevo"; email en conflicto → "Ya existe una cuenta con ese email, iniciá sesión"; ticket/cookie expirado → se reabre el form (la cookie se renueva al enviar). Todos en la **banda de error existente** del modal (no agranda el layout). Cada intento fallido/cancelado **vuelve al estado anterior del modal** (filtros intactos, nada creado).
+8. **Fallback redirect (si el popup es imposible):** navegar la página principal a `res.url`; el callback redirige a la home con marcador `?oauth=pending` (filtros preservados en la URL) y `page.tsx` lee la cookie en servidor y abre el modal en el paso que falte. Mismo estado final, sin popup.
+
+**Dónde vive cada pieza (todo en `src/lib/auth/index.ts` + actions + `/oauth/finish`, nada en `config.ts` ni `proxy.ts`):**
+- `callbacks.signIn`: lookup `db.account.findUnique({ where: { provider_providerAccountId } })` (+ `db.user.findUnique({ where: { email } })` para `existing-account`); lectura/validación de la cookie; retorno `true` | `"/oauth/finish#t=<JWE>"` | finish-error. Nunca setea la cookie directo (solo retorna strings).
+- `ingestOAuthTicket(ticket)` / `completeOAuthPending(data)` / `getOAuthPending()` (Server Actions): JWE con `AUTH_SECRET`, Zod (subset de `registerSchema`), máquina de estados `stage:'profile' → 'ready'` con `nonce` + `exp` + `callbackUrl` same-origin. Reemplazan al `savePendingOAuth` con forma anterior.
+- `profile()` por provider (override obligatorio): Google OIDC `defaultProfile` descarta `given_name`/`family_name` si no se overridea; Facebook pide solo `id,name,email,picture` por defecto — pedir `family_name` / `first_name`+`last_name` → `surname`. El spread del adapter (`createUser: ({ id, ...data }) => p.user.create(...)`) lo deja pasar sin adapter custom.
+- Wrapper de `adapter.createUser`: valida cookie `ready`, mergea `{ surname, age, gender }` (la cookie manda sobre el provider), crea y borra la cookie (single-use).
+- `callbacks.redirect`: permite `/oauth/finish` y la home con `?oauth=pending` (same-origin).
+- `proxy.ts`: sin cambios (`/oauth/finish` es pública e ignora el header de tenant).
+- `AuthModal`: estados `oauth-loading` / `oauth-error(code)` + `leerSesion()` como verificación (no como señal de éxito sola); `window.open` vacío **antes** del `await` (si va después, el navegador lo bloquea por perder el gesto).
+
+**Dónde vive cada pieza (todo en `src/lib/auth/index.ts` + actions + `/oauth/finish`, nada en `config.ts` ni `proxy.ts`):**
+- `callbacks.signIn`: lookup `db.account.findUnique({ where: { provider_providerAccountId } })` (+ chequeo `db.user.findUnique({ where: { email } })` para el caso de conflicto `OAuthAccountNotLinked`); lectura/validación de la cookie pendiente; retorno `true` | `"/oauth/finish#t=<JWE>"` | finish-error.
+- `profile()` por provider (override obligatorio, no opcional): Google OIDC usa `defaultProfile` (`id/name/email/image` — **descarta** `given_name`/`family_name` si no se overridea); Facebook pide por defecto solo `id,name,email,picture`. Hay que pedir/mapear `family_name`/`first_name`+`last_name` → `surname`. El spread del adapter instalado (`createUser: ({ id, ...data }) => p.user.create(...)`) deja pasar ese `surname` sin adapter custom.
+- Wrapper de `adapter.createUser`: lee la cookie `ready` (JWE con `AUTH_SECRET`), valida Zod, mergea `{ surname, age, gender }` sobre lo del `profile()`, llama al `PrismaAdapter.createUser` real y borra la cookie. Regla de merge: lo validado en la cookie manda sobre lo del provider.
+- `callbacks.redirect`: permitir `"/oauth/finish"` y la home con `?oauth=pending` (same-origin, default lo permite); la `callbackUrl`/filtros viaja en la cookie pendiente (el `signIn` no recibe `callbackUrl`).
+- `proxy.ts`: sin cambios (su matcher ya excluye `api/auth`; `/oauth/finish` es pública, sin guard, e ignora el header de tenant).
+
+**Cookie `groasis_oauth_pending` (decisión: cookie, no tabla — ver `decisions.md`):** JWE con `AUTH_SECRET` (cifrada, no solo firmada), `httpOnly`, `SameSite=Lax`, `Secure` en prod, `Path=/`, `Max-Age` 600–900s. Payload: `{ stage:'profile'|'ready', provider, email, name, surname?, age?, gender?, callbackUrl? (same-origin validada), nonce, exp }` — **sin tokens OAuth**. Fail-closed: ausente/expirada/inválida → se reabre el form o se reintenta, nunca INSERT incompleto. Abandono = expira sola, cero filas huérfanas. Tamaño < 1 KB.
+
+**Contratos:** entrada validada con `src/lib/validators/auth.ts` (misma fuente que `register()`); `User` global sin RLS/`withTenant` (como `authorize()`); email en conflicto → error honesto "ya existe cuenta con ese email, iniciá sesión" (no auto-link; `allowDangerousEmailAccountLinking` sigue `false`). `postMessage` solo same-origin (`groasis:oauth-pending` / `groasis:oauth-done` / `groasis:oauth-error`). Tests: unit (Zod, stage machine, ticket round-trip) + integración (nuevo OAuth → finish sin User; ready → User completo; existente → login directo; cancel/fallo → mensaje sin User; bloqueador → fallback redirect).
 
 ---
 

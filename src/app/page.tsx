@@ -1,22 +1,31 @@
 /**
- * Groasis — Pantalla principal `/` (M0 scaffold + M1 hero funcional).
+ * Groasis — Pantalla principal `/` (M0 scaffold + M1 hero funcional + M2 header).
  *
- * Composición según `screens.md`: Hero + Header + Explorer + B2B/Footer.
- * La page (server) lee los `searchParams` y los pasa al Hero como
- * `initialFilters`: así el H1 y los filtros salen en el HTML inicial (SSR,
- * sin `useSearchParams` ni `<Suspense>` en el cliente). El Hero mantiene ese
- * estado y escribe los cambios a la URL con `router.replace` (única fuente
- * de verdad).
+ * Composición según `screens.md`: Header + Hero + Explorer + B2B/Footer.
+ * El header va PRIMERO en el DOM (fijo) y el hero debajo a bleed completo:
+ * así el header transparente se apoya sobre la foto y se solidifica al
+ * scrollear (morph M2). La page (server) lee los `searchParams` y la sesión
+ * (`auth()`), y los pasa como props iniciales: el H1 y los filtros salen en
+ * el HTML inicial (SSR, sin `useSearchParams` ni `<Suspense>` en el cliente)
+ * y el header refleja la sesión real sin `SessionProvider`.
  *
  * Nota: leer `searchParams` vuelve a `/` dinámica (render por request en vez
  * de estática). Es el trade-off esperado para una pantalla con filtros en
  * URL (requirements §149, decisions §38: SSR híbrido en páginas públicas).
+ *
+ * **`?oauth=pending` NO se resuelve acá.** Ese marcador lo pone el fallback del
+ * popup de OAuth (architecture.md §5.6 paso 8) y lo resuelve el propio modal,
+ * en el cliente, al montar: la cookie del pendiente es httpOnly y se lee con
+ * la Server Action `getOAuthPending()`. Pasarla por props desde acá obligaría a
+ * atravesar tres componentes para entregar un dato que el modal puede pedir
+ * solo. Ver la cabecera de `components/organisms/auth/AuthModal.tsx`.
  */
 
 import Explorer from '@/components/organisms/Explorer';
 import Hero from '@/components/organisms/Hero';
 import SiteFooter from '@/components/organisms/SiteFooter';
 import SiteHeader from '@/components/organisms/SiteHeader';
+import { auth } from '@/lib/auth';
 import { parseHeroFilters, type HeroFilters } from '@/lib/hero-params';
 
 interface HomePageProps {
@@ -42,10 +51,11 @@ export default async function HomePage({
   searchParams,
 }: HomePageProps): Promise<React.JSX.Element> {
   const initialFilters: HeroFilters = parseHeroFilters(toURLSearchParams(await searchParams));
+  const session = await auth();
   return (
     <main data-testid="home-page" style={{ maxWidth: '100%', overflowX: 'clip' }}>
+      <SiteHeader initialFilters={initialFilters} session={session?.user ?? null} />
       <Hero initialFilters={initialFilters} />
-      <SiteHeader />
       <Explorer />
       <SiteFooter />
     </main>

@@ -9,7 +9,9 @@
  *
  * Reglas aplicadas (screens.md):
  * - El filtro informa y nunca excluye: lo no ajustado va a "explorando".
- * - Precio = suma de los elegidos disponibles vs `hastaPrecio` (el máximo manda).
+ * - Precio = suma de los elegidos disponibles vs `hastaPrecio`/`desdePrecio`
+ *   (el máximo manda para degradar a parcial; el piso manda para bajar a
+ *   explorando: está lejos, no "falta algo").
  * - Búsqueda `q` solo matchea nombre del local; lo que no matchea se degrada,
  *   no se oculta.
  */
@@ -19,23 +21,26 @@ import { getTenantServiceOptions } from '@/lib/mock/tenantServices'
 import { mockTenants } from '@/lib/mock/tenants'
 import type { DayOfWeek } from '@/lib/domain'
 import type { SearchFit, SearchResultCardDTO } from '@/lib/validators/search'
+import type { DistanceBounds, LatLng, PriceBounds, SearchPriority } from '@/lib/types/search'
 
-export type PrioritizeKey = 'favoritas' | 'rating' | 'precio' | 'distancia'
+export type PrioritizeKey = SearchPriority
 
-export interface MockSearchInput {
+/**
+ * Entrada del mock. Los bounds vienen de `@/lib/types/search` (fuente única);
+ * la semántica de degradación vive acá: precio por debajo del piso o
+ * distancia fuera de rango → "explorando" (nunca se excluye).
+ */
+export interface MockSearchInput extends DistanceBounds, PriceBounds {
   serviceIds: number[]
   query: string
-  hastaPrecio?: number
   priorizarPor: PrioritizeKey
   soloFavoritas: boolean
   favorites: Set<number>
-  userLocation?: { lat: number; lng: number }
+  userLocation?: LatLng
   /** Rango de día por offsets desde hoy (toOffset null = sin límite, tope 13). */
   dayRange?: { fromOffset: number; toOffset: number | null }
   /** Rango horario HH:mm (null = abierto). */
   timeRange?: { from: string | null; to: string | null }
-  /** Distancia máxima en km (requiere userLocation). */
-  hastaKm?: number
 }
 
 export interface MockSearchResponse {
@@ -142,6 +147,10 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
     if (fit === 'full' && input.hastaPrecio !== undefined && totalPrice !== undefined && totalPrice > input.hastaPrecio) {
       fit = 'partial'
     }
+    // Piso de precio: estar por debajo no es "falta algo", es otro rango → explorando.
+    if (fit !== 'exploring' && input.desdePrecio !== undefined && totalPrice !== undefined && totalPrice < input.desdePrecio) {
+      fit = 'exploring'
+    }
     if (q.length > 0 && !tenant.name.toLowerCase().includes(q)) {
       fit = 'exploring'
     }
@@ -153,6 +162,9 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
         ? haversineKm(input.userLocation.lat, input.userLocation.lng, lat, lng)
         : undefined
     if (fit !== 'exploring' && input.hastaKm !== undefined && distanceKm !== undefined && distanceKm > input.hastaKm) {
+      fit = 'exploring'
+    }
+    if (fit !== 'exploring' && input.desdeKm !== undefined && distanceKm !== undefined && distanceKm < input.desdeKm) {
       fit = 'exploring'
     }
 

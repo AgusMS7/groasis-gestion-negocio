@@ -16,7 +16,9 @@ import { useRipple } from '@/components/ui/Ripple';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'contained' | 'outlined' | 'soft' | 'text';
-  color?: 'primary' | 'amber' | 'inherit';
+  /** `white`/`black` son las variantes del port para superficies oscuras o
+   *  sobre foto (`.button--*-color-white/black`); el resto mapea la paleta. */
+  color?: 'primary' | 'amber' | 'inherit' | 'white' | 'black';
   size?: 'small' | 'medium' | 'large' | 'xlarge';
 }
 

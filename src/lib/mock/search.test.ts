@@ -63,6 +63,24 @@ describe('runMockSearch — servicios (el filtro informa, nunca excluye)', () =>
     expect(r.parciales.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5]);
     expect(r.explorando).toHaveLength(0);
   });
+
+  test('desdePrecio baja a explorando lo que queda por debajo del piso', () => {
+    // Corte ≥ 3000: t6 (2800) y t8 (2500) quedan fuera de rango (no "falta algo").
+    const r = runMockSearch(baseInput({ serviceIds: [1], desdePrecio: 3000 }));
+    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5, 3]);
+    expect(r.parciales).toHaveLength(0);
+    expect(r.explorando.map((c) => c.tenantId)).toEqual([6, 8]);
+    expect(r.total).toBe(9);
+  });
+
+  test('piso y techo de precio conviven (t6 queda completo, t8 explorando)', () => {
+    const r = runMockSearch(
+      baseInput({ serviceIds: [1], desdePrecio: 2600, hastaPrecio: 3000 }),
+    );
+    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([3, 6]);
+    expect(r.parciales.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5]);
+    expect(r.explorando.map((c) => c.tenantId)).toEqual([8]);
+  });
 });
 
 describe('runMockSearch — búsqueda textual', () => {
@@ -128,6 +146,24 @@ describe('runMockSearch — distancia y priorización', () => {
     expect(r.coincidencias.map((c) => c.tenantId)).toEqual([6]);
     expect(r.explorando).toHaveLength(8);
     expect(r.recomendada?.distanceKm).toBeLessThan(0.01);
+  });
+
+  test('desdeKm baja a explorando lo que está más cerca que el piso', () => {
+    // Piso disparador: nadie queda "en rango", pero nadie se excluye del total.
+    const conUbicacion = runMockSearch(
+      baseInput({
+        serviceIds: [1],
+        desdeKm: 1000,
+        userLocation: { lat: -34.617, lng: -58.373 },
+      }),
+    );
+    expect(conUbicacion.coincidencias).toHaveLength(0);
+    expect(conUbicacion.explorando).toHaveLength(9);
+    expect(conUbicacion.total).toBe(9);
+
+    // Sin ubicación no hay distancia que comparar: el filtro informa, no excluye.
+    const sinUbicacion = runMockSearch(baseInput({ serviceIds: [1], desdeKm: 1000 }));
+    expect(sinUbicacion.coincidencias).toHaveLength(9);
   });
 
   test('priorizarPor precio ordena por total de los elegidos', () => {

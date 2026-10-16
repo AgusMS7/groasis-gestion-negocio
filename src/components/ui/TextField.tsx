@@ -93,7 +93,10 @@ export function TextField({
           id={inputId}
           ref={inputRef}
           className="text-field__input"
-          aria-label={hideFloatingLabel ? label : (ariaLabel ?? label)}
+          // `ariaLabel` manda siempre (es el que describe el campo); `label`
+          // es el fallback. Antes, con `hideFloatingLabel` se perdía
+          // `ariaLabel` y el input quedaba nombrado sólo con el rótulo corto.
+          aria-label={ariaLabel ?? label}
           aria-invalid={error || undefined}
           aria-describedby={helperText !== undefined ? `${inputId}-helper` : undefined}
           value={value}

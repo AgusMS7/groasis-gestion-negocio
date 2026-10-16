@@ -5,7 +5,7 @@
    (2026-09-21): se reconstruye desde el port por el workflow.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500&family=Manrope:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@600;700&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -59,6 +59,59 @@
   --danger-text: #7A2A1D;
 
   --focus-ring: var(--sage-400);
+
+  /* ─── Shape (DESIGN.md §9) ────────────────────────────────────────────
+     Escala del port transcrita: todo es múltiplo de `--radius-sm` (8px,
+     el `--shape-border-radius` del port). DOS FAMILIAS, que no se mezclan:
+       · control (lo que se aprieta) → pastilla = alto/2, o `--radius-sm`
+       · superficie (lo que contiene) → múltiplo de 8: 8 / 12 / 16
+     No inventar radios: si no está en esta lista, es un número nuevo. */
+  --radius-xs: 6px;      /* 8 × 0.75 · ítem de menú, action de toast */
+  --radius-sm: 8px;      /* BASE · botón (todos los tamaños), input, paper */
+  --radius-md: 10px;     /* "medium" del port · chip/button medianos, select */
+  --radius-lg: 12px;     /* 8 × 1.5 · superficie con forma de card, pestaña */
+  --radius-xl: 16px;     /* 8 × 2 · dialog, card, Chip 32/2 */
+  --radius-pill: 999px;  /* control pastilla (implementa la regla alto/2) */
+  --radius-full: 50%;    /* círculo · avatar, icon-button, dot */
+
+  /* ─── Elevation (DESIGN.md §10) ───────────────────────────────────────
+     El port viene PLANO: apaga las sombras y usa anillo de 1px para lo que
+     está en el flujo. Sólo flota lo que de verdad tapa contenido. Geometría
+     del port, con la piel Groasis que ya tenía el bloque Dialog: el gris
+     `145 158 171` del port pasa al neutral `26 31 26` (más denso).
+
+     OJO — dos tokens con el mismo número y geometría distinta, porque sirven
+     para cosas distintas: `--elev-float` tiene TRES longitudes (sin spread,
+     ni siquiera un `0` explícito) porque es la que se puede aplicar con
+     `drop-shadow()` a una forma no rectangular; ver §10. */
+  --ring-hairline: 0 0 0 1px var(--neutral-200);
+  --elev-hairline: 0 1px 4px rgb(26 31 26 / 30%);            /* port z1 */
+  --elev-float: 0 8px 16px rgb(26 31 26 / 25%);             /* port customShadows-z8 · 3 longitudes */
+  --elev-menu: 0 8px 24px -4px rgb(26 31 26 / 25%);         /* port shadows-8 · menú, popover */
+  --elev-dropdown: 0 12px 32px -8px rgb(26 31 26 / 25%);     /* port dropdown · select, autocomplete, datepicker */
+  --elev-dialog: 0 24px 64px -12px rgb(26 31 26 / 35%);      /* port dialog · modal */
+
+  /* Sombra de borde blando, para superficies cuyo contenedor se recorta con
+     `clip-path`: el `box-shadow` del propio elemento SE RECORTA (spec), así que
+     un overlay animado no puede usar `box-shadow` sin que la sombra salte al
+     terminar el gesto. Se implementa como un pseudo-elemento con `filter: blur()`
+     — mismo carácter que `--elev-float`, un punto más suave y con más caída: es
+     la sombra de una banda de 64px, no la de un popover chico, y con la misma
+     densidad de `--elev-float` se leía como una mancha. */
+  --shadow-soft-color: rgb(26 31 26 / 18%);
+  --shadow-soft-blur: 14px;
+
+  /* ─── Motion feedback (DESIGN.md §11, canónico en
+     `design-system/groasis/tokens.css`) ──────────────────────────────
+     Tokens de motion del producto (no del port ni del header): el feedback
+     de un control (rotación de icono, check, toggle) dura 200ms y arranca
+     en el primer frame con `easeOut`. Viven acá para que existan en todo el
+     subárbol (antes estaban encerrados en un selector del header y los
+     `transition` que los usaban fuera de él quedaban inválidos).
+     `--transition-easing-easeOut` sigue definido en `port.css`; este alias
+     se resuelve contra él en tiempo de cómputo. */
+  --feedback-dur: 200ms;
+  --ease-feedback: var(--transition-easing-easeOut);
 }
 
 html {

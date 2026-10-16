@@ -38,7 +38,7 @@ No todo cambio merece el mismo proceso. La regla diferencia **documentación** d
 | Cambio toca... | Camino | Por qué |
 |---|---|---|
 | `docs/`, `README.md`, comentarios | **Push directo a `main`** | No afecta runtime, CI ni deploy; el overhead de PR es desperdicio. |
-| `src/`, `prisma/`, `package.json`, `.github/` | **Rama + PR obligatorio** | CI puede romperse (lint/test/build/BD previiew); el PR es la red de seguridad. |
+| `src/`, `prisma/`, `package.json`, `.github/` | **Rama + PR obligatorio** | CI puede romperse (lint/test/build/BD preview); el PR es la red de seguridad. |
 | Doc que *describe* código de un PR en curso | Viaja **dentro de ese PR** | `main` no documenta el futuro antes de tiempo. |
 
 Excepción: los agentes nunca operan Git sin autorización explícita del usuario en esa tarea (regla de `AGENTS.md`), aunque el cambio sea solo de documentación.
@@ -115,7 +115,8 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
 
 ## 🔁 Proceso de Pull Request
 
-1. **Crear la rama** desde `main` (siempre).
+1. **Crear la rama** desde `main` (siempre), **antes de escribir la primera línea de
+   código**. Commits en la rama propia no son el gate: el gate es el merge.
 2. **Desarrollar** el cambio, haciendo commits frecuentes y significativos.
 3. **Push** la rama al remoto.
 4. **Abrir un Pull Request** dirigido a `main`.
@@ -136,7 +137,8 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
      - Cobertura de pruebas (si aplica).
      - Impacto en documentación.
      - Que no se introduzcan dependencias innecesarias.
-   - Los agentes pueden participar como revisores automatizados (ejecutando linters, pruebas, revisando estilo) pero la aprobación final debe ser humana para cambios que afecten arquitectura o lógica de negocio críticos.
+    - Los agentes pueden participar como revisores automatizados (ejecutando linters, pruebas, revisando estilo) pero la aprobación final debe ser humana para cambios que afecten arquitectura o lógica de negocio críticos.
+    - Las correcciones se coordinan en un archivo temporal `.review/<tema>.md` en la raíz del workspace (protocolo completo en `.opencode/agents/reviewer.md`): un responsable por hallazgo, un estado por hallazgo, y nadie commitea su corrección hasta que el reviewer la marque verificada. El archivo se borra al cerrar la revisión.
 7. **CI obligatorio**: El PR no podrá fusionarse hasta que todas las verificaciones de CI pasen (tests, lint, build, type-check, commitlint, y en PRs la validación de BD sobre branch preview de Neon).
 8. **Merge**:
    - Se prefiere **Squash and merge** para mantener un historial lineal en `main`.
@@ -158,7 +160,6 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
 | **Developer** | Implementa lógica de backend, servicios, integraciones, APIs, validaciones, manejo de errores. |
 | **Frontend** | Construye interfaces, componentes de UI, experiencia de usuario, integración con APIs (usa las Skills `groasis-design` y `groasis-assets`).   |
 | **Reviewer** | Evalúa código, verifica cumplimiento de convenciones (exige `code-quality.md`), sugiere mejoras y propone correcciones de fondo ante hallazgos recurrentes.                  |
-| **UI-Curator** | Dueño del design system (`design-system/groasis/` en la raíz): adapta assets del port con la capa Salvia/Ámbar por sesiones con aprobación del usuario, aprende de sus decisiones y mantiene el sistema consumible por OpenDesign. Solo por invocación. |
 
 ### Flujo típico de un agente (solo ejecuta pasos Git con autorización explícita)
 
