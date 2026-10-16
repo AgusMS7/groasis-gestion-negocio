@@ -39,3 +39,12 @@ export const mockServices: MockServiceWithIcon[] = [
 export const mockServiceById = new Map<number, MockServiceWithIcon>(
   mockServices.map((s) => [s.id, s]),
 )
+/**
+ * El nombre de un servicio por id, con el mismo respaldo para los ids que no
+ * están en el mock (`#12`). **Una sola definición**: la usan los chips de filtros
+ * activos y el rótulo de la sección Servicios del panel, que si no muestran
+ * nombres distintos para el mismo filtro.
+ */
+export function nombreServicio(id: number): string {
+  return mockServices.find((s) => s.id === id)?.name ?? `#${id}`;
+}

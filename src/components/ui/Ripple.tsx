@@ -8,6 +8,8 @@
  *  - delay de 80ms en touch, `ignoreNextTouch`, stop en release/fuera;
  *  - `is-leaving` (fade 550ms) y borrado del nodo a los 550ms;
  *  - pulsate en focus-visible y en Space keyup; Enter → click sin ripple.
+ *    El teclado se puede desactivar (`keyboard: false`) para los controles que
+ *    ya tienen su propio teclado nativo: es el caso del radio (ver el doc).
  * El CSS es el del port (`port.css`: .button-base__ripple*), solo con la
  * piel Groasis. Estructura y animaciones intactas.
  */
@@ -16,6 +18,15 @@ import { forwardRef, useEffect, useRef, type RefObject } from 'react';
 import { cn } from '@/lib/utils';
 
 const RIPPLE_DURATION = 550;
+
+/**
+ * Vida mínima de la tinta a plena entrada (ms). Los taps rápidos la
+ * mataban antes de verse: el leave arrancaba con el enter a medias y el
+ * pico de opacidad quedaba bajísimo (en el CTA no se notaba porque suma
+ * tinta propia + flecha). Garantizar 250ms no cambia valores del port,
+ * solo que el feedback sobreviva a cada tap.
+ */
+const RIPPLE_MIN_LIFE = 250;
 
 function computeCenterSize(width: number, height: number): number {
   let d = Math.sqrt((2 * width * width + height * height) / 3);
@@ -30,8 +41,19 @@ function isFocusVisible(el: HTMLElement): boolean {
   return el.classList.contains('is-focus-visible');
 }
 
-export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { center?: boolean }): void {
+export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { center?: boolean; keyboard?: boolean }): void {
   const center = opts?.center ?? false;
+  /**
+   * `keyboard: false` = sólo la tinta del puntero (y el pulsate de foco).
+   *
+   * Lo necesita el **radio**: el `keydown` de más abajo hace `preventDefault()`
+   * en Space y el `keyup` dispara `button.click()`, y sobre un `<span>` que
+   * envuelve un `<input type="radio">` eso anula el toggle nativo — el radio
+   * deja de responder a Space/Enter. El port lo tiene decidido en su
+   * `js/radio.js`: *"SIN el teclado de ButtonBase: el toggle nativo del radio
+   * debe seguir respondiendo a Space/Enter con el grupo nativo"*.
+   */
+  const keyboard = opts?.keyboard ?? true;
 
   useEffect(() => {
     const button = buttonRef.current;
@@ -52,6 +74,7 @@ export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { cen
     const addRipple = (x: number, y: number, size: number, pulsate: boolean): void => {
       const ripple = document.createElement('span');
       ripple.className = 'button-base__ripple is-visible';
+      ripple.dataset.born = String(Date.now());
       if (pulsate) ripple.classList.add('is-pulsate');
       ripple.style.width = `${size}px`;
       ripple.style.height = `${size}px`;
@@ -68,14 +91,20 @@ export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { cen
     };
 
     const markLeaving = (ripple: HTMLElement): void => {
-      const child = ripple.firstChild;
-      if (child !== null && child instanceof HTMLElement) child.classList.add('is-leaving');
-      exiting.push(ripple);
+      // Si nació hace poco, espera a que complete la entrada: el fade
+      // desde mitad de animación es lo que lo hacía invisible en taps.
+      const born = Number(ripple.dataset.born ?? Date.now());
+      const wait = Math.max(0, RIPPLE_MIN_LIFE - (Date.now() - born));
       window.setTimeout(() => {
-        const i = exiting.indexOf(ripple);
-        if (i !== -1) exiting.splice(i, 1);
-        if (ripple.parentNode !== null) ripple.parentNode.removeChild(ripple);
-      }, RIPPLE_DURATION);
+        const child = ripple.firstChild;
+        if (child !== null && child instanceof HTMLElement) child.classList.add('is-leaving');
+        exiting.push(ripple);
+        window.setTimeout(() => {
+          const i = exiting.indexOf(ripple);
+          if (i !== -1) exiting.splice(i, 1);
+          if (ripple.parentNode !== null) ripple.parentNode.removeChild(ripple);
+        }, RIPPLE_DURATION);
+      }, wait);
     };
 
     const start = (event: { type: string; clientX?: number; clientY?: number; touches?: Array<{ clientX: number; clientY: number }> } | undefined, pulsate: boolean): void => {
@@ -173,8 +202,15 @@ export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { cen
     const onPointerUp = (): void => stop({ type: 'pointerup' });
     const onPointerCancel = (): void => stop({ type: 'pointercancel' });
 
-    const onFocus = (): void => {
-      if (isFocusVisible(button)) {
+    const onFocus = (e: FocusEvent): void => {
+      // El `:focus-visible` se consulta en el root **y** en el elemento que
+      // realmente quedó enfocado. Hace falta lo segundo para los controles
+      // cuyo elemento interactivo es un descendiente (el radio: el `<input>`
+      // nativo es el que tiene el foco y el root es un `<span>`), y como el
+      // input es transparente su `outline` no se ve — sin esto el recorrido
+      // con teclado no mostraba dónde estás (medido: 0 ripples al enfocar).
+      const target = e.target instanceof HTMLElement ? e.target : button;
+      if (isFocusVisible(button) || (target !== button && isFocusVisible(target))) {
         focusVisible = true;
         pulsate();
       }
@@ -219,10 +255,12 @@ export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { cen
     button.addEventListener('touchcancel', onTouchCancel);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
-    button.addEventListener('focus', onFocus);
-    button.addEventListener('blur', onBlur);
-    button.addEventListener('keydown', onKeyDown);
-    button.addEventListener('keyup', onKeyUp);
+    button.addEventListener('focus', onFocus, true);
+    button.addEventListener('blur', onBlur, true);
+    if (keyboard) {
+      button.addEventListener('keydown', onKeyDown);
+      button.addEventListener('keyup', onKeyUp);
+    }
 
     return () => {
       button.removeEventListener('mousedown', onMouseDown);
@@ -236,13 +274,18 @@ export function useRipple(buttonRef: RefObject<HTMLElement | null>, opts?: { cen
       button.removeEventListener('touchcancel', onTouchCancel);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
-      button.removeEventListener('focus', onFocus);
-      button.removeEventListener('blur', onBlur);
-      button.removeEventListener('keydown', onKeyDown);
-      button.removeEventListener('keyup', onKeyUp);
+      // En captura también: el foco del `<input>` nativo del radio vive dentro
+      // del root y el evento `focus` no burbujea (medido: con teclado, el radio
+      // quedaba sin tinta de foco porque el listener del root no lo veía).
+      button.removeEventListener('focus', onFocus, true);
+      button.removeEventListener('blur', onBlur, true);
+      if (keyboard) {
+        button.removeEventListener('keydown', onKeyDown);
+        button.removeEventListener('keyup', onKeyUp);
+      }
       if (wrap.parentNode !== null) wrap.parentNode.removeChild(wrap);
     };
-  }, [buttonRef, center]);
+  }, [buttonRef, center, keyboard]);
 }
 
 export type RippleButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>;

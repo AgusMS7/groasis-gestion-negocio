@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { SEARCH_PRIORITIES } from '@/lib/types/search';
 
+import type { LatLng } from '@/lib/types/search';
 /**
  * Groasis — Validación Zod de la BÚSQUEDA / EXPLORER (contrato draft).
  *
@@ -11,7 +13,8 @@ import { z } from 'zod';
  * orden (screens.md §Explorer):
  *
  *   1. Recomendada      — una sola, la primera de Coincidencias (o Parciales si no hay)
- *   2. Coincidencias    — encajan en TODO (servicios + día/hora + precio (≤ tope))
+ *   2. Coincidencias    — encajan en TODO (servicios + día/hora + precio y
+ *                          distancia dentro del rango elegido)
  *   3. Coincidencia parcel — falta algo (hora fuera de rango, distancia, etc.)
  *   4. Seguir explorando — alternativas (otro momento/servicio; NUNCA descartar)
  *
@@ -26,15 +29,15 @@ import { z } from 'zod';
 /** Máximo de cards que devuelve una página (para pinear progresivo en el mapa). */
 export const SEARCH_PAGE_SIZE = 10;
 
-/** Priorización VÁLIDA (enum de screens.md). */
-export const prioritizationSchema = z.enum(['favoritas', 'rating', 'precio', 'distancia']);
+/** Priorización VÁLIDA (enum de screens.md, literales en `@/lib/types/search`). */
+export const prioritizationSchema = z.enum(SEARCH_PRIORITIES);
 
 /** Orden de prioridad (lista de prioritizationSchema). Default: favoritas > rating > precio > distancia. */
 export const priorizarPorSchema = z
   .array(prioritizationSchema)
   .min(1)
   .max(4)
-  .default(['favoritas', 'rating', 'precio', 'distancia']);
+  .default([...SEARCH_PRIORITIES]);
 
 /** Búsqueda por LOCAL específico (nombre). */
 export const buscarSchema = z.string().trim().max(120).optional();
@@ -63,8 +66,14 @@ export const timeRangeSchema = z
 /** Distancia máxima (km) desde el punto (lat/lng del usuario o texto libre). */
 export const hastaKmSchema = z.number().min(0).max(200).optional();
 
+/** Piso de distancia (km): "me interesan los que están a X km o más". */
+export const desdeKmSchema = z.number().min(0).max(200).optional();
+
 /** Tope de precio sobre la SUMA de servicios elegidos (precio total, no unitario). */
 export const hastaPrecioSchema = z.number().min(0).optional();
+
+/** Piso de precio sobre la SUMA de servicios elegidos. */
+export const desdePrecioSchema = z.number().min(0).optional();
 
 /** Punto del usuario (Geolocation API o geocodificación del texto libre). */
 export const ubicacionSchema = z
@@ -87,7 +96,9 @@ export const searchQuerySchema = z.object({
   hora: timeRangeSchema,
   ubicacion: ubicacionSchema,
   hastaKm: hastaKmSchema,
+  desdeKm: desdeKmSchema,
   hastaPrecio: hastaPrecioSchema,
+  desdePrecio: desdePrecioSchema,
   priorizarPor: priorizarPorSchema,
   soloFavoritas: z.boolean().optional().default(false),
   /** Cursor opaco de paginación ("Mostrar más"). INDISPENSABLE escala ciudad. */
@@ -133,7 +144,7 @@ export interface SearchResultCardDTO {
   /** true si está en favoritas del user (para ♥ y para "Solo favoritas"). */
   isFavorite: boolean;
   /** Punto para el pin del mapa (Leaflet). */
-  location: { lat: number; lng: number };
+  location: LatLng;
 }
 
 /** Respuesta paginada: bloques fijos + cursor para "Mostrar más". */

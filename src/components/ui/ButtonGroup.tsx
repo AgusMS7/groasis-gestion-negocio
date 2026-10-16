@@ -35,6 +35,14 @@ export interface ButtonGroupProps<TValue extends string = string>
   ariaLabel: string;
   size?: 'small' | 'medium' | 'large';
   orientation?: 'horizontal' | 'vertical';
+  /**
+   * El grupo entero está desactivado: cada botón sale con `disabled` y el
+   * `pointerdown` no llega (mismo motivo que los extremos del rango: un
+   * `<path>` del SVG dentro del botón deshabilitado sigue despachando
+   * `pointerdown`, y React lo sintetiza igual). Lo usa la distancia del panel
+   * mientras no haya ubicación.
+   */
+  disabled?: boolean;
 }
 
 function positionalClass(index: number, total: number): string {
@@ -65,7 +73,11 @@ function GroupedButton({
       ref={ref}
       type="button"
       aria-pressed={selected}
-      onClick={onClick}
+      onClick={disabled === true ? undefined : onClick}
+      // Igual que en los extremos: un descendant SVG de un botón deshabilitado
+      // sigue despachando `pointerdown`, así que además de `disabled` (que el
+      // navegador no alcanza a filtrar) se corta en `pointer-events`.
+      onPointerDown={disabled === true ? (e) => e.preventDefault() : undefined}
       className={cn(
         'button',
         'button-base',
@@ -89,6 +101,7 @@ export function ButtonGroup<TValue extends string>({
   ariaLabel,
   size = 'medium',
   orientation = 'horizontal',
+  disabled = false,
   className,
 }: ButtonGroupProps<TValue>): React.JSX.Element {
   return (
@@ -100,6 +113,7 @@ export function ButtonGroup<TValue extends string>({
         'button-group--soft',
         'button-group--color-primary',
         `button-group--${orientation}`,
+        disabled === true && 'is-disabled',
         className,
       )}
     >
@@ -111,6 +125,7 @@ export function ButtonGroup<TValue extends string>({
           onClick={() => onChange(option.value)}
           size={size}
           positional={positionalClass(index, options.length)}
+          disabled={disabled}
         />
       ))}
     </div>
