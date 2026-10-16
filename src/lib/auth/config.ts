@@ -1,6 +1,6 @@
 import type { NextAuthConfig } from 'next-auth';
-import Google from 'next-auth/providers/google';
-import Facebook from 'next-auth/providers/facebook';
+
+import { oauthProviders } from '@/lib/auth/providers';
 
 /**
  * Config de Auth.js SIN base de datos (para el proxy/edge y para separar
@@ -17,7 +17,7 @@ export default {
   // no existe página /login (referencia muerta → 404). El proxy.ts no redirige a
   // ninguna ruta de auth; los guards de Fase 1 (dashboard) definirán su propio
   // target de signIn cuando existan. (D1 — limpieza de rutas muertas, 2026-09-22.)
-  providers: [Google, Facebook],
+  providers: oauthProviders,
   callbacks: {
     // Con JWT, mantenemos el id del usuario (sub) en la sesión.
     jwt({ token, user }) {
