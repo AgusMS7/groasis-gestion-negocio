@@ -136,8 +136,6 @@ export interface SearchResultCardDTO {
   distanceKm?: number;
   /** Precio total = suma de tenant_services.price de los elegidos disponibles. */
   totalPrice?: number;
-  /** Disponibilidad concreta (el "próximo turno" del bloque). */
-  nextSlot?: { date: string; time: string };
   /** Encaje para glifo y bloque. */
   fit: SearchFit;
   /** true si está en favoritas del user (para ♥ y para "Solo favoritas"). */

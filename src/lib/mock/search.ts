@@ -191,9 +191,7 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       if (!overlaps) fit = 'exploring'
     }
 
-    const firstHour = tenant.businessHours[0]
-    return {
-      tenantId: tenant.id,
+    return {      tenantId: tenant.id,
       slug: tenant.slug,
       name: tenant.name,
       rating: tenant.location.rating,
@@ -212,7 +210,6 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       })),
       distanceKm,
       totalPrice,
-      nextSlot: firstHour !== undefined ? { date: 'Hoy', time: firstHour.openTime } : undefined,
       fit,
       isFavorite: input.favorites.has(tenant.id),
       location: { lat, lng },
