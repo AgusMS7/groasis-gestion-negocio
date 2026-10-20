@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   EMPTY_HERO_FILTERS,
-  MAX_BUSCAR_LENGTH,
   MAX_DISTANCIA_KM,
   MAX_DONDE_LENGTH,
   MAX_PRECIO,
@@ -55,8 +54,6 @@ describe('parseHeroFilters', () => {
       horaHasta: '19:00',
       lat: -34.6,
       lng: -58.4,
-      buscar: '',
-      distanciaMin: undefined,
       distanciaKm: undefined,
       precioMin: undefined,
       precioMax: undefined,
@@ -115,8 +112,6 @@ describe('parseHeroFilters', () => {
       horaHasta: undefined,
       lat: -34,
       lng: -58,
-      buscar: '',
-      distanciaMin: undefined,
       distanciaKm: undefined,
       precioMin: undefined,
       precioMax: undefined,
@@ -242,29 +237,22 @@ describe('serializeHeroFilters', () => {
       horaHasta: '23:00',
       lat: -34.6,
       lng: -58.4,
-      buscar: '',
-      distanciaMin: undefined,
       distanciaKm: undefined,
       precioMin: undefined,
       precioMax: undefined,
     });
   });
 
-  test('buscar/distancia/precio válidos se parsean', () => {
-    const f = parseHeroFilters(
-      new URLSearchParams('buscar=El%20Cuchillo&distancia=5&precio=6000'),
-    );
-    expect(f.buscar).toBe('El Cuchillo');
+  test('distancia/precio válidos se parsean', () => {
+    const f = parseHeroFilters(new URLSearchParams('distancia=5&precio=6000'));
     expect(f.distanciaKm).toBe(5);
     expect(f.precioMax).toBe(6000);
   });
 
-  test('buscar largo o distancia/precio inválidos se descartan sin tirar el resto', () => {
-    const largo = 'b'.repeat(MAX_BUSCAR_LENGTH + 1);
+  test('distancia/precio inválidos se descartan sin tirar el resto', () => {
     const f = parseHeroFilters(
-      new URLSearchParams(`servicios=1&buscar=${largo}&distancia=-3&precio=abc`),
+      new URLSearchParams('servicios=1&distancia=-3&precio=abc'),
     );
-    expect(f.buscar).toBe('');
     expect(f.distanciaKm).toBeUndefined();
     expect(f.precioMax).toBeUndefined();
     expect(f.servicios).toEqual([1]);
@@ -285,73 +273,68 @@ describe('serializeHeroFilters', () => {
     expect(f2.precioMax).toBeUndefined();
   });
 
-  test('serialize escribe buscar/distancia/precio y los borra cuando vacían', () => {
+  test('serialize escribe distancia/precio y los borra cuando vacían', () => {
     const f: HeroFilters = {
       ...base(),
-      buscar: '  Cuchillo  ',
       distanciaKm: 5,
       precioMax: 6000,
     };
     const q = serializeHeroFilters(f, new URLSearchParams());
-    expect(q).toBe('?buscar=Cuchillo&distancia=5&precio=6000');
+    expect(q).toBe('?distancia=5&precio=6000');
 
-    const q2 = serializeHeroFilters(base(), new URLSearchParams('buscar=X&distancia=5&precio=1'));
+    const q2 = serializeHeroFilters(base(), new URLSearchParams('distancia=5&precio=1'));
     expect(q2).toBe('');
   });
 });
 
 /**
- * Pisos (`distanciaMin`/`precioMin`): mismo fail-soft que los techos y la
- * misma regla de rangos invertidos que fechas/horas — se pierde el SEGUNDO
- * término (`precioMax`/`distanciaKm`), nunca el piso.
+ * Piso de precio (`precioMin`): mismo fail-soft que los techos y la misma
+ * regla de rangos invertidos que fechas/horas — se pierde el SEGUNDO término
+ * (`precioMax`), nunca el piso. La distancia ya no tiene piso (decisión
+ * 2026-10-19): `distanciaMin` se ignora al leer y se limpia al escribir.
  */
-describe('pisos de distancia y precio', () => {
-  test('parsea pisos y techos juntos', () => {
-    const f = parseHeroFilters(
-      new URLSearchParams('distanciaMin=2&distancia=10&precioMin=10000&precio=30000'),
-    );
-    expect(f.distanciaMin).toBe(2);
-    expect(f.distanciaKm).toBe(10);
+describe('piso de precio y distancia sin piso', () => {
+  test('parsea piso y techo de precio juntos', () => {
+    const f = parseHeroFilters(new URLSearchParams('precioMin=10000&precio=30000'));
     expect(f.precioMin).toBe(10000);
     expect(f.precioMax).toBe(30000);
   });
 
-  test('rango invertido pierde el techo, el piso sobrevive', () => {
-    const f = parseHeroFilters(
-      new URLSearchParams('distanciaMin=10&distancia=5&precioMin=30000&precio=10000'),
-    );
-    expect(f.distanciaMin).toBe(10);
-    expect(f.distanciaKm).toBeUndefined();
+  test('rango de precio invertido pierde el techo, el piso sobrevive', () => {
+    const f = parseHeroFilters(new URLSearchParams('precioMin=30000&precio=10000'));
     expect(f.precioMin).toBe(30000);
     expect(f.precioMax).toBeUndefined();
   });
 
-  test('piso inválido o fuera de tope se descarta sin tirar el resto', () => {
-    const f = parseHeroFilters(
-      new URLSearchParams('distanciaMin=51&precioMin=abc&distancia=10'),
-    );
-    expect(f.distanciaMin).toBeUndefined();
+  test('piso inválido se descarta sin tirar el resto', () => {
+    const f = parseHeroFilters(new URLSearchParams('precioMin=abc&distancia=10'));
     expect(f.precioMin).toBeUndefined();
     expect(f.distanciaKm).toBe(10);
   });
 
-  test('serialize escribe los pisos y los borra cuando vacían', () => {
-    const f: HeroFilters = { ...base(), distanciaMin: 2, distanciaKm: 10, precioMin: 10000 };
-    expect(serializeHeroFilters(f, new URLSearchParams())).toBe(
-      '?distanciaMin=2&distancia=10&precioMin=10000',
-    );
-    expect(serializeHeroFilters(base(), new URLSearchParams('distanciaMin=2&precioMin=10'))).toBe('');
+  test('serialize escribe el piso y lo borra cuando vacía', () => {
+    const f: HeroFilters = { ...base(), precioMin: 10000 };
+    expect(serializeHeroFilters(f, new URLSearchParams())).toBe('?precioMin=10000');
+    expect(serializeHeroFilters(base(), new URLSearchParams('precioMin=10'))).toBe('');
   });
 
   test('round-trip conserva el piso con el techo ausente', () => {
-    const f: HeroFilters = { ...base(), distanciaMin: 3, precioMin: 5000 };
+    const f: HeroFilters = { ...base(), precioMin: 5000 };
     const parsed = parseHeroFilters(
       new URLSearchParams(serializeHeroFilters(f, new URLSearchParams()).slice(1)),
     );
-    expect(parsed.distanciaMin).toBe(3);
-    expect(parsed.distanciaKm).toBeUndefined();
     expect(parsed.precioMin).toBe(5000);
     expect(parsed.precioMax).toBeUndefined();
+  });
+
+  test('distanciaMin y buscar viejos se ignoran y se limpian al escribir', () => {
+    const f = parseHeroFilters(new URLSearchParams('distanciaMin=2&buscar=x&distancia=10'));
+    expect(f.distanciaKm).toBe(10);
+    const q = serializeHeroFilters(
+      { ...base(), distanciaKm: 10 },
+      new URLSearchParams('distanciaMin=2&buscar=x&distancia=10'),
+    );
+    expect(q).toBe('?distancia=10');
   });
 });
 

@@ -12,8 +12,12 @@
  * - Precio = suma de los elegidos disponibles vs `hastaPrecio`/`desdePrecio`
  *   (el máximo manda para degradar a parcial; el piso manda para bajar a
  *   explorando: está lejos, no "falta algo").
- * - Búsqueda `q` solo matchea nombre del local; lo que no matchea se degrada,
- *   no se oculta.
+ * - Distancia = solo tope (`hastaKm`): es un radio desde un centro, no tiene
+ *   piso (decisión 2026-10-19).
+ *
+ * El nombre de local **ya no es un filtro** (decisión 2026-10-19): la searchbar
+ * es un lookup aparte (`findTenantsByName`), así que este adaptador no degrada
+ * por texto.
  */
 
 import { getAvailability } from '@/lib/mock/availability'
@@ -23,17 +27,19 @@ import type { DayOfWeek } from '@/lib/domain'
 import type { SearchFit, SearchResultCardDTO } from '@/lib/validators/search'
 import type { DistanceBounds, LatLng, PriceBounds, SearchPriority } from '@/lib/types/search'
 
-export type PrioritizeKey = SearchPriority
-
 /**
  * Entrada del mock. Los bounds vienen de `@/lib/types/search` (fuente única);
  * la semántica de degradación vive acá: precio por debajo del piso o
- * distancia fuera de rango → "explorando" (nunca se excluye).
+ * distancia por encima del tope → "explorando" (nunca se excluye).
  */
 export interface MockSearchInput extends DistanceBounds, PriceBounds {
   serviceIds: number[]
-  query: string
-  priorizarPor: PrioritizeKey
+  /**
+   * Cascada de orden DENTRO de cada bloque (decisión 2026-10-19): la 1ª clave
+   * manda y las siguientes desempatan (lexicográfico). El default del contrato
+   * es `DEFAULT_PRIORITY_ORDER` (`rating > precio > distancia > favoritas`).
+   */
+  priorizarPor: SearchPriority[]
   soloFavoritas: boolean
   favorites: Set<number>
   userLocation?: LatLng
@@ -87,23 +93,38 @@ function baseFit(tenantId: number): SearchFit {
   return 'exploring'
 }
 
-function sortWithinBlock(cards: SearchResultCardDTO[], priorizarPor: PrioritizeKey): SearchResultCardDTO[] {
-  const sorted = [...cards]
-  switch (priorizarPor) {
+function sortWithinBlock(cards: SearchResultCardDTO[], order: SearchPriority[]): SearchResultCardDTO[] {
+  // `Array.prototype.sort` es estable (ES2019): a igual comparación se conserva
+  // el orden original del mock, así que el resultado es determinista.
+  return [...cards].sort((a, b) => {
+    for (const key of order) {
+      const c = compareByKey(a, b, key)
+      if (c !== 0) return c
+    }
+    return 0
+  })
+}
+
+/** Una clave de la cascada: `Array.sort` (negativo = `a` primero). */
+function compareByKey(a: SearchResultCardDTO, b: SearchResultCardDTO, key: SearchPriority): number {
+  switch (key) {
     case 'favoritas':
-      sorted.sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite) || (b.rating ?? 0) - (a.rating ?? 0))
-      break
+      return Number(b.isFavorite) - Number(a.isFavorite)
     case 'rating':
-      sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-      break
+      // Rating unidireccional (alto primero) con desempate por cantidad de
+      // reseñas. Sin rating = último del bloque: `undefined` nunca se trata
+      // como 0, así que un rating real 0 no se confunde con ausencia.
+      if (a.rating === undefined && b.rating === undefined) {
+        return (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
+      }
+      if (a.rating === undefined) return 1
+      if (b.rating === undefined) return -1
+      return b.rating - a.rating || (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
     case 'precio':
-      sorted.sort((a, b) => (a.totalPrice ?? Number.MAX_SAFE_INTEGER) - (b.totalPrice ?? Number.MAX_SAFE_INTEGER))
-      break
+      return (a.totalPrice ?? Number.MAX_SAFE_INTEGER) - (b.totalPrice ?? Number.MAX_SAFE_INTEGER)
     case 'distancia':
-      sorted.sort((a, b) => (a.distanceKm ?? Number.MAX_SAFE_INTEGER) - (b.distanceKm ?? Number.MAX_SAFE_INTEGER))
-      break
+      return (a.distanceKm ?? Number.MAX_SAFE_INTEGER) - (b.distanceKm ?? Number.MAX_SAFE_INTEGER)
   }
-  return sorted
 }
 
 const WEEKDAYS_SUN_FIRST: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
@@ -130,7 +151,6 @@ function toMinutes(hhmm: string): number {
  * La Recomendada es la primera de Coincidencias (o de Parciales si no hay).
  */
 export function runMockSearch(input: MockSearchInput): MockSearchResponse {
-  const q = input.query.trim().toLowerCase()
   const cards: SearchResultCardDTO[] = mockTenants.map((tenant) => {
     const services = getTenantServiceOptions(tenant.id)
     const offeredIds = new Set(services.map((s) => s.serviceId))
@@ -151,9 +171,6 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
     if (fit !== 'exploring' && input.desdePrecio !== undefined && totalPrice !== undefined && totalPrice < input.desdePrecio) {
       fit = 'exploring'
     }
-    if (q.length > 0 && !tenant.name.toLowerCase().includes(q)) {
-      fit = 'exploring'
-    }
 
     const lat = tenant.location.latitude ?? 0
     const lng = tenant.location.longitude ?? 0
@@ -162,9 +179,6 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
         ? haversineKm(input.userLocation.lat, input.userLocation.lng, lat, lng)
         : undefined
     if (fit !== 'exploring' && input.hastaKm !== undefined && distanceKm !== undefined && distanceKm > input.hastaKm) {
-      fit = 'exploring'
-    }
-    if (fit !== 'exploring' && input.desdeKm !== undefined && distanceKm !== undefined && distanceKm < input.desdeKm) {
       fit = 'exploring'
     }
 
@@ -183,7 +197,6 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       if (!overlaps) fit = 'exploring'
     }
 
-    const firstHour = tenant.businessHours[0]
     return {
       tenantId: tenant.id,
       slug: tenant.slug,
@@ -204,7 +217,6 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       })),
       distanceKm,
       totalPrice,
-      nextSlot: firstHour !== undefined ? { date: 'Hoy', time: firstHour.openTime } : undefined,
       fit,
       isFavorite: input.favorites.has(tenant.id),
       location: { lat, lng },

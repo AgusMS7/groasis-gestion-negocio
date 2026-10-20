@@ -6,13 +6,11 @@ function opsFalsos(): FiltrosActivosOps {
   return {
     setServicios: vi.fn(),
     setDonde: vi.fn(),
-    setDistanciaMin: vi.fn(),
     setDistanciaKm: vi.fn(),
     setRangoDias: vi.fn(),
     setRangoHoras: vi.fn(),
     setPrecioMin: vi.fn(),
     setPrecioMax: vi.fn(),
-    setBuscar: vi.fn(),
     clearLocation: vi.fn(),
   };
 }
@@ -66,14 +64,13 @@ describe('filtrosActivos', () => {
     expect(chips.map((c) => c.label)).toEqual(['Tu ubicación ≤ 2 km']);
   });
 
-  test('el tacho de la ubicación limpia lugar, radio y coordenada (tres escrituras)', () => {
+  test('el tacho de la ubicación limpia lugar, radio y coordenada (dos escrituras)', () => {
     const ops = opsFalsos();
     const chips = filtrosActivos(filtros({ donde: 'Palermo', distanciaKm: 25, lat: 1, lng: 2 }), ops);
     expect(chips).toHaveLength(1);
     chips[0].clear();
     expect(ops.setDonde).toHaveBeenCalledWith('');
     expect(ops.setDistanciaKm).toHaveBeenCalledWith(undefined);
-    expect(ops.setDistanciaMin).toHaveBeenCalledWith(undefined);
     expect(ops.clearLocation).toHaveBeenCalled();
   });
 
@@ -94,15 +91,6 @@ describe('filtrosActivos', () => {
     // la sección del panel.
     expect(ops.setPrecioMax).toHaveBeenCalledWith(undefined);
     expect(ops.setPrecioMin).toHaveBeenCalledWith(undefined);
-  });
-
-  test('el tacho de Buscar local limpia sólo el texto', () => {
-    const ops = opsFalsos();
-    const chips = filtrosActivos(filtros({ buscar: 'peña' }), ops);
-    expect(chips.map((c) => [c.seccion, c.label])).toEqual([['buscar', '“peña”']]);
-    chips[0].clear();
-    expect(ops.setBuscar).toHaveBeenCalledWith('');
-    expect(ops.setDonde).not.toHaveBeenCalled();
   });
 
   test('el chip de un servicio saca sólo ese servicio', () => {

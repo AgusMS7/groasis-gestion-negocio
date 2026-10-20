@@ -5,10 +5,10 @@
  *
  * SVG inline (nunca librería npm): sort `solar:sort-from-top-to-bottom-bold`
  * (rota 180° al abrir, decisión 2026-09-24) + caras B de point-on-map,
- * map-wave, calendar y clock del port (demo 643) para las pills. Los iconos
- * de Buscar local, Precio y Distancia van **sin** ícono (los de rango no lo
- * tenían y no hay uno de precio en el set): el ícono ordena la lectura de
- * los chips, no tiene que cubrir todos. Solar/480 Design CC BY 4.0.
+ * map-wave, calendar y clock del port (demo 643) para las pills. Precio y
+ * Distancia van **sin** ícono (los de rango no lo tenían y no hay uno de
+ * precio en el set): el ícono ordena la lectura de los chips, no tiene que
+ * cubrir todos. Solar/480 Design CC BY 4.0.
  * Comportamiento intacto: solo cambió el hogar.
  */
 
@@ -81,15 +81,14 @@ function PillFranjaIcon(): React.JSX.Element {
 }
 
 /**
- * El ícono de cada sección. Buscar local, Precio y Distancia van **sin** ícono
- * (los de rango no lo tenían y no hay uno de precio en el set del header): el
- * ícono ordena la lectura de los chips, no tiene que cubrir todos.
+ * El ícono de cada sección. Precio y Distancia van **sin** ícono (los de rango
+ * no lo tenían y no hay uno de precio en el set del header): el ícono ordena la
+ * lectura de los chips, no tiene que cubrir todos.
  */
 export const ICONO_POR_SECCION: Record<SeccionFiltro, React.ReactNode | undefined> = {
   servicios: <PillQueIcon />,
   ubicacion: <PillDondeIcon />,
   dia: <PillDiaIcon />,
   hora: <PillFranjaIcon />,
-  buscar: undefined,
   precio: undefined,
 };

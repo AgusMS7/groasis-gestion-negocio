@@ -33,16 +33,14 @@ const PRECIO_FMT = new Intl.NumberFormat('es-AR');
 
 /**
  * Mi ubicación + radio. `base` es la localidad o `Tu ubicación`.
- * Sin radio devuelve sólo la base. Con los dos, `1–30 km`; con uno, `≥`/`≤`.
+ * Sin radio devuelve sólo la base; con radio, `≤ X km` (la distancia no tiene
+ * piso desde la decisión 2026-10-19).
  */
 export function resumenUbicacion(
   base: string,
-  min: number | undefined,
   max: number | undefined,
 ): string {
   if (base === '') return '';
-  if (min !== undefined && max !== undefined) return `${base} ${min}–${max} km`;
-  if (min !== undefined) return `${base} ≥ ${min} km`;
   if (max !== undefined) return `${base} ≤ ${max} km`;
   return base;
 }
@@ -96,7 +94,6 @@ export interface ResumenesSecciones {
 export interface ResumenesInput {
   /** Localidad escrita o `Tu ubicación`; vacío si no hay ninguna. */
   donde: string;
-  distanciaMin: number | undefined;
   distanciaKm: number | undefined;
   desde: string | undefined;
   hasta: string | undefined;
@@ -121,9 +118,9 @@ export function resumenServicios(nombres: readonly string[]): string {
 }
 
 export function resumenesSecciones(input: ResumenesInput): ResumenesSecciones {
-  const { donde, distanciaMin, distanciaKm, desde, hasta, horaDesde, horaHasta, servicios, precioMin, precioMax } = input;
+  const { donde, distanciaKm, desde, hasta, horaDesde, horaHasta, servicios, precioMin, precioMax } = input;
   return {
-    ubicacion: resumenUbicacion(donde, distanciaMin, distanciaKm),
+    ubicacion: resumenUbicacion(donde, distanciaKm),
     dia: resumenDia(desde, hasta),
     hora: resumenHora(horaDesde, horaHasta),
     servicios: resumenServicios(servicios),

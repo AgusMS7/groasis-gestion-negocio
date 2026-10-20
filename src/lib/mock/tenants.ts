@@ -160,8 +160,8 @@ export const mockTenants: MockTenant[] = [
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'La barbería de siempre, precios de barrio.',
     location: {
-      street: 'Defensa',
-      streetNumber: '850',
+      // Sin calle: negocio cargado sin dirección (caso borde del mock,
+      // decisión 2026-10-19). La card debe caer a ciudad/Zona, no a un hueco.
       city: 'Buenos Aires',
       state: 'Ciudad Autónoma de Buenos Aires',
       latitude: -34.617,
@@ -206,8 +206,8 @@ export const mockTenants: MockTenant[] = [
       state: 'Ciudad Autónoma de Buenos Aires',
       latitude: -34.63,
       longitude: -58.375,
-      rating: 4.3,
-      ratingCount: 27,
+      // Sin rating: negocio nuevo sin reseñas (caso borde del mock,
+      // decisión 2026-10-19). La card debe mostrar "sin rating", no 0.
     },
     businessHours: [
       { id: 81, openTime: '10:00', closeTime: '18:00', days: ['WED', 'THU', 'FRI', 'SAT', 'SUN'] },
@@ -234,3 +234,27 @@ export const mockTenants: MockTenant[] = [
     ],
   },
 ]
+
+/**
+ * Resultado del lookup de la searchbar: lo mínimo para listar coincidencias y
+ * abrir el local (no es un filtro; la lista de cards no depende de esto).
+ */
+export interface TenantLookupResult {
+  tenantId: number
+  name: string
+  slug: string
+}
+
+/**
+ * Busca locales por nombre (substring, sin distinguir mayúsculas). Es lo que
+ * alimenta la searchbar de la barra rápida (decisión 2026-10-19): el nombre de
+ * local **no** filtra la lista —eso lo quitó el mock—, así que sin
+ * coincidencias devuelve `[]` y las cards quedan intactas.
+ */
+export function findTenantsByName(query: string): TenantLookupResult[] {
+  const q = query.trim().toLowerCase()
+  if (q === '') return []
+  return mockTenants
+    .filter((t) => t.name.toLowerCase().includes(q))
+    .map((t) => ({ tenantId: t.id, name: t.name, slug: t.slug }))
+}

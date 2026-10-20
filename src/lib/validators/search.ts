@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SEARCH_PRIORITIES } from '@/lib/types/search';
+import { DEFAULT_PRIORITY_ORDER, SEARCH_PRIORITIES } from '@/lib/types/search';
 
 import type { LatLng } from '@/lib/types/search';
 /**
@@ -18,9 +18,10 @@ import type { LatLng } from '@/lib/types/search';
  *   3. Coincidencia parcel — falta algo (hora fuera de rango, distancia, etc.)
  *   4. Seguir explorando — alternativas (otro momento/servicio; NUNCA descartar)
  *
- * El orden DENTRO de cada bloque lo decide `priorizarPor` (default:
- * favoritos > rating alto > precio bajo > distancia corta). Ordenar NO mezcla
- * bloques: una parcial barata nunca salta sobre una completa.
+ * El orden DENTRO de cada bloque lo decide `priorizarPor` (lista de claves,
+ * default: rating > precio > distancia > favoritas; la 1ª manda y las demás
+ * desempatan). Ordenar NO mezcla bloques: una parcial barata nunca salta sobre
+ * una completa.
  *
  * Paginación por CURSOR opaco (`Mostrar más`): el front NO construye la página,
  * solo amplía el cursor que devolvió la respuesta anterior.
@@ -32,15 +33,12 @@ export const SEARCH_PAGE_SIZE = 10;
 /** Priorización VÁLIDA (enum de screens.md, literales en `@/lib/types/search`). */
 export const prioritizationSchema = z.enum(SEARCH_PRIORITIES);
 
-/** Orden de prioridad (lista de prioritizationSchema). Default: favoritas > rating > precio > distancia. */
+/** Orden de prioridad (lista de prioritizationSchema). Default: rating > precio > distancia > favoritas. */
 export const priorizarPorSchema = z
   .array(prioritizationSchema)
   .min(1)
-  .max(4)
-  .default([...SEARCH_PRIORITIES]);
-
-/** Búsqueda por LOCAL específico (nombre). */
-export const buscarSchema = z.string().trim().max(120).optional();
+  .max(SEARCH_PRIORITIES.length)
+  .default([...DEFAULT_PRIORITY_ORDER]);
 
 /** Servicios elegidos (IDs del catálogo global). */
 export const serviceIdsSchema = z.array(z.number().int().positive()).max(20).optional();
@@ -66,9 +64,6 @@ export const timeRangeSchema = z
 /** Distancia máxima (km) desde el punto (lat/lng del usuario o texto libre). */
 export const hastaKmSchema = z.number().min(0).max(200).optional();
 
-/** Piso de distancia (km): "me interesan los que están a X km o más". */
-export const desdeKmSchema = z.number().min(0).max(200).optional();
-
 /** Tope de precio sobre la SUMA de servicios elegidos (precio total, no unitario). */
 export const hastaPrecioSchema = z.number().min(0).optional();
 
@@ -90,13 +85,13 @@ export const ubicacionSchema = z
  * una card sin fit va a "Seguir explorando" con su horario real visible.
  */
 export const searchQuerySchema = z.object({
-  q: buscarSchema,
+  // Sin `q`: el nombre de local no es un filtro (decisión 2026-10-19). La
+  // searchbar es un lookup aparte (`findTenantsByName`) que no persiste acá.
   servicios: serviceIdsSchema,
   cuando: dateRangeSchema,
   hora: timeRangeSchema,
   ubicacion: ubicacionSchema,
   hastaKm: hastaKmSchema,
-  desdeKm: desdeKmSchema,
   hastaPrecio: hastaPrecioSchema,
   desdePrecio: desdePrecioSchema,
   priorizarPor: priorizarPorSchema,
@@ -120,7 +115,8 @@ export interface SearchResultCardDTO {
   tenantId: number;
   slug: string;
   name: string;
-  /** Rating de MapsInfo (solo la barbería; el barbero NO tiene rating). */
+  /** Rating de MapsInfo (solo la barbería; el barbero NO tiene rating).
+   *  `undefined` = sin rating: al priorizar por rating va último del bloque. */
   rating?: number;
   ratingCount?: number;
   /** Servicios ofrecidos (para la card, destacar los filtrados). */
@@ -137,8 +133,9 @@ export interface SearchResultCardDTO {
   distanceKm?: number;
   /** Precio total = suma de tenant_services.price de los elegidos disponibles. */
   totalPrice?: number;
-  /** Disponibilidad concreta (el "próximo turno" del bloque). */
-  nextSlot?: { date: string; time: string };
+  // `nextSlot` (próximo turno) se retiró del contrato (decisión 2026-10-19): la
+  // hora de apertura del mock no era un turno real. Vuelve en Fase 2/5 con el
+  // motor de disponibilidad; el mock no lo simula.
   /** Encaje para glifo y bloque. */
   fit: SearchFit;
   /** true si está en favoritas del user (para ♥ y para "Solo favoritas"). */

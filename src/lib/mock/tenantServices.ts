@@ -45,13 +45,45 @@ export interface MockServiceOption {
 }
 
 /**
+ * Ranking editorial de servicios por negocio (decisión 2026-10-19, 9.b
+ * opción A). El dueño cura el orden de su catálogo (industria Fresha/Booksy).
+ *
+ * Acá es **estático en el mock** y viaja como el **orden del array** de
+ * `getTenantServiceOptions` —sin campo nuevo en el DTO—: los chips de la card
+ * leen `services` ya rankeado y sólo anteponen los filtrados.
+ *
+ * En Fase 1 CRUD lo reemplaza `tenant_services.display_order` (ver
+ * `docs/schema.dbml`); el mock todavía no modela la columna.
+ */
+const RANKING_EDITORIAL: Record<number, readonly number[]> = {
+  1: [1, 2, 4], // Corte, Barba, Color
+  2: [1, 5, 3, 2], // Corte, Facial, Cejas, Barba
+  3: [1, 2],
+  4: [1, 2, 4],
+  5: [5, 1, 3], // Facial, Corte, Cejas
+  6: [1, 2],
+  7: [4, 1, 5, 2], // Color, Corte, Facial, Barba
+  8: [1],
+  9: [4, 1, 3, 6], // Color, Corte, Cejas, Uñas
+}
+
+/** Posición de `serviceId` en el ranking del negocio (sin ranking → al final). */
+function rankingPosition(tenantId: number, serviceId: number): number {
+  const order = RANKING_EDITORIAL[tenantId]
+  if (order === undefined) return 0
+  const i = order.indexOf(serviceId)
+  return i === -1 ? order.length : i
+}
+
+/**
  * Devuelve los servicios ofrecidos por un negocio, ya resueltos contra el
- * catálogo global y con duración/precio listos para mostrar.
+ * catálogo global, con duración/precio listos para mostrar y **ordenados por el
+ * ranking editorial** del negocio (ver `RANKING_EDITORIAL`).
  * Firma pensada para reemplazo por query real de BD sin tocar la UI:
  * `getTenantServiceOptions(tenantId)`.
  */
 export function getTenantServiceOptions(tenantId: number): MockServiceOption[] {
-  // En la versión BD: SELECT ... FROM tenant_services WHERE tenant_id = ?
+  // En la versión BD: SELECT ... FROM tenant_services WHERE tenant_id = ? ORDER BY display_order
   const rows = mockTenantServices.filter((ts) => ts.tenantId === tenantId && ts.active)
 
   return rows
@@ -69,6 +101,7 @@ export function getTenantServiceOptions(tenantId: number): MockServiceOption[] {
       } satisfies MockServiceOption
     })
     .filter((o) => o !== null)
+    .sort((a, b) => rankingPosition(tenantId, a.serviceId) - rankingPosition(tenantId, b.serviceId))
 }
 
 export const mockTenantServices: MockTenantService[] = [
