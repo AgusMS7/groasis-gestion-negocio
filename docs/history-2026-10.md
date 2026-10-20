@@ -582,3 +582,52 @@ sincronizado con `origin/main`.
 sobre el main nuevo sin conflictos (el merge solo tocaba src/) y quedó en
 7c060ea. El archivo de sesión del Frontend se actualizó en consecuencia: la ronda ya
 puede arrancar sobre main actualizado, sin esperar merge.
+
+---
+
+## Sesión ubicación del AGENTS.md: las reglas globales viven en la raíz del workspace (2026-10-20, workflow-architect + usuario)
+
+**Pregunta del usuario:** había dos AGENTS.md (uno en la raíz del workspace, otro en el
+repo) y no quedó claro cuál manda. Decisión: **las reglas globales viven en la raíz**
+(Groasis/AGENTS.md), y el del repo queda reducido a un puntero.
+
+**Por qué la raíz (verificado en el binario de opencode v1.19.3, no supuesto):** opencode
+arma el conjunto de instrucciones como dedupe([<config>/AGENTS.md] + todos los AGENTS.md
+desde el cwd hacia arriba, con parada en la raíz del proyecto), y **si el cwd está fuera
+del proyecto, no busca ninguno**. Nuestro cwd es siempre Groasis/ (la raíz del
+workspace), que **no es** un repo git. Por lo tanto:
+- Groasis/AGENTS.md → se carga **siempre** (100% de los casos).
+- groasis-gestion-negocio/AGENTS.md → se carga solo si el cwd está dentro del repo.
+- .opencode/AGENTS.md → **nunca**: 0 ocurrencias de esa ruta en el binario. Descartada.
+
+**Restricción de Next.js (leída del código, 
+ext/dist/server/lib/generate-agent-files.js):**
+
+ext dev escribe con writeAgentFiles(projectDir) → path.join(projectDir, 'AGENTS.md'),
+o sea **siempre en el repo**. Si el archivo no existe, lo **recrea con solo el bloque
+nextjs** (línea 112). Por eso el del repo **no se elimina**: se reduce al bloque nextjs
+(que Next.js mantiene solo, vía upsertAgentRulesBlock, que preserva el contenido
+alrededor) más un puntero a la raíz. Comprobado por simulación del upsert: el puntero
+sobrevive a la reescritura del bloque.
+
+**Qué cambió:**
+- Groasis/AGENTS.md (raíz) — pasó a ser el **único** archivo de reglas: dónde estás
+  parado, modo de trabajo (secuencial), Git (regla absoluta), revisiones, calidad de
+  código, documentación (conjunto cerrado con los 15 documentos), Skills, clasificación
+  del conocimiento, fuentes de verdad, UI vs UX, y el mapa del workspace. 155 líneas.
+- groasis-gestion-negocio/AGENTS.md — reducido a 20 líneas: bloque nextjs (auto-
+  gestionado) + puntero explícito a Groasis/AGENTS.md y la regla de no copiar reglas.
+- Los 6 agentes (.opencode/agents/) — las 14 referencias a
+  groasis-gestion-negocio/AGENTS.md pasan a Groasis/AGENTS.md.
+- docs/planner_context.md, docs/workflow.md, docs/decisions.md, docs/design.md,
+  docs/progress.md — referencias de AGENTS.md sin ruta hechas explícitas
+  (Groasis/AGENTS.md), porque desde un documento del repo la forma corta ya no era
+  unívoca. history-2026-10.md **no** se reescribió: el historial describe el pasado.
+
+**Preservado:** todas las reglas globales (nada se perdió al mover), el bloque nextjs y su
+auto-gestión, la lista canónica de 15 documentos, y el registro histórico intacto.
+**Descartado:** .opencode/AGENTS.md como ubicación (nunca se carga).
+**Nota de proceso:** durante esta sesión un reemplazo de texto por lotes written en
+PowerShell corrompió docs/decisions.md y docs/progress.md (cada s pasó a i); se
+detectó con git diff y se restauró desde Git, y los cambios se re-aplicaron uno por uno
+con coincidencia exacta. La corrupción no llegó a commitearse.

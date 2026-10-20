@@ -755,7 +755,7 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 - **Pendiente, no se resuelve acá:** la fila del header de `DESIGN.md` §5 dice `#FFFFFF` (95%) y el código usa `--sage-100`. Es una contradicción conocida entre doc y código; se reescribe **una sola vez** cuando el header esté terminado, no antes (decisión del usuario: el header sigue en diseño).
 
 **Alternativas evaluadas:**
-1. Transcribir las escalas al paquete de marca (elegida) — una sola casa; `AGENTS.md` exige hogar único por información.
+1. Transcribir las escalas al paquete de marca (elegida) — una sola casa; `Groasis/AGENTS.md` exige hogar único por información.
 2. Un documento aparte de "shape & depth" — descartada: parte una sola casa en dos.
 3. Dejar la identidad como está y seguir decidiendo por componente — es exactamente lo que YA pasaba y produjo los cinco valores fuera de escala de arriba.
 

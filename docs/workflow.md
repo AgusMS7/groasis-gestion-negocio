@@ -12,7 +12,7 @@ Este documento describe la metodología de trabajo recomendada para el proyecto 
 4. **Revisión obligatoria**: Todo cambio que ingrese a `main` debe pasar por un Pull Request (PR) aprobado por al menos un revisor (humano o agente designado).
 5. **Automatización primero**: Las pruebas, linting, builds y demás chequeos deben ejecutarse en CI antes de permitir el merge.
 6. **Documentación viva**: Cada cambio significativo debe reflejarse en la documentación correspondiente (`docs/`, `README.md`, etc.).
-7. **Los agentes son miembros del equipo**: Los agentes proponen cambios de código, documentación o configuración y participan en revisiones, pero siguen las mismas reglas que los humanos. Solo ejecutan operaciones Git (ramas, commits, PRs) con autorización explícita del usuario en esa tarea (ver `AGENTS.md`).
+7. **Los agentes son miembros del equipo**: Los agentes proponen cambios de código, documentación o configuración y participan en revisiones, pero siguen las mismas reglas que los humanos. Solo ejecutan operaciones Git (ramas, commits, PRs) con autorización explícita del usuario en esa tarea (ver `Groasis/AGENTS.md`).
 
 ---
 
@@ -41,7 +41,7 @@ No todo cambio merece el mismo proceso. La regla diferencia **documentación** d
 | `src/`, `prisma/`, `package.json`, `.github/` | **Rama + PR obligatorio** | CI puede romperse (lint/test/build/BD preview); el PR es la red de seguridad. |
 | Doc que *describe* código de un PR en curso | Viaja **dentro de ese PR** | `main` no documenta el futuro antes de tiempo. |
 
-Excepción: los agentes nunca operan Git sin autorización explícita del usuario en esa tarea (regla de `AGENTS.md`), aunque el cambio sea solo de documentación.
+Excepción: los agentes nunca operan Git sin autorización explícita del usuario en esa tarea (regla de `Groasis/AGENTS.md`), aunque el cambio sea solo de documentación.
 
 ---
 
@@ -63,7 +63,7 @@ Se sigue una variante de **GitHub Flow** adaptada para trabajo con agentes.
 
 - **Nombre de rama**: debe comenzar con el tipo (en inglés), seguido del número de Issue (si existe) y una descripción corta en español en kebab-case, sin espacios. Sin Issue, se omite el número (`feature/nuevo-buscador`).
 - Las ramas se crean siempre desde `main` actualizado (`git pull --rebase`) y se hace push al remoto apenas haya un primer commit significativo, para respaldar el trabajo y permitir el PR temprano.
-- Ningún agente crea ramas por su cuenta: solo con autorización explícita del usuario en esa tarea (ver `AGENTS.md`).
+- Ningún agente crea ramas por su cuenta: solo con autorización explícita del usuario en esa tarea (ver `Groasis/AGENTS.md`).
 
 ---
 
@@ -281,7 +281,7 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
 
 ### Límites de los agentes
 
-- No ejecutan operaciones Git (ramas, commits, push, merges, PRs) sin autorización explícita del usuario en esa tarea. Nunca (ver `AGENTS.md`).
+- No ejecutan operaciones Git (ramas, commits, push, merges, PRs) sin autorización explícita del usuario en esa tarea. Nunca (ver `Groasis/AGENTS.md`).
 - No pueden decidir cambios de **arquitectura mayor** sin consulta previa con el Architect (humano o agente senior).
 - No deben introducir **dependencias nuevas** sin justificación y revisión.
 - No deben romper **APIs públicas** o **contratos** establecidos sin un plan de migración y aprobación explícita.

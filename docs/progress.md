@@ -127,7 +127,7 @@ M3, instala Leaflet).
 | Migraciones | al día (`migrate status` up to date) |
 | CI | verde en push a main; camino de PRs validado |
 | Agentes / Skills | 7 agentes (6 de trabajo + workflow-architect supervisor), 2 Skills |
-| Documentos de trabajo | 15 (conjunto cerrado, lista canónica en `AGENTS.md`) + `history-2026-09.md` / `history-2026-10.md` (histórico) |
+| Documentos de trabajo | 15 (conjunto cerrado, lista canónica en `Groasis/AGENTS.md`) + `history-2026-09.md` / `history-2026-10.md` (histórico) |
 
 ---
 

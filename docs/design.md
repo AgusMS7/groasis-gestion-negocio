@@ -10,7 +10,7 @@
 > | Orden de lectura, Do/Avoid, reglas para agentes de diseño | `design-system/groasis/USAGE.md` |
 >
 > Este archivo queda como puntero para no romper el conjunto cerrado de documentos
-> (lista canónica en `AGENTS.md`, sección Documentación)
+> (lista canónica en `Groasis/AGENTS.md`, sección Documentación)
 > (el contenido anterior, idéntico en valores, se migró 1:1 al paquete el 2026-09-21;
 > el historial completo está en git).
 >
