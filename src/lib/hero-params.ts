@@ -117,6 +117,16 @@ export interface HeroFilters {
   precioMin: number | undefined;
   /** `Hasta $X` sobre la suma de elegidos. `undefined` = sin tope. */
   precioMax: number | undefined;
+  /**
+   * El local que se eligió en "Buscar local" (su nombre). Es un **filtro
+   * más** del panel (decisión del usuario, 2026-10-20): se aplica con el mismo
+   * CTA que el resto y NO borra los demás filtros.
+   *
+   * Va por nombre y no por id porque es lo que el control de sugerencias
+   * maneja (texto) y lo que muestra el chip; el id/slug viajan en el DTO de la
+   * búsqueda, así que en Fase 2 el salto a id es local.
+   */
+  local: string | undefined;
 }
 
 export const EMPTY_HERO_FILTERS: HeroFilters = {
@@ -131,6 +141,7 @@ export const EMPTY_HERO_FILTERS: HeroFilters = {
   distanciaKm: undefined,
   precioMin: undefined,
   precioMax: undefined,
+  local: undefined,
 };
 
 // ---------------------------------------------------------------------------
@@ -484,6 +495,7 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
       : undefined;
   const lat = parseCoord(params.get('lat'));
   const lng = parseCoord(params.get('lng'));
+  const local = (params.get('local') ?? '').trim();
 
   const distanciaKm = parseCappedInt(params.get('distancia'), MAX_DISTANCIA_KM);
   const precioMin = parseCappedInt(params.get('precioMin'), MAX_PRECIO);
@@ -505,6 +517,7 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
     distanciaKm,
     precioMin,
     precioMax,
+    local: local !== '' && local.length <= MAX_DONDE_LENGTH ? local : undefined,
   };
 }
 
@@ -537,6 +550,9 @@ export function serializeHeroFilters(filters: HeroFilters, base: URLSearchParams
   else next.delete('precioMin');
   if (filters.precioMax !== undefined) next.set('precio', String(filters.precioMax));
   else next.delete('precio');
+  if (filters.local !== undefined && filters.local.trim() !== '') {
+    next.set('local', filters.local.trim());
+  } else next.delete('local');
   const query = next.toString();
   return query === '' ? '' : `?${query}`;
 }

@@ -67,6 +67,8 @@ export interface HeroFilterOps {
   setPrecioMin: (precio: number | undefined) => void;
   /** `Hasta $X` sobre la suma de elegidos. `undefined` = sin tope. */
   setPrecioMax: (precio: number | undefined) => void;
+  /** El local elegido en "Buscar local". `undefined` = sin local. */
+  setLocal: (local: string | undefined) => void;
   requestLocation: () => void;
   clearLocation: () => void;
 }
@@ -100,6 +102,7 @@ export interface UseHeroFiltersResult {
   setDistanciaKm: HeroFilterOps['setDistanciaKm'];
   setPrecioMin: HeroFilterOps['setPrecioMin'];
   setPrecioMax: HeroFilterOps['setPrecioMax'];
+  setLocal: HeroFilterOps['setLocal'];
   /** Limpia TODOS los filtros (draft + aplicado) en un solo replace. */
   clearFiltros: () => void;
   /** Geolocalización sobre lo APLICADO (el panel usa `draftApi.requestLocation`). */
@@ -184,6 +187,7 @@ function buildOps(
     setDistanciaKm: (km) => write((f) => ({ ...f, distanciaKm: clampInt(km, MAX_DISTANCIA_KM) })),
     setPrecioMin: (precio) => write((f) => ({ ...f, precioMin: clampInt(precio, MAX_PRECIO) })),
     setPrecioMax: (precio) => write((f) => ({ ...f, precioMax: clampInt(precio, MAX_PRECIO) })),
+    setLocal: (local) => write((f) => ({ ...f, local: local?.trim() || undefined })),
     requestLocation: (): void => {
       if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
         setStatus('unsupported');
@@ -306,6 +310,7 @@ export function useHeroFilters(initialFilters: HeroFilters): UseHeroFiltersResul
     setDistanciaKm: applied.setDistanciaKm,
     setPrecioMin: applied.setPrecioMin,
     setPrecioMax: applied.setPrecioMax,
+    setLocal: applied.setLocal,
     clearFiltros,
     draftApi,
     applyDraft,

@@ -27,6 +27,8 @@ import SiteFooter from '@/components/organisms/SiteFooter';
 import SiteHeader from '@/components/organisms/SiteHeader';
 import { auth } from '@/lib/auth';
 import { parseHeroFilters, type HeroFilters } from '@/lib/hero-params';
+import { runMockSearch } from '@/lib/mock';
+import { aEntradaMock } from '@/lib/mock/search-input';
 
 interface HomePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -52,11 +54,19 @@ export default async function HomePage({
 }: HomePageProps): Promise<React.JSX.Element> {
   const initialFilters: HeroFilters = parseHeroFilters(toURLSearchParams(await searchParams));
   const session = await auth();
+  /* La búsqueda corre ACÁ (servidor): el Explorer es presentacional y recibe
+     el resultado. En Fase 2, esta corrida pasa a ser la query real sin tocar
+     el componente (regla 1:1). */
+  const respuesta = runMockSearch(aEntradaMock(initialFilters));
   return (
     <main data-testid="home-page" style={{ maxWidth: '100%', overflowX: 'clip' }}>
       <SiteHeader initialFilters={initialFilters} session={session?.user ?? null} />
       <Hero initialFilters={initialFilters} />
-      <Explorer initialFilters={initialFilters} />
+      <Explorer
+        respuesta={respuesta}
+        serviciosElegidos={initialFilters.servicios}
+        local={initialFilters.local}
+      />
       <SiteFooter />
     </main>
   );

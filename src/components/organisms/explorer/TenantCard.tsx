@@ -49,6 +49,8 @@ interface TenantCardProps {
   destacada: boolean;
   /** Los servicios que el usuario eligió (para el orden y los apagados). */
   serviciosElegidos: number[];
+  /** La card que está siendo enfocada por el filtro "Buscar local". */
+  enfocada?: boolean;
   onReservar?: (card: SearchResultCardDTO) => void;
   onFavorito?: (card: SearchResultCardDTO) => void;
 }
@@ -127,6 +129,7 @@ export function TenantCard({
   card,
   destacada,
   serviciosElegidos,
+  enfocada = false,
   onReservar,
   onFavorito,
 }: TenantCardProps): React.JSX.Element {
@@ -141,7 +144,9 @@ export function TenantCard({
     <article
       className="tenant-card"
       data-fit={card.fit}
+      data-slug={card.slug}
       data-destacada={destacada ? 'si' : undefined}
+      data-enfocada={enfocada ? 'si' : undefined}
       data-testid="tenant-card"
     >
       <div className="tenant-card__foto" aria-hidden="true">

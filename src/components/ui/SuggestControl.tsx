@@ -49,6 +49,13 @@ export interface SuggestControlProps {
   maxLength: number;
   onPick: (text: string) => void;
   gps?: GpsControl;
+  /**
+   * Sólo se acepta una **sugerencia**: al perder el foco, lo que se escribió y
+   * no es una opción real se descarta y el campo vuelve a su valor anterior.
+   * "Buscar local" elige un local real (decisión del usuario, 2026-10-20);
+   * "Mi ubicación" acepta texto libre.
+   */
+  soloEleccion?: boolean;
 }
 
 export function SuggestControl({
@@ -62,6 +69,7 @@ export function SuggestControl({
   maxLength,
   onPick,
   gps,
+  soloEleccion = false,
 }: SuggestControlProps): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -134,7 +142,9 @@ export function SuggestControl({
   };
 
   const commit = (): void => {
-    if (draft !== null && draft !== value) onPick(draft.slice(0, maxLength));
+    if (soloEleccion !== true && draft !== null && draft !== value) {
+      onPick(draft.slice(0, maxLength));
+    }
     setDraft(null);
   };
 

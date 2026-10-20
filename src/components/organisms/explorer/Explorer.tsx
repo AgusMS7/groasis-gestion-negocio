@@ -3,11 +3,9 @@
 /**
  * Groasis — Zona Explorer (M3): la lista de cards.
  *
- * Datos: el mock de búsqueda (`runMockSearch`), que es el **mismo contrato**
- * que traerá la query real de Fase 2 (regla 1:1: se cambia la fuente, no la
- * UI). Los filtros salen de la URL (la page los lee en el servidor y los
- * pasa como props, igual que el hero) → el HTML inicial ya trae las cards
- * (SSR, sin bailout).
+ * Datos: la búsqueda la corre la **page** (servidor) y le pasa el resultado
+ * (misma forma que `SearchResponseDTO`); la UI no conoce el mock y en Fase 2
+ * esa corrida pasa a ser la query real sin tocar este componente (regla 1:1).
  *
  * La lista es **una sola columna con divisores** (no cuatro bloques con
  * título): los tres niveles de encaje se leen en la fila del divisor
@@ -16,12 +14,16 @@
  * distinguida por el halo, el badge y el borde ámbar — si fuera un tramo
  * arriba, una parcial quedaría por encima de las completas y se rompería la
  * regla `fit > priorizar`.
+ *
+ * El foco (el local que se eligió en "Buscar local") es una **animación que
+ * llega y se va** (decisión del usuario, 2026-10-20): al aplicar, la card
+ * queda a la vista con un velo que oscurece el resto de la zona, y a los
+ * ~1,2s el velo se va y la card vuelve a ser una card más. NO queda enfocada.
  */
 
-import { useMemo, useState } from 'react';
-import { runMockSearch, type MockSearchInput } from '@/lib/mock';
-import { DEFAULT_PRIORITY_ORDER } from '@/lib/types/search';
-import { diffDays, todayStr, type HeroFilters } from '@/lib/hero-params';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { SearchResponseDTO } from '@/lib/validators/search';
 import { SEARCH_PAGE_SIZE } from '@/lib/validators/search';
 import { Button } from '@/components/ui/button';
 import { FitDivider } from './FitDivider';
@@ -30,50 +32,30 @@ import { bloquesDeLista } from './explorer-model';
 
 interface ExplorerProps {
   id?: string;
-  /** Filtros leídos por la page (server) desde los `searchParams`. */
-  initialFilters: HeroFilters;
+  /** La búsqueda (la corre la page, en el servidor). */
+  respuesta: SearchResponseDTO;
+  /** Los servicios que el usuario eligió (orden y apagados de los chips). */
+  serviciosElegidos: number[];
+  /** El local elegido en "Buscar local" (su nombre): dispara el foco. */
+  local?: string;
   /** La búsqueda real (Fase 2) es asíncrona: mientras tanto, el esqueleto. */
   cargando?: boolean;
 }
 
-/** Traduce los filtros de la URL a la entrada del mock de búsqueda. */
-function aEntradaMock(filtros: HeroFilters): MockSearchInput {
-  const hoy = todayStr();
-  const desde = filtros.desde !== undefined ? diffDays(hoy, filtros.desde) : undefined;
-  const hasta = filtros.hasta !== undefined ? diffDays(hoy, filtros.hasta) : undefined;
-  const dayRange =
-    desde !== undefined
-      ? { fromOffset: Math.max(0, desde), toOffset: hasta !== undefined ? Math.max(0, hasta) : null }
-      : undefined;
-  const timeRange =
-    filtros.horaDesde !== undefined || filtros.horaHasta !== undefined
-      ? { from: filtros.horaDesde ?? null, to: filtros.horaHasta ?? null }
-      : undefined;
-  return {
-    serviceIds: filtros.servicios,
-    priorizarPor: [...DEFAULT_PRIORITY_ORDER],
-    soloFavoritas: false,
-    favorites: new Set<number>(),
-    userLocation:
-      filtros.lat !== undefined && filtros.lng !== undefined
-        ? { lat: filtros.lat, lng: filtros.lng }
-        : undefined,
-    dayRange,
-    timeRange,
-    hastaKm: filtros.distanciaKm,
-    hastaPrecio: filtros.precioMax,
-    desdePrecio: filtros.precioMin,
-  };
-}
+/** Cuánto dura el velo del foco (llega, se queda, se va). */
+const DURACION_FOCO_MS = 1200;
 
 export default function Explorer({
   id = 'explorer',
-  initialFilters,
+  respuesta,
+  serviciosElegidos,
+  local,
   cargando = false,
 }: ExplorerProps): React.JSX.Element {
   const [mostradas, setMostradas] = useState(SEARCH_PAGE_SIZE);
+  const [enfocado, setEnfocado] = useState<string | null>(null);
+  const listaRef = useRef<HTMLDivElement | null>(null);
 
-  const respuesta = useMemo(() => runMockSearch(aEntradaMock(initialFilters)), [initialFilters]);
   const bloques = useMemo(() => bloquesDeLista(respuesta), [respuesta]);
   const destacadaId = respuesta.recomendada?.tenantId;
 
@@ -83,9 +65,36 @@ export default function Explorer({
   const quedan = respuesta.total - visibles.reduce((n, b) => n + b.cards.length, 0);
   const hayMas = quedan > 0;
 
+  /**
+   * El foco: al aplicar el filtro de "Buscar local", la card de ese local
+   * queda a la vista y el resto de la zona se oscurece un instante.
+   *
+   * Con movimiento reducido **no hay velo**: sólo el scroll (el velo es un
+   * fundido, y el interruptor global de `globals.css` lo dejaría fijo).
+   */
+  useEffect(() => {
+    if (local === undefined || local === '') return;
+    const todas = [...respuesta.coincidencias, ...respuesta.parciales, ...respuesta.explorando];
+    const slug = todas.find((c) => c.name === local)?.slug;
+    if (slug === undefined) return;
+    const el = listaRef.current?.querySelector<HTMLElement>(`[data-slug="${slug}"]`);
+    if (el === undefined || el === null) return;
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'center' });
+    if (reducido) return;
+    /* El velo se enciende en el siguiente frame (y no en el cuerpo del
+       efecto: un `setState` síncrono ahí cascada renders) y se apaga solo. */
+    const t0 = window.requestAnimationFrame(() => setEnfocado(slug));
+    const t1 = window.setTimeout(() => setEnfocado(null), DURACION_FOCO_MS);
+    return () => {
+      window.cancelAnimationFrame(t0);
+      window.clearTimeout(t1);
+    };
+  }, [local, respuesta]);
+
   return (
     <section id={id} aria-label="Resultados" data-testid="zone-explorer" className="explorer">
-      <div className="explorer__lista">
+      <div className="explorer__lista" ref={listaRef}>
         {cargando ? (
           <div className="explorer__carga" aria-busy="true">
             <span className="sr-only" role="status">
@@ -120,7 +129,8 @@ export default function Explorer({
                     key={card.tenantId}
                     card={card}
                     destacada={card.tenantId === destacadaId}
-                    serviciosElegidos={initialFilters.servicios}
+                    serviciosElegidos={serviciosElegidos}
+                    enfocada={card.slug === enfocado}
                   />
                 ))}
               </div>
@@ -144,6 +154,12 @@ export default function Explorer({
           </Button>
         </div>
       )}
+
+      {/* El velo del foco: tapa la zona y se va solo (el estado lo apaga). Va
+          al `body` por portal: el `main` de la page recorta con
+          `overflow-x: clip` y un overlay fijo dentro quedaría recortado. */}
+      {enfocado !== null &&
+        createPortal(<div className="explorer__velo" aria-hidden="true" />, document.body)}
     </section>
   );
 }

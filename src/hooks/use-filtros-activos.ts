@@ -23,7 +23,7 @@ import type { UseHeroFiltersResult } from '@/hooks/use-hero-filters';
 import type { HeroFilters } from '@/lib/hero-params';
 
 /** A qué sección del panel pertenece un chip (define el ícono y el tacho). */
-export type SeccionFiltro = 'ubicacion' | 'dia' | 'hora' | 'servicios' | 'precio';
+export type SeccionFiltro = 'ubicacion' | 'local' | 'dia' | 'hora' | 'servicios' | 'precio';
 
 export interface FiltroActivo {
   /** Estable entre renders: la key de React. */
@@ -47,6 +47,7 @@ export interface FiltrosActivosOps {
   setRangoHoras: (desde: string | undefined, hasta: string | undefined) => void;
   setPrecioMin: (precio: number | undefined) => void;
   setPrecioMax: (precio: number | undefined) => void;
+  setLocal: (local: string | undefined) => void;
   clearLocation: () => void;
 }
 
@@ -99,6 +100,18 @@ export function filtrosActivos(filters: HeroFilters, ops: FiltrosActivosOps): Fi
         ops.setDistanciaKm(undefined);
         ops.clearLocation();
       },
+    });
+  }
+  /* Buscar local: **un filtro más** del panel (decisión del usuario,
+     2026-10-20). Va justo después de la ubicación porque en el panel está en
+     la misma columna. No borra los demás filtros: se aplica con el mismo CTA
+     que el resto. */
+  if (filters.local !== undefined && filters.local !== '') {
+    chips.push({
+      key: 'local',
+      seccion: 'local',
+      label: filters.local,
+      clear: () => ops.setLocal(undefined),
     });
   }
   /* El nombre de local ya no es un filtro (decisión 2026-10-19): la searchbar
@@ -156,11 +169,12 @@ export function useFiltrosActivos(hero: UseHeroFiltersResult): FiltroActivo[] {
         setRangoHoras: hero.setRangoHoras,
         setPrecioMin: hero.setPrecioMin,
         setPrecioMax: hero.setPrecioMax,
+        setLocal: hero.setLocal,
         clearLocation: hero.clearLocation,
       }),
     // `hero` es un objeto nuevo en cada render; las deps son las funciones
     // (estables: todas salen de `useMemo`/`useCallback` con deps vacías) más
     // `filters`, que cambia cuando cambia la URL.
-    [filters, hero.setServicios, hero.setDonde, hero.setDistanciaKm, hero.setRangoDias, hero.setRangoHoras, hero.setPrecioMin, hero.setPrecioMax, hero.clearLocation],
+    [filters, hero.setServicios, hero.setDonde, hero.setDistanciaKm, hero.setRangoDias, hero.setRangoHoras, hero.setPrecioMin, hero.setPrecioMax, hero.setLocal, hero.clearLocation],
   );
 }
