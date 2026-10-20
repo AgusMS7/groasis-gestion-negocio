@@ -111,8 +111,15 @@ function compareByKey(a: SearchResultCardDTO, b: SearchResultCardDTO, key: Searc
     case 'favoritas':
       return Number(b.isFavorite) - Number(a.isFavorite)
     case 'rating':
-      // Rating unidireccional (alto primero) con desempate por cantidad de reseñas.
-      return (b.rating ?? 0) - (a.rating ?? 0) || (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
+      // Rating unidireccional (alto primero) con desempate por cantidad de
+      // reseñas. Sin rating = último del bloque: `undefined` nunca se trata
+      // como 0, así que un rating real 0 no se confunde con ausencia.
+      if (a.rating === undefined && b.rating === undefined) {
+        return (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
+      }
+      if (a.rating === undefined) return 1
+      if (b.rating === undefined) return -1
+      return b.rating - a.rating || (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
     case 'precio':
       return (a.totalPrice ?? Number.MAX_SAFE_INTEGER) - (b.totalPrice ?? Number.MAX_SAFE_INTEGER)
     case 'distancia':
@@ -190,7 +197,8 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       if (!overlaps) fit = 'exploring'
     }
 
-    return {      tenantId: tenant.id,
+    return {
+      tenantId: tenant.id,
       slug: tenant.slug,
       name: tenant.name,
       rating: tenant.location.rating,

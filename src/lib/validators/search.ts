@@ -115,7 +115,8 @@ export interface SearchResultCardDTO {
   tenantId: number;
   slug: string;
   name: string;
-  /** Rating de MapsInfo (solo la barbería; el barbero NO tiene rating). */
+  /** Rating de MapsInfo (solo la barbería; el barbero NO tiene rating).
+   *  `undefined` = sin rating: al priorizar por rating va último del bloque. */
   rating?: number;
   ratingCount?: number;
   /** Servicios ofrecidos (para la card, destacar los filtrados). */
@@ -132,6 +133,9 @@ export interface SearchResultCardDTO {
   distanceKm?: number;
   /** Precio total = suma de tenant_services.price de los elegidos disponibles. */
   totalPrice?: number;
+  // `nextSlot` (próximo turno) se retiró del contrato (decisión 2026-10-19): la
+  // hora de apertura del mock no era un turno real. Vuelve en Fase 2/5 con el
+  // motor de disponibilidad; el mock no lo simula.
   /** Encaje para glifo y bloque. */
   fit: SearchFit;
   /** true si está en favoritas del user (para ♥ y para "Solo favoritas"). */
