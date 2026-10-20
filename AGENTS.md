@@ -20,17 +20,18 @@ entre un agente y este archivo, manda este archivo.
   `groasis-gestion-negocio/` y la plantilla de componentes en `showcase-port/`.
 - Nunca asumas rutas relativas tipo `docs/`: usá siempre rutas explícitas desde la raíz
   (`groasis-gestion-negocio/docs/...`, `showcase-port/...`).
-- **Única excepción: una sesión con tarea asignada a un worktree.** Su raíz de sesión
-  sigue siendo `Groasis/`, pero su *código* está en el worktree
-  (`Groasis-wt-<slug>/groasis-gestion-negocio/`). El worktree replica solo el repo: no
-  tiene `.opencode/` ni `Groasis/AGENTS.md`, por eso **no se hace `cd` al worktree**;
-  la ubicación se inyecta al agente por `--prompt` y él opera con **rutas absolutas**
-  hacia el worktree. Ver `docs/workflow.md`, sección «Trabajo en paralelo con worktrees».
+- La raíz de sesión **no cambia nunca**. Excepción hypothetical: una sesión con tarea
+  asignada a un worktree seguiría con su raíz en `Groasis/` y operaría sobre el worktree
+  con rutas absolutas. Ver `docs/workflow.md`, sección «Trabajo en paralelo con
+  worktrees».
 
 ## Git (regla absoluta)
 
 - Ningún agente ejecuta operaciones Git (ramas, commits, push, merges, resets) sin
   autorización explícita del usuario en esa tarea. Nunca.
+- **Los merges a `main` los ejecuta el usuario personalmente.** Los agentes dejan el
+  trabajo listo hasta la puerta: rama pusheada, PR abierto, revisión aprobada y CI en
+  verde — y ahí frenan y avisan que el PR está listo para su merge.
 - Cuando el usuario lo autoriza, se sigue `groasis-gestion-negocio/docs/workflow.md`.
 - El código se trabaja en una **rama creada desde `main` antes del primer cambio**; los
   commits se hacen en esa rama y `main` solo cambia por merge de PR. Un commit en la
@@ -44,19 +45,17 @@ entre un agente y este archivo, manda este archivo.
 - Todo commit (humano o agente autorizado) debe cumplir **Conventional Commits**: lo
   valida el hook local `commit-msg` (husky + commitlint) y CI en cada PR.
 
-## Trabajo en paralelo (worktrees)
+## Modo de trabajo (secuencial)
 
-- El modo por defecto es **una instancia, una rama**: una sola rama desde `main` en el
-  clone principal (`Groasis/groasis-gestion-negocio/`).
-- El trabajo en paralelo con worktrees se activa **solo cuando hay otra tarea de código
-  en curso**. Mientras haya una tarea activa en el clone principal, **ninguna tarea nueva
-  arranca ahí**: ese territorio queda ocupado.
-- En modo paralelo, **el Planner crea la rama y el worktree** al despachar
-  (`Groasis/groasis-wt.ps1 new <slug> <rama>`). Un worktree por rama; nunca dos.
-- La **raíz de sesión sigue siendo `Groasis/`** en todo caso: los worktrees no tienen
-  `.opencode/` ni `Groasis/AGENTS.md`. El agente del worktree trabaja con **rutas
-  absolutas** hacia `Groasis-wt-<slug>/groasis-gestion-negocio/` y **no cambia de
-  rama en el clone principal**.
+- **El proyecto trabaja secuencialmente**: una sola tarea de código a la vez, en el clone
+  principal (`Groasis/groasis-gestion-negocio/`), sobre su rama.
+- El paralelismo de ramas (`feature/...` + PR a `main`) ya cubre la necesidad real: varias
+  ramas pueden existir a la vez sin que dos agentes trabajen sobre el mismo disco.
+- **Los worktrees son una excepción, no un flujo.** Solo se activan si el usuario lo pide
+  explícitamente y hay una razón concreta. Si se activan: el **Planner** crea la rama y
+  el worktree al despachar (`Groasis/groasis-wt.ps1 new`), un worktree por rama, y el
+  agente del worktree opera con **rutas absolutas** sin cambiar de rama en el clone
+  principal.
 - `.review/`, `showcase-port/`, `design-system/` y los artefactos de mesa viven **solo en
   `Groasis/`**, nunca en un worktree.
 - Detalle operativo (ubicación, checklist de setup, puertos, ciclo de vida, herramientas):

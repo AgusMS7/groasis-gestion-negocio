@@ -67,41 +67,68 @@ Se sigue una variante de **GitHub Flow** adaptada para trabajo con agentes.
 
 ---
 
-## 🔀 Trabajo en paralelo con worktrees
+## 🔀 Trabajo en paralelo con worktrees (excepción, no norma)
 
-**Regla del proyecto (obligatoria):** el trabajo en paralelo con Git worktrees se activa **solo cuando hay otra tarea de código en curso** y hace falta arrancar una nueva sin esperar a que cierre la anterior. No es el modo por defecto.
+**Filosofía del proyecto: trabajo secuencial.** Una sola tarea de código a la vez, en el
+clone principal (`Groasis/groasis-gestion-negocio/`), sobre una rama propia. El paralelismo
+que ya ofrece el flujo de ramas (`feature/...` + PR a `main`) es suficiente: varias ramas
+pueden existir a la vez sin que dos agentes trabajen sobre el mismo disco.
 
-### Principios
+**Los worktrees son un mecanismo de excepción**, disponible pero **no usado por defecto**.
+Solo se activan si el usuario lo pide explícitamente y hay una razón concreta (por
+ejemplo: una corrección urgente que no puede esperar al merge de otra rama). Esta sección
+documenta cómo se usa **cuando haga falta**, no un flujo a seguir.
 
-- **Una instancia / una rama por turno (default):** el caso normal es una sola rama desde `main` en el clone principal. Los worktrees son un mecanismo de **concurrencia explícita**, no un uso habitual.
-- **Territorio del clone principal:** mientras haya una tarea activa en `Groasis/groasis-gestion-negocio/`, **ninguna tarea nueva arranca en el clone principal**. El trabajo heredado no se migra ni se interrumpe: la regla rige para las tareas que arranquen desde su aprobación.
-- **Creación exclusiva por el Planner:** cuando el Planner despacha una tarea en modo paralelo, **él crea la rama y el worktree** (autorización implícita en el propio despacho). Así nadie más compite por el mismo territorio.
-- **Raíz de sesión (fundamental):** la **raíz de la sesión de OpenCode sigue siendo siempre `Groasis/`**, aunque el agente trabaje en un worktree. El worktree replica **solo el repositorio `groasis-gestion-negocio/`**: no hereda `.opencode/` (agentes, Skills, modelos) ni `Groasis/AGENTS.md`. Por eso `open-agent.ps1` **no hace `cd` al worktree**: lanza opencode desde `Groasis/` e inyecta la ubicación del worktree con `--prompt`. El agente opera con **rutas absolutas** hacia su worktree y cumple su verificación de ubicación (paso 0) en cada inicio de sesión.
-- **Un worktree por rama:** cada worktree corresponde a **exactamente una rama**. Nunca dos worktrees sobre la misma rama.
-- **Artefactos fuera del repo (siempre en la raíz original):** `sesion-planner-*.md`, mockups, `.review/<tema>.md`, `showcase-port/`, `design-system/` y cualquier borrador temporal viven **únicamente en `Groasis/`**. Nunca dentro de `Groasis-wt-*/`.
+> **Por qué no es la norma:** el worktree replica solo el repositorio
+> `groasis-gestion-negocio/` — no hereda `.opencode/` (agentes, Skills, modelos) ni
+> `Groasis/AGENTS.md`. Un agente trabajando ahí queda sin su grounding y con que operar
+> por rutas absolutas fuera de su cwd, modelo frágil que ya generó contradicciones
+> entre agentes. Además, dos ramas que tocan Prisma/schema a la vez colisionan en la BD
+> de desarrollo, problema que el modo secuencial elimina por completo.
+
+### Reglas del modo paralelo (si se activa)
+
+- **Decisión explícita del usuario.** El Planner no lo propone por inercia: lo propone
+  cuando hay una razón concreta, y el usuario lo aprueba.
+- **Un worktree por rama.** Nunca dos worktrees sobre la misma rama.
+- **El Planner crea la rama y el worktree** al despachar (`groasis-wt.ps1 new`).
+- **La raíz de la sesión sigue siendo `Groasis/`**, aunque el agente trabaje en un
+  worktree: los worktrees no tienen `.opencode/` ni `Groasis/AGENTS.md`. Por eso
+  `open-agent.ps1` **no hace `cd` al worktree**: lanza opencode desde `Groasis/` e
+  inyecta la ubicación con `--prompt`. El agente opera con **rutas absolutas** hacia su
+  worktree y cumple su verificación de ubicación en cada inicio de sesión.
+- **Artefactos fuera del repo (siempre en la raíz original):** `sesion-planner-*.md`,
+  mockups, `.review/<tema>.md`, `showcase-port/`, `design-system/` viven **únicamente en
+  `Groasis/`**. Nunca dentro de `Groasis-wt-*/`.
 
 ### Ubicación y nombres
 
-- Los worktrees se crean como **hermanos** de `Groasis/`: `Groasis-wt-<slug>/`.
-- Dentro de cada worktree, el checkout del repo queda en `Groasis-wt-<slug>/groasis-gestion-negocio/`.
-- El slug es kebab-case, corto y único entre worktrees vivos (p. ej. `explorer-cards-m3`, `onboarding-v2`).
-- La rama asociada sigue la convención de «Estrategia de Ramas». El worktree se adjunta a esa rama, o la crea desde `origin/main` si todavía no existe.
+- Worktrees como **hermanos** de `Groasis/`: `Groasis-wt-<slug>/`.
+- Dentro de cada worktree, el checkout del repo queda en
+  `Groasis-wt-<slug>/groasis-gestion-negocio/`.
+- El slug es kebab-case, corto y único entre worktrees vivos (p. ej. `onboarding-v2`).
+- La rama asociada sigue la convención de «Estrategia de Ramas». El worktree se adjunta a
+  esa rama, o la crea desde `origin/main` si todavía no existe.
 
 ### Checklist de setup por worktree
 
 Al crear un worktree (`groasis-wt.ps1 new <slug> <rama>`), hay que garantizar:
 
 1. `npm install` (dependencias aisladas del clone principal).
-2. Copiar `.env` desde `Groasis/groasis-gestion-negocio/.env` (no versionado). Si falta, alertar y no continuar.
+2. Copiar `.env` desde `Groasis/groasis-gestion-negocio/.env` (no versionado). Si falta,
+   alertar y no continuar.
 3. `npm run db:generate` (Prisma Client).
-4. Asignar **puerto propio** para `npm run dev`: el principal usa `3000`; los worktrees usan `3001`-`3010` libres. El puerto queda registrado.
+4. Asignar **puerto propio** para `npm run dev`: el principal usa `3000`; los worktrees
+   usan `3001`-`3010` libres. El puerto queda registrado.
 5. Verificar que el puerto esté libre antes de lanzar `run-groasis.ps1`.
-6. Confirmar que el agente sabe su **worktree de trabajo** (se inyecta por `--prompt` desde `open-agent.ps1`), que trabaja con rutas absolutas y que **no cambia el cwd** de la sesión.
+6. Confirmar que el agente sabe su **worktree de trabajo** (se inyecta por `--prompt`),
+   que trabaja con rutas absolutas y que **no cambia el cwd** de la sesión.
 
-### Registro (fuente de verdad)
+### Registro (fuera del repo)
 
 - `Groasis/.groasis-wt.json` (fuera del repo): `{ slug, branch, path, port, createdAt }`.
-- `groasis-wt.ps1 list` es el mapa de despacho. Muestra solo slug, rama y puerto; nunca rutas completas innecesarias.
+- `groasis-wt.ps1 list` es el mapa de despacho. Muestra solo slug, rama y puerto; nunca
+  rutas completas innecesarias.
 
 ### Herramientas (PowerShell)
 
@@ -113,27 +140,34 @@ Al crear un worktree (`groasis-wt.ps1 new <slug> <rama>`), hay que garantizar:
 | `Groasis/open-agent.ps1 -Agent <id> [-Root <slug>] [-Mode direct\|proxy]` | Lanza el agente **desde `Groasis/`** (raíz de sesión). Con `-Root <slug>` inyecta la ubicación del worktree por `--prompt`; **no** hace `cd` al worktree. |
 | `Groasis/run-groasis.ps1 [-Root <slug>] [-Port <n>]` | Levanta `npm run dev` para el worktree elegido, en el puerto registrado. |
 
-Los menús de estas herramientas son **condicionales**: si no hay worktrees vivos, no aparece ningún menú extra y el flujo normal queda intacto.
+Los menús de estas herramientas son **condicionales**: sin worktrees vivos, no aparece
+ningún menú extra y el flujo normal queda intacto. Con el modo secuencial (lo habitual),
+`open-agent.ps1` y `run-groasis.ps1` se usan sin `-Root` y se comportan como siempre.
 
 ### Ciclo de vida
 
-1. El Planner detecta concurrencia, propone el despacho paralelo y el usuario lo aprueba.
+1. El Planner detecta la necesidad, propone el modo paralelo y el usuario lo aprueba.
 2. El Planner crea la rama y el worktree (`groasis-wt.ps1 new`).
-3. Se lanza el agente con `open-agent.ps1 -Root <slug> ...` (la sesión sigue en `Groasis/`; la ubicación llega por `--prompt`).
-4. Desarrollo aislado, con dependencias y puerto propios. Los artefactos de revisión y de mesa quedan siempre en `Groasis/`.
-5. Al cerrar la tarea (PR mergeado o cancelada), el Planner comprueba los worktrees vivos (`groasis-wt.ps1 list`) y limpia los que ya no correspondan (`groasis-wt.ps1 remove <slug>`). No deben quedar worktrees sin tarea viva: el territorio vuelve al clone principal.
+3. Se lanza el agente con `open-agent.ps1 -Root <slug> ...` (la sesión sigue en `Groasis/`;
+   la ubicación llega por `--prompt`).
+4. Desarrollo aislado, con dependencias y puerto propios. Los artefactos de revisión y de
+   mesa quedan siempre en `Groasis/`.
+5. Al cerrar la tarea (PR mergeado o cancelada), el Planner comprueba los worktrees vivos
+   (`groasis-wt.ps1 list`) y limpia los que ya no correspondan
+   (`groasis-wt.ps1 remove <slug>`). No deben quedar worktrees sin tarea viva: el
+   territorio vuelve al clone principal.
 
 ### Errores típicos
 
 - **Worktree apuntando a la rama equivocada:** verificar el par slug↔rama con `list`.
 - **Puerto en uso:** `run-groasis.ps1` valida antes de lanzar.
 - **`.env` ausente:** el checklist lo bloquea; hay que copiarlo desde el principal.
-- **Rama que ya tiene worktree:** `groasis-wt.ps1 new` la adjunta (caso previsto). Nunca duplicar.
-- **Confundir el cwd con el worktree:** la regla es explícita — la sesión vive en `Groasis/` y el trabajo ocurre en el worktree, con rutas absolutas inyectadas por `--prompt`. Así se preserva el grounding de `.opencode/` y de `Groasis/AGENTS.md`, que un worktree no tiene.
-
-### Excepción vigente
-
-El Developer trabaja en `feature/mock-explorer-prep` sobre el clone original (`Groasis/groasis-gestion-negocio/`). **No se migra ni se interrumpe.** Esta regla aplica únicamente a las tareas que arranquen desde su aprobación.
+- **Rama que ya tiene worktree:** `groasis-wt.ps1 new` la adjunta (caso previsto). Nunca
+  duplicar.
+- **Confundir el cwd con el worktree:** la regla es explícita — la sesión vive en
+  `Groasis/` y el trabajo ocurre en el worktree, con rutas absolutas inyectadas por
+  `--prompt`. Así se preserva el grounding de `.opencode/` y de `Groasis/AGENTS.md`, que
+  un worktree no tiene.
 
 ## 📝 Convenciones de Commits
 
@@ -209,6 +243,9 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
     - Las correcciones se coordinan en un archivo temporal `.review/<tema>.md` en la raíz del workspace (protocolo completo en `.opencode/agents/reviewer.md`): un responsable por hallazgo, un estado por hallazgo, y nadie commitea su corrección hasta que el reviewer la marque verificada. El archivo se borra al cerrar la revisión.
 7. **CI obligatorio**: El PR no podrá fusionarse hasta que todas las verificaciones de CI pasen (tests, lint, build, type-check, commitlint, y en PRs la validación de BD sobre branch preview de Neon).
 8. **Merge**:
+   - **El merge los ejecuta el usuario personalmente.** Los agentes llevan el trabajo
+     hasta la puerta (rama pusheada, PR abierto, revisión aprobada, CI en verde) y ahí
+     frenan: el merge nunca es de ellos. Regla registrada por el usuario (2026-10-19).
    - Se prefiere **Squash and merge** para mantener un historial lineal en `main`.
    - El mensaje del merge será el título del PR (que ya sigue la convención de commit).
    - Después del merge, la rama se elimina automáticamente (configuración de GitHub).

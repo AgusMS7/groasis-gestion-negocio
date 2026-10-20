@@ -496,3 +496,83 @@ opción A.
 **Pendiente (requiere autorización):** commitear la documentación a `main` (excepción
 docs→`main`) para que la regla no vuelva a perderse ante un `checkout`/`reset` de otro
 agente. El trabajo del Developer no se toca: no hay commit pendiente de su parte.
+
+---
+
+## Sesión modo secuencial: se retira el trabajo en paralelo como norma (2026-10-20, workflow-architect + usuario)
+
+**Decisión del usuario:** el proyecto trabaja **secuencialmente**. Los Git worktrees pasan
+a ser una **excepción bajo demanda**, no un flujo. El worktree `explorer-cards-m3` y su
+rama `feature/explorer-cards-m3` quedaron **eliminados**; el trabajo del Frontend sigue
+pendiente (9 decisiones abiertas, D1–D9) pero sin código escrito.
+
+**Por qué (razones técnicas, no preferencias):**
+1. **Grounding partido:** el worktree replica solo `groasis-gestion-negocio/`; no hereda
+   `.opencode/` (agentes, Skills, modelos) ni `Groasis/AGENTS.md`. Lanzar opencode desde
+   ahí arranca el agente **sin su grounding**. La opción A (sesión en la raíz + rutas
+   absolutas) lo sortea, pero deja al agente operando fuera de su cwd — un modelo frágil
+   que ya produjo contradicciones entre agentes ("tu cwd debe ser el worktree" en
+   `developer`, `frontend` y `architect`).
+2. **Colisión de BD sin resolver:** dos ramas que tocan Prisma/schema a la vez chocan en
+   la base de desarrollo. El modo secuencial lo elimina por completo.
+3. **Evidencia de uso:** el worktree se creó y se dejó vacío (cero commits, cero cambios).
+   La infraestructura funcionó; el modo no se usó.
+4. **El paralelismo real ya existe:** varias ramas `feature/...` conviviendo con PR a
+   `main` cubren la necesidad sin que dos agentes trabajen sobre el mismo disco.
+
+**Qué se eliminó:** worktree `Groasis-wt-explorer-cards-m3/` (directorio físico),
+rama `feature/explorer-cards-m3` (verificada sin commits únicos y nunca pusheada) y su
+entrada en `.groasis-wt.json`. El clone principal queda con **un solo worktree** (él
+mismo) y las ramas `main` + `feature/mock-explorer-prep` (PR #6 abierto).
+
+**Qué cambió y dónde vive cada conocimiento:**
+- `groasis-gestion-negocio/docs/workflow.md` — la sección pasó de «regla obligatoria» a
+  «Trabajo en paralelo con worktrees (excepción, no norma)»: abre declarando la
+  filosofía secuencial, explica el porqué técnico, y deja las reglas del modo paralelo
+  como **condicionales de uso**. Se conserva el detalle operativo (ubicación, checklist,
+  puertos, registro, herramientas, ciclo de vida, errores) porque sigue siendo válido
+  **cuando** el modo se active.
+- `groasis-gestion-negocio/AGENTS.md` — la sección «Trabajo en paralelo (worktrees)» pasó
+  a «Modo de trabajo (secuencial)»: una tarea a la vez en el clone principal; los
+  worktrees solo con pedido explícito del usuario y razón concreta.
+- `Groasis/AGENTS.md` — los worktrees quedan descritos como "no se usan en el flujo
+  normal"; se mantiene la regla de que la raíz de sesión nunca cambia.
+- `.opencode/agents/developer.md`, `frontend.md`, `architect.md` — el paso 0 se simplificó:
+  se verifica **la rama** (no rama+worktree), se avisa si hay trabajo ajeno sin commitear
+  en el clone, y el worktree queda como excepción mencionada en una línea.
+- `.opencode/agents/planner.md` — el paso 0 pasa a verificar el estado del repo y que el
+  clone no esté ocupado; el despacho en paralelo queda como excepción con decisión
+  explícita del usuario.
+- `.opencode/agents/reviewer.md` — se quitó la lógica de "ubicar la rama con
+  `git worktree list`" del paso 5 (el rango se descubre en el checkout) y se simplificaron
+  las tres menciones al worktree en el protocolo de `.review/`.
+- `.opencode/agents/workflow-architect.md` — la regla del sistema ahora declara el modo
+  secuencial y deja las tools "en pausa" (existen y funcionan; sus menús son
+  condicionales).
+- `Groasis/groasis-wt.ps1` — cabecera y mensajes marcados como **herramienta de
+  excepción**; el mensaje de `list` sin worktrees ahora dice el flujo real ("una tarea a la
+  vez, en el clone principal, sobre su rama").
+- `Groasis/open-agent.ps1`, `Groasis/run-groasis.ps1` — cabeceras actualizadas: el flujo
+  normal es sin `-Root`; el soporte de worktrees queda como excepción documentada.
+- `sesion-frontend-m3-cards.md` — §0 (dónde trabajar), la tabla de ramas, §9 (al
+  retomar) y §10 (checklist de arranque) reescritos al modo secuencial: se espera el
+  merge del Developer (PR #6) y después se crea `feature/explorer-cards-m3` desde `main`
+  actualizado en el clone principal.
+- `sesion-planner-m3-explorer.md` — corregida la mención al worktree: la rama no se
+  creó y el orden de merge queda explícito.
+
+**Preservado:** el trabajo de código del Developer (`feature/mock-explorer-prep`, 5
+commits, PR #6 abierto) intacto; las 3 tools (`groasis-wt.ps1`, `open-agent.ps1`,
+`run-groasis.ps1`) **en pausa, no eliminadas** — funcionan y son la vía rápida si alguna
+vez hace falta el modo paralelo; el protocolo de `.review/`; las Skills; la identidad de
+los agentes; el commit `64dce83` con la primera versión de la sección de worktrees.
+**Descartado:** el worktree `explorer-cards-m3`, la rama `feature/explorer-cards-m3`, el
+registro `.groasis-wt.json` (vacío) y el directorio hermano `Groasis-wt-explorer-cards-m3/`.
+**Pendiente:** ninguno de documentación. La ronda del Frontend (D1–D9) sigue esperando el
+merge del Developer; el orden acordado se respeta.
+
+**Verificado:** los 6 agentes tienen el paso 0 coherente con el modo secuencial; las 3
+tools parsean y corren en PowerShell 5.1 (`list` sin worktrees, `open-agent.ps1` sin
+`-Root` → cwd `Groasis/`); no quedan referencias al slug `explorer-cards-m3` ni al
+directorio del worktree en ningún archivo; un solo worktree en `git worktree list`; `main`
+sincronizado con `origin/main`.
