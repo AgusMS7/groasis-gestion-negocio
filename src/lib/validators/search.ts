@@ -110,6 +110,30 @@ export type SearchQueryValidated = z.output<typeof searchQuerySchema>;
 /** Categoría de encaje (glifo ●/◐/○ de screens.md). */
 export type SearchFit = 'full' | 'partial' | 'exploring';
 
+/**
+ * Disponibilidad **en el rango horario que eligió el usuario** (eje temporal).
+ *
+ * Es un eje DISTINTO del `fit` global (que mezcla servicios + precio + distancia
+ * + día + hora): un local puede encajar en todo y estar cerrado el día que
+ * pediste, o al revés. La chapa de la card muestra este valor, no el `fit`.
+ *
+ * - `total`: en el rango pedido hay cobertura completa de la franja.
+ * - `parcial`: hay disponibilidad en parte del rango pedido.
+ * - `ninguno`: no hay disponibilidad en el rango pedido.
+ *
+ * `undefined` = el usuario no eligió rango (día ni hora) → la card muestra
+ * `Con turnos` (el local tiene horarios, pero no hay un rango que comparar).
+ */
+export type TurnosDisponibles = 'total' | 'parcial' | 'ninguno';
+
+/** Dirección del local (para la línea de ubicación de la card). */
+export interface SearchAddress {
+  street?: string;
+  streetNumber?: string;
+  city?: string;
+  state?: string;
+}
+
 /** Una card lista para renderizar. */
 export interface SearchResultCardDTO {
   tenantId: number;
@@ -131,8 +155,21 @@ export interface SearchResultCardDTO {
   businessHours: Array<{ openTime: string; closeTime: string; days: string[] }>;
   /** Distancia (km) calculada con haversine desde Address.lat/lng. */
   distanceKm?: number;
-  /** Precio total = suma de tenant_services.price de los elegidos disponibles. */
-  totalPrice?: number;
+  /**
+   * Precio que muestra la card (`Desde $X`) y que usa el filtro de precio:
+   * la **suma** de los servicios elegidos que el local ofrece; si no elegiste
+   * ninguno, el **precio de entrada** (el más barato de su carta). Es el mismo
+   * número en los dos lados: si no, el filtro vuelve a no decir nada.
+   * `undefined` = el local no ofrece ninguno de los servicios elegidos.
+   */
+  precio?: number;
+  /** Dirección (la línea de ubicación). Puede faltar la calle (caso borde). */
+  address?: SearchAddress;
+  /**
+   * Disponibilidad en el rango horario elegido (eje temporal, independiente
+   * del `fit` global). `undefined` = no se eligió rango.
+   */
+  turnos?: TurnosDisponibles;
   // `nextSlot` (próximo turno) se retiró del contrato (decisión 2026-10-19): la
   // hora de apertura del mock no era un turno real. Vuelve en Fase 2/5 con el
   // motor de disponibilidad; el mock no lo simula.

@@ -226,3 +226,73 @@ export function LogoutIcon({ size = 18 }: { size?: number }): React.JSX.Element 
     </svg>
   );
 }
+
+/* ==========================================================================
+   MDI — Material Design Icons (Pictogrammers), Apache 2.0.
+   Grid 24px, `currentColor`. Se usan para el ENCAJE de la card (el glyph) y
+   las dos señales de calidad (★ rating, ♥ favorito).
+
+   El glyph del encaje NO lleva check: es un círculo con distintos NIVELES DE
+   PINTADO (lleno / medio / vacío) — la forma carga el significado y el color
+   no (regla de la identidad: el fit nunca se comunica solo por color).
+   ========================================================================== */
+
+/** Círculo lleno — el local encaja con todo lo pedido. */
+export function CircleFullIcon({ size = 20 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12,2A10,10,0,0,0,2,12A10,10,0,0,0,22,12A10,10,0,0,0,12,2Z"
+      />
+    </svg>
+  );
+}
+
+/** Círculo medio — el local encaja a medias (le falta algo). */
+export function CircleHalfIcon({ size = 20 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12 2A10 10 0 0 0 2 12A10 10 0 0 0 12 22A10 10 0 0 0 22 12A10 10 0 0 0 12 2M12 4A8 8 0 0 1 20 12A8 8 0 0 1 12 20V4Z"
+      />
+    </svg>
+  );
+}
+
+/** Círculo en trazo — el local no encaja (está en otro rango). */
+export function CircleEmptyIcon({ size = 20 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12,20A8,8,0,0,1,4,12A8,8,0,0,1,12,4A8,8,0,0,1,20,12A8,8,0,0,1,12,20M12,2A10,10,0,0,0,2,12A10,10,0,0,0,12,22A10,10,0,0,0,22,12A10,10,0,0,0,12,2Z"
+      />
+    </svg>
+  );
+}
+
+/** Estrella — la calidad del negocio (el rating es de la barbería, no del profesional). */
+export function StarIcon({ size = 14 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z"
+      />
+    </svg>
+  );
+}
+
+/** Corazón — el favorito. */
+export function HeartIcon({ size = 18 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"
+      />
+    </svg>
+  );
+}

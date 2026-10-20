@@ -161,11 +161,11 @@ describe('runMockSearch — distancia y priorización', () => {
     expect(r.total).toBe(9);
   });
 
-  test('priorizarPor precio ordena por total de los elegidos', () => {
+  test('priorizarPor precio ordena por el precio de la card (suma de los elegidos)', () => {
     const r = runMockSearch(baseInput({ serviceIds: [1], priorizarPor: ['precio'] }));
     expect(r.coincidencias.map((c) => c.tenantId)).toEqual([8, 6, 3, 1, 4, 2, 7, 5, 9]);
     expect(r.recomendada?.tenantId).toBe(8);
-    expect(r.recomendada?.totalPrice).toBe(2500);
+    expect(r.recomendada?.precio).toBe(2500);
   });
 
   test('la cascada desempata rating por ratingCount (no por orden del mock)', () => {
@@ -192,5 +192,64 @@ describe('runMockSearch — distancia y priorización', () => {
     expect(r.recomendada?.tenantId).toBe(9);
     expect(r.recomendada?.fit).toBe('full');
     expect(r.explorando[0]?.tenantId).toBe(7);
+  });
+});
+
+/**
+ * Los tres datos que la card necesita y que NO son el `fit` global:
+ * `precio` (la misma cifra que usa el filtro), `turnos` (el eje temporal, que
+ * puede ser bueno aunque el fit global sea malo) y `address`.
+ */
+describe('runMockSearch — datos de la card', () => {
+  test('sin rango elegido no hay `turnos` (la card muestra "Con turnos")', () => {
+    const r = runMockSearch(baseInput());
+    expect(r.coincidencias.every((c) => c.turnos === undefined)).toBe(true);
+  });
+
+  test('`turnos` distingue cobertura total, parcial y ninguna en la franja pedida', () => {
+    // 09:00–18:00. t1 abre Lun–Vie 09:00–18:00 → cubre la franja entera.
+    // t6 abre Lun–Vie 09:00–17:00 → la toca pero no la cubre.
+    const r = runMockSearch(baseInput({ timeRange: { from: '09:00', to: '18:00' } }));
+    const t1 = r.coincidencias.find((c) => c.tenantId === 1);
+    const t6 = r.explorando.find((c) => c.tenantId === 6);
+    expect(t1?.turnos).toBe('total');
+    expect(t6?.turnos).toBe('parcial');
+  });
+
+  test('una franja sin cobertura deja a todos sin turnos', () => {
+    const r = runMockSearch(baseInput({ timeRange: { from: '03:00', to: '04:00' } }));
+    expect(r.coincidencias).toHaveLength(0);
+    expect(r.explorando.every((c) => c.turnos === 'ninguno')).toBe(true);
+  });
+
+  test('con servicios elegidos el precio es la suma de los que el local ofrece', () => {
+    const r = runMockSearch(baseInput({ serviceIds: [1] }));
+    const t8 = [...r.coincidencias, ...r.parciales, ...r.explorando].find((c) => c.tenantId === 8);
+    expect(t8?.precio).toBe(2500);
+  });
+
+  test('sin servicios elegidos el precio es el de entrada (lo más barato)', () => {
+    const r = runMockSearch(baseInput());
+    const t1 = r.coincidencias.find((c) => c.tenantId === 1);
+    expect(t1?.precio).toBe(2000);
+  });
+
+  test('el precio que compara el filtro es el mismo que muestra la card', () => {
+    // t1 cobra 3500 el servicio 1: con tope 2000 degrada a parcial (nunca
+    // desaparece) y la card muestra ese mismo número.
+    const r = runMockSearch(baseInput({ serviceIds: [1], hastaPrecio: 2000 }));
+    const t1 = r.parciales.find((c) => c.tenantId === 1);
+    expect(t1?.precio).toBe(3500);
+    expect(t1?.fit).toBe('partial');
+  });
+
+  test('la dirección viaja, y un local sin calle no viene con un hueco', () => {
+    const r = runMockSearch(baseInput());
+    const t1 = r.coincidencias.find((c) => c.tenantId === 1);
+    const t6 = r.explorando.find((c) => c.tenantId === 6);
+    expect(t1?.address?.street).toBe('Av. Corrientes');
+    expect(t1?.address?.streetNumber).toBe('1245');
+    expect(t6?.address?.street).toBeUndefined();
+    expect(t6?.address?.city).toBe('Buenos Aires');
   });
 });

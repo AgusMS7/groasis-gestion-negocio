@@ -23,8 +23,9 @@
 import { getAvailability } from '@/lib/mock/availability'
 import { getTenantServiceOptions } from '@/lib/mock/tenantServices'
 import { mockTenants } from '@/lib/mock/tenants'
+import type { MockBusinessHour } from '@/lib/mock/tenants'
 import type { DayOfWeek } from '@/lib/domain'
-import type { SearchFit, SearchResultCardDTO } from '@/lib/validators/search'
+import type { SearchFit, SearchResultCardDTO, TurnosDisponibles } from '@/lib/validators/search'
 import type { DistanceBounds, LatLng, PriceBounds, SearchPriority } from '@/lib/types/search'
 
 /**
@@ -71,7 +72,17 @@ function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): nu
   return 2 * earthKm * Math.asin(Math.sqrt(h))
 }
 
-function totalForSelected(tenantId: number, serviceIds: number[]): number | undefined {
+/**
+ * El precio que muestra la card (`Desde $X`) y que usa el filtro de precio:
+ * **la misma cifra en los dos lados** (si difieren, el filtro vuelve a no
+ * decir nada — el problema de Fresha, que filtra por el precio de cada
+ * servicio y no por lo que vas a pagar).
+ * - Con servicios elegidos: la SUMA de los que el local ofrece.
+ * - Sin servicios elegidos: el precio de ENTRADA (el más barato de su carta),
+ *   que es lo que el filtro puede comparar ("locales que tienen algo bajo $X").
+ * `undefined` = el local no ofrece ninguno de los servicios elegidos.
+ */
+function sumaDeElegidos(tenantId: number, serviceIds: number[]): number | undefined {
   if (serviceIds.length === 0) return undefined
   const offered = getTenantServiceOptions(tenantId)
   let sum = 0
@@ -84,6 +95,13 @@ function totalForSelected(tenantId: number, serviceIds: number[]): number | unde
     }
   }
   return matched > 0 ? sum : undefined
+}
+
+/** El servicio más barato de la carta del local (el precio de entrada). */
+function precioDeEntrada(tenantId: number): number | undefined {
+  const offered = getTenantServiceOptions(tenantId)
+  if (offered.length === 0) return undefined
+  return Math.min(...offered.map((o) => o.price))
 }
 
 function baseFit(tenantId: number): SearchFit {
@@ -121,7 +139,7 @@ function compareByKey(a: SearchResultCardDTO, b: SearchResultCardDTO, key: Searc
       if (b.rating === undefined) return -1
       return b.rating - a.rating || (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
     case 'precio':
-      return (a.totalPrice ?? Number.MAX_SAFE_INTEGER) - (b.totalPrice ?? Number.MAX_SAFE_INTEGER)
+      return (a.precio ?? Number.MAX_SAFE_INTEGER) - (b.precio ?? Number.MAX_SAFE_INTEGER)
     case 'distancia':
       return (a.distanceKm ?? Number.MAX_SAFE_INTEGER) - (b.distanceKm ?? Number.MAX_SAFE_INTEGER)
   }
@@ -146,6 +164,52 @@ function toMinutes(hhmm: string): number {
   return (h ?? 0) * 60 + (m ?? 0)
 }
 
+const TODOS_LOS_DIAS: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+
+/**
+ * Disponibilidad **en el rango que eligió el usuario** (eje temporal, aparte
+ * del `fit` global): una card puede encajar en servicios y precio y estar
+ * cerrada el día que pediste.
+ *
+ * - Rango de DÍAS = alternativas ("cualquiera de estos días"): si el local abre
+ *   en alguno, la cobertura es `total`.
+ * - Franja HORARIA = ventana estricta: `total` si algún bloque la cubre
+ *   entera, `parcial` si solo la toca.
+ * - `undefined` = no se eligió rango (ni día ni hora) → la card muestra
+ *   `Con turnos` (hay horarios, pero no hay un rango que comparar).
+ */
+function turnosEnRango(
+  businessHours: MockBusinessHour[],
+  dayRange: { fromOffset: number; toOffset: number | null } | undefined,
+  timeRange: { from: string | null; to: string | null } | undefined,
+): TurnosDisponibles | undefined {
+  if (dayRange === undefined && timeRange === undefined) return undefined
+  const dias =
+    dayRange !== undefined ? weekdaysInRange(dayRange.fromOffset, dayRange.toOffset) : new Set(TODOS_LOS_DIAS)
+  const from = timeRange?.from ?? null
+  const to = timeRange?.to ?? null
+  const fromMin = from !== null ? toMinutes(from) : 0
+  const toMin = to !== null ? toMinutes(to) : 24 * 60
+
+  let mejor: TurnosDisponibles = 'ninguno'
+  for (const dia of dias) {
+    const bloques = businessHours.filter((h) => h.days.includes(dia))
+    if (bloques.length === 0) continue
+    if (from === null && to === null) {
+      // Sólo pidió día: con que el local abra ese día, la cobertura es total.
+      return 'total'
+    }
+    const toca = bloques.some((h) => toMinutes(h.openTime) < toMin && toMinutes(h.closeTime) > fromMin)
+    if (!toca) continue
+    const cubreTodo = bloques.some(
+      (h) => toMinutes(h.openTime) <= fromMin && toMinutes(h.closeTime) >= toMin,
+    )
+    if (cubreTodo) return 'total'
+    mejor = 'parcial'
+  }
+  return mejor
+}
+
 /**
  * Ejecuta la búsqueda mock y devuelve los 4 bloques ordenados.
  * La Recomendada es la primera de Coincidencias (o de Parciales si no hay).
@@ -163,12 +227,16 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       else fit = 'exploring'
     }
 
-    const totalPrice = totalForSelected(tenant.id, input.serviceIds)
-    if (fit === 'full' && input.hastaPrecio !== undefined && totalPrice !== undefined && totalPrice > input.hastaPrecio) {
+    const suma = sumaDeElegidos(tenant.id, input.serviceIds)
+    const precio = suma ?? (input.serviceIds.length === 0 ? precioDeEntrada(tenant.id) : undefined)
+    // Techo: compara el MISMO número que muestra la card (la suma del pedido o,
+    // sin pedido, el precio de entrada) → el filtro siempre dice algo.
+    if (fit === 'full' && input.hastaPrecio !== undefined && precio !== undefined && precio > input.hastaPrecio) {
       fit = 'partial'
     }
-    // Piso de precio: estar por debajo no es "falta algo", es otro rango → explorando.
-    if (fit !== 'exploring' && input.desdePrecio !== undefined && totalPrice !== undefined && totalPrice < input.desdePrecio) {
+    // Piso: solo compara el pedido (la suma). Sin servicios elegidos no hay
+    // "pedido" que pueda quedar por debajo del mínimo → el piso no degrada.
+    if (fit !== 'exploring' && input.desdePrecio !== undefined && suma !== undefined && suma < input.desdePrecio) {
       fit = 'exploring'
     }
 
@@ -182,19 +250,13 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       fit = 'exploring'
     }
 
-    if (fit !== 'exploring' && input.dayRange !== undefined) {
-      const wanted = weekdaysInRange(input.dayRange.fromOffset, input.dayRange.toOffset)
-      const openDays = new Set(tenant.businessHours.flatMap((h) => h.days))
-      const intersects = [...wanted].some((d) => openDays.has(d))
-      if (!intersects) fit = 'exploring'
-    }
-    if (fit !== 'exploring' && input.timeRange !== undefined) {
-      const from = input.timeRange.from !== null ? toMinutes(input.timeRange.from) : 0
-      const to = input.timeRange.to !== null ? toMinutes(input.timeRange.to) : 24 * 60
-      const overlaps = tenant.businessHours.some(
-        (h) => toMinutes(h.openTime) < to && toMinutes(h.closeTime) > from,
-      )
-      if (!overlaps) fit = 'exploring'
+    // Eje temporal: el MISMO dato que muestra la chapa de la card (una sola
+    // verdad). 'ninguno' → no hay turnos en el rango pedido; 'parcial' → los
+    // hay pero no cubren la franja entera.
+    const turnos = turnosEnRango(tenant.businessHours, input.dayRange, input.timeRange)
+    if (fit !== 'exploring' && turnos !== undefined) {
+      if (turnos === 'ninguno') fit = 'exploring'
+      else if (turnos === 'parcial' && fit === 'full') fit = 'partial'
     }
 
     return {
@@ -216,7 +278,14 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
         days: [...h.days],
       })),
       distanceKm,
-      totalPrice,
+      precio,
+      address: {
+        street: tenant.location.street,
+        streetNumber: tenant.location.streetNumber,
+        city: tenant.location.city,
+        state: tenant.location.state,
+      },
+      turnos,
       fit,
       isFavorite: input.favorites.has(tenant.id),
       location: { lat, lng },
