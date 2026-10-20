@@ -36,6 +36,7 @@ Estado actual de Groasis. Solo presente y siguiente paso; la historia vive en
 
 | Tarea | Estado |
 |--------|--------|
+| **M3 — card del explorer + minicard + "Buscar local"** | ▶ **En curso, rama `feature/explorer-cards-m3`** (2 commits, sin PR; gates OK, 231 tests). Card horizontal (foto a la izquierda) con la chapa de dos segmentos (estado ahora + turnos en el rango elegido), los glyphs de encaje (MDI: círculo lleno/medio/trazo + halo) y el CTA con **barrido ámbar** (outline en reposo). "Buscar local" volvió al panel como **filtro más** (suggestions = locales mockeados, sólo se acepta un local real) y genera su chip; el **foco es transitorio** (velo que llega y se va, ~1,2s). Ya están la minicard y `/preview/explorer` (404 en producción) para iterar. **Pendiente:** iterar en pantalla (card, minicard, panel, foco) y bajar lo cerrado a `decisions.md` / `screens.md` / `drafts.md` |
 | **Shape + Elevation en la identidad** (`design-system/groasis/` §9/§10 + tokens) | ✅ **Hecho (2026-10-05).** Escalas del port transcritas 1:1 con las dos familias de radio (control = pastilla; superficie = múltiplo de 8) y el modelo plano-por-default. `port.css` ahora apunta a los tokens en vez de tener los valores. Ver `decisions.md` |
 | **Login + AuthModal al `Button` del port** | ✅ **Hecho (2026-10-05).** Se acaba el tercer estilo de botón; la primaria del modal pasa a `amber-600` + texto oscuro (5.3:1) |
 | **6 bugs de la zona pestaña+panel** | ✅ **Hecho (2026-10-05).** Forma desfasada 8px (causa de dos síntomas), barra blanca sobre el hero, panel que no se cerraba al subir, línea del header bajo la pestaña, sombra ausente, ripple recortado en rectángulo. Radio de la pestaña 12→8px. Diagnóstico y plan en `drafts.md` §9 |
@@ -122,7 +123,7 @@ M3, instala Leaflet).
 
 | Métrica | Valor |
 |---------|-------|
-| Tests | 218/218 Vitest |
+| Tests | 231/231 Vitest |
 | Tablas en BD | 20 (dominio + Auth.js) |
 | Migraciones | al día (`migrate status` up to date) |
 | CI | verde en push a main; camino de PRs validado |
