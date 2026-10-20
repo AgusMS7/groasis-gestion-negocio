@@ -248,8 +248,11 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
      frenan: el merge nunca es de ellos. Regla registrada por el usuario (2026-10-19).
    - Se prefiere **Squash and merge** para mantener un historial lineal en `main`.
    - El mensaje del merge será el título del PR (que ya sigue la convención de commit).
-   - Después del merge, la rama se elimina automáticamente (configuración de GitHub).
-   - En local, tras mergear: `git checkout main && git pull --rebase && git branch -d <rama>` para no dejar ramas muertas.
+   - Después del merge, la rama se elimina en ambos lados: localmente (`git branch -d <rama>`)
+     y en el remoto (`git push origin --delete <rama>`). **No confiar en el auto-delete
+     de GitHub: verificado que no la borra por sí solo** (registro 2026-10-19). Tras el
+     merge: `git checkout main && git pull --rebase && git branch -d <rama>` para no
+     dejar ramas muertas.
 9. **Despliegue** (si aplica): Tras el merge a `main`, el pipeline de CD despliega automáticamente a staging o producción según la configuración.
 
 ---
