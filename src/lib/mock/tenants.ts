@@ -234,3 +234,27 @@ export const mockTenants: MockTenant[] = [
     ],
   },
 ]
+
+/**
+ * Resultado del lookup de la searchbar: lo mínimo para listar coincidencias y
+ * abrir el local (no es un filtro; la lista de cards no depende de esto).
+ */
+export interface TenantLookupResult {
+  tenantId: number
+  name: string
+  slug: string
+}
+
+/**
+ * Busca locales por nombre (substring, sin distinguir mayúsculas). Es lo que
+ * alimenta la searchbar de la barra rápida (decisión 2026-10-19): el nombre de
+ * local **no** filtra la lista —eso lo quitó el mock—, así que sin
+ * coincidencias devuelve `[]` y las cards quedan intactas.
+ */
+export function findTenantsByName(query: string): TenantLookupResult[] {
+  const q = query.trim().toLowerCase()
+  if (q === '') return []
+  return mockTenants
+    .filter((t) => t.name.toLowerCase().includes(q))
+    .map((t) => ({ tenantId: t.id, name: t.name, slug: t.slug }))
+}

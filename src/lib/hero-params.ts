@@ -54,9 +54,6 @@ export const HORA_MAX = 23;
 /** Límite de caracteres de `donde` (tope del contrato; mismo valor en el setter). */
 export const MAX_DONDE_LENGTH = 120;
 
-/** Límite de caracteres de `buscar` (nombre de local específico). */
-export const MAX_BUSCAR_LENGTH = 80;
-
 /** Tope de los sliders de la barra específica (M2): `MAX` = sin límite. */
 export const MAX_DISTANCIA_KM = 50;
 /** Decisión 2026-09-24: 20k quedaba corto (Color a $10k, combos ~$22.7k en el mock).
@@ -97,9 +94,9 @@ export const PASO_HORA_BARRA_H = 1;
  * panel). Vocabulario plano de querystring a propósito — el vocabulario
  * compartido de bounds vive en `@/lib/types/search` y el mapa es:
  * `distanciaMin`→`desdeKm`, `distanciaKm`→`hastaKm`, `precioMin`→`desdePrecio`,
- * `precioMax`→`hastaPrecio`, `lat`/`lng`→`LatLng`, `buscar`→query,
- * `servicios`→serviceIds. No se renombra acá: estos nombres son el contrato
- * de la URL (parse/serialización + tests).
+ * `precioMax`→`hastaPrecio`, `lat`/`lng`→`LatLng`, `servicios`→serviceIds.
+ * No se renombra acá: estos nombres son el contrato de la URL
+ * (parse/serialización + tests).
  */
 export interface HeroFilters {
   servicios: number[];
@@ -114,8 +111,6 @@ export interface HeroFilters {
   horaHasta: string | undefined;
   lat: number | undefined;
   lng: number | undefined;
-  /** Nombre de local específico (barra M2). Vacío = sin filtro. */
-  buscar: string;
   /** `Desde X km` (piso de distancia). `undefined` = sin piso. */
   distanciaMin: number | undefined;
   /** `Hasta X km`. `undefined` = sin tope (el slider al máximo borra el param). */
@@ -135,7 +130,6 @@ export const EMPTY_HERO_FILTERS: HeroFilters = {
   horaHasta: undefined,
   lat: undefined,
   lng: undefined,
-  buscar: '',
   distanciaMin: undefined,
   distanciaKm: undefined,
   precioMin: undefined,

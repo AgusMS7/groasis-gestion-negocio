@@ -4,16 +4,16 @@
  * `src/lib/types/`).
  *
  * Tres capas describen los mismos filtros y debían mantenerse sincronizadas
- * a mano (ya hubo drift: `MAX_DONDE_LENGTH` vs `MAX_BUSCAR_LENGTH`):
+ * a mano (ya hubo drift entre largos de texto):
  *
  * - URL/borrador (`@/lib/hero-params` `HeroFilters`): vocabulario plano de
  *   querystring (`distanciaMin`, `distanciaKm`, `precioMin`, `precioMax`,
- *   `lat`/`lng`, `buscar`, `servicios`, `desde`/`hasta`, `horaDesde`/`horaHasta`).
+ *   `lat`/`lng`, `servicios`, `desde`/`hasta`, `horaDesde`/`horaHasta`).
  *   Mantiene sus nombres porque son el contrato de la URL (renombrarlos
  *   rompería `parseHeroFilters`/serialización y sus tests). Mapa:
  *   `distanciaMin`→`desdeKm`, `distanciaKm`→`hastaKm`,
  *   `precioMin`→`desdePrecio`, `precioMax`→`hastaPrecio`,
- *   `lat`/`lng`→`LatLng`, `buscar`→query, `servicios`→serviceIds.
+ *   `lat`/`lng`→`LatLng`, `servicios`→serviceIds.
  * - API (`@/lib/validators/search.ts`, Zod, fuente runtime): usa estos tipos
  *   para el enum de priorización y el punto del DTO; los schemas siguen
  *   siendo la fuente de validación.
@@ -37,6 +37,20 @@ export const SEARCH_PRIORITIES = ['favoritas', 'rating', 'precio', 'distancia'] 
 
 /** Una de las prioridades de `SEARCH_PRIORITIES`. */
 export type SearchPriority = (typeof SEARCH_PRIORITIES)[number];
+
+/**
+ * Cascada de orden por defecto (decisión del usuario 2026-10-19): rating alto >
+ * precio bajo > distancia corta > favoritas. El front reordena esta lista
+ * moviendo la clave elegida al frente; el mock aplica el orden **lexicográfico**
+ * de la lista (la 1ª clave manda, la 2ª desempata, etc.). Ordenar NO mezcla
+ * bloques (`fit > priorizar`).
+ */
+export const DEFAULT_PRIORITY_ORDER: readonly SearchPriority[] = [
+  'rating',
+  'precio',
+  'distancia',
+  'favoritas',
+];
 
 /**
  * Piso (`≥`, "a X km o más") y tope (`≤`) de distancia en km.
