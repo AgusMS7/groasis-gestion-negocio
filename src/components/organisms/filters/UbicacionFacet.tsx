@@ -3,15 +3,15 @@
 /**
  * Groasis — Faceta DÓNDE del panel de filtros (extraída de `FilterPanel.tsx`).
  *
- * `Mi ubicación` (texto + GPS + el radio de distancia, que depende de ella)
- * + `Buscar local`. El radio vive dentro de "Mi ubicación" y no en su propia
- * sección porque necesita un centro, así que la dependencia va dentro de la
- * misma sección (y la escoba borra las dos cosas juntas).
+ * `Mi ubicación` (texto + GPS + el radio de distancia, que depende de ella).
+ * El radio vive dentro de "Mi ubicación" y no en su propia sección porque
+ * necesita un centro, así que la dependencia va dentro de la misma sección (y
+ * la escoba borra las dos cosas juntas). El nombre de local ya no vive acá:
+ * es la searchbar de la barra rápida, no un filtro (decisión 2026-10-19).
  * Comportamiento intacto: solo cambió el hogar.
  */
 
 import {
-  MAX_BUSCAR_LENGTH,
   MAX_DISTANCIA_KM,
   MAX_DONDE_LENGTH,
   PASO_DISTANCIA_BARRA_KM,
@@ -22,15 +22,12 @@ import {
 import type { HeroFilterOps, LocationStatus } from '@/hooks/use-hero-filters';
 import { LOCALITIES } from '@/lib/localities';
 import { resumenUbicacion } from '@/lib/filter-summaries';
-import { mockTenants } from '@/lib/mock';
 import { SuggestControl } from '@/components/ui/SuggestControl';
 import { ButtonGroup } from '@/components/ui/ButtonGroup';
 import { FilterSection } from './FilterSection';
 import { INFINITO } from './range-model';
 import { RangeControl } from './RangeControl';
 import { normalizeRango } from './filter-helpers';
-
-const TENANT_NAMES: readonly string[] = [...new Set(mockTenants.map((t) => t.name))];
 
 /** Presets de distancia: tope del rango ("a 2 km" o menos). */
 const DISTANCIA_RAPIDA = [2, 10, 25, 50];
@@ -176,27 +173,6 @@ export function UbicacionFacet({ draft, ops, locationStatus }: UbicacionFacetPro
               else ops.setDistanciaMin(undefined);
             },
           }}
-        />
-      </FilterSection>
-
-      <FilterSection
-        controlId="filter-buscar"
-        label="Buscar local"
-        clearLabel="Limpiar búsqueda"
-        value={draft.buscar}
-        hasValue={draft.buscar !== ''}
-        onClear={() => ops.setBuscar('')}
-      >
-        <SuggestControl
-          id="filter-buscar"
-          label="Buscar local"
-          ariaLabel="Buscar un local por nombre"
-          placeholder="Nombre del local"
-          listLabel="Locales sugeridos"
-          value={draft.buscar}
-          options={TENANT_NAMES}
-          maxLength={MAX_BUSCAR_LENGTH}
-          onPick={ops.setBuscar}
         />
       </FilterSection>
     </div>

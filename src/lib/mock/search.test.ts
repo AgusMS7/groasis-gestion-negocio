@@ -1,18 +1,19 @@
 import { describe, expect, test, vi } from 'vitest';
-import { runMockSearch, type MockSearchInput, type PrioritizeKey } from './search';
+import { DEFAULT_PRIORITY_ORDER } from '@/lib/types/search';
+import { runMockSearch, type MockSearchInput } from './search';
 
 /**
- * `runMockSearch` — forma del contrato de M3 (bloques fijos + orden por
+ * `runMockSearch` — forma del contrato de M3 (bloques fijos + cascada de
  * `priorizarPor`). Los datos del mock son fijos (9 tenants), por lo que los
- * resultados se pueden aseverar de forma determinista. El ranking por rating
- * es estable: a igual rating, gana el que aparece antes en `mockTenants`.
+ * resultados se pueden aseverar de forma determinista. A igual rating gana
+ * quien tiene más reseñas (`ratingCount`); el último desempate es el orden
+ * estable del mock.
  */
 
-const DEFAULT_PRIORITY: PrioritizeKey = 'favoritas';
+const DEFAULT_PRIORITY: MockSearchInput['priorizarPor'] = [...DEFAULT_PRIORITY_ORDER];
 
 const baseInput = (partial?: Partial<MockSearchInput>): MockSearchInput => ({
   serviceIds: [],
-  query: '',
   priorizarPor: DEFAULT_PRIORITY,
   soloFavoritas: false,
   favorites: new Set<number>(),
@@ -43,7 +44,9 @@ describe('runMockSearch — bloques base (sin filtros)', () => {
 describe('runMockSearch — servicios (el filtro informa, nunca excluye)', () => {
   test('un servicio que todos ofrecen mete a todos en coincidencias', () => {
     const r = runMockSearch(baseInput({ serviceIds: [1] }));
-    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5, 3, 6, 8]);
+    // Cascada: rating alto primero y, a igual rating, más reseñas primero
+    // (t7 4.9/312 antes que t2 4.9/210; t9 4.8/156 antes que t1 4.8/124).
+    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([7, 2, 9, 1, 4, 5, 3, 6, 8]);
     expect(r.parciales).toHaveLength(0);
     expect(r.explorando).toHaveLength(0);
   });
@@ -60,14 +63,14 @@ describe('runMockSearch — servicios (el filtro informa, nunca excluye)', () =>
     // Corte ≤ 3000: t3 (3000), t6 (2800), t8 (2500).
     const r = runMockSearch(baseInput({ serviceIds: [1], hastaPrecio: 3000 }));
     expect(r.coincidencias.map((c) => c.tenantId)).toEqual([3, 6, 8]);
-    expect(r.parciales.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5]);
+    expect(r.parciales.map((c) => c.tenantId)).toEqual([7, 2, 9, 1, 4, 5]);
     expect(r.explorando).toHaveLength(0);
   });
 
   test('desdePrecio baja a explorando lo que queda por debajo del piso', () => {
     // Corte ≥ 3000: t6 (2800) y t8 (2500) quedan fuera de rango (no "falta algo").
     const r = runMockSearch(baseInput({ serviceIds: [1], desdePrecio: 3000 }));
-    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5, 3]);
+    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([7, 2, 9, 1, 4, 5, 3]);
     expect(r.parciales).toHaveLength(0);
     expect(r.explorando.map((c) => c.tenantId)).toEqual([6, 8]);
     expect(r.total).toBe(9);
@@ -78,18 +81,18 @@ describe('runMockSearch — servicios (el filtro informa, nunca excluye)', () =>
       baseInput({ serviceIds: [1], desdePrecio: 2600, hastaPrecio: 3000 }),
     );
     expect(r.coincidencias.map((c) => c.tenantId)).toEqual([3, 6]);
-    expect(r.parciales.map((c) => c.tenantId)).toEqual([2, 7, 1, 9, 4, 5]);
+    expect(r.parciales.map((c) => c.tenantId)).toEqual([7, 2, 9, 1, 4, 5]);
     expect(r.explorando.map((c) => c.tenantId)).toEqual([8]);
   });
 });
 
-describe('runMockSearch — búsqueda textual', () => {
-  test('q solo matchea el nombre del local y lo que no matchea se degrada', () => {
-    const r = runMockSearch(baseInput({ query: 'cuchillo' }));
-    // "Barbería El Cuchillo" (t1) matchea; "La Cuchilla" no contiene "cuchillo".
-    expect(r.coincidencias.map((c) => c.tenantId)).toEqual([1]);
-    expect(r.parciales).toHaveLength(0);
-    expect(r.explorando).toHaveLength(8);
+describe('runMockSearch — nombre de local fuera del filtro', () => {
+  test('el mock ya no degrada por texto: sin query, los 9 quedan igual', () => {
+    // El lookup de la searchbar vive aparte (`findTenantsByName`); el input del
+    // mock ni siquiera tiene un campo de texto.
+    const r = runMockSearch(baseInput());
+    expect(r.total).toBe(9);
+    expect(r.explorando).toHaveLength(3);
   });
 });
 
@@ -167,9 +170,25 @@ describe('runMockSearch — distancia y priorización', () => {
   });
 
   test('priorizarPor precio ordena por total de los elegidos', () => {
-    const r = runMockSearch(baseInput({ serviceIds: [1], priorizarPor: 'precio' }));
+    const r = runMockSearch(baseInput({ serviceIds: [1], priorizarPor: ['precio'] }));
     expect(r.coincidencias.map((c) => c.tenantId)).toEqual([8, 6, 3, 1, 4, 2, 7, 5, 9]);
     expect(r.recomendada?.tenantId).toBe(8);
     expect(r.recomendada?.totalPrice).toBe(2500);
+  });
+
+  test('la cascada desempata rating por ratingCount (no por orden del mock)', () => {
+    // t7 y t2 empatan en 4.9; gana t7 por 312 reseñas vs 210. t9 y t1 empatan
+    // en 4.8; gana t9 por 156 vs 124.
+    const r = runMockSearch(baseInput({ serviceIds: [1] }));
+    expect(r.coincidencias.slice(0, 4).map((c) => c.tenantId)).toEqual([7, 2, 9, 1]);
+  });
+
+  test('fit > priorizar: una explorando mejor rankeada no salta a Recomendada', () => {
+    // Solo t9 ofrece Uñas (full). t7 (4.9) queda explorando y encabeza su
+    // bloque, pero la recomendación sale SIEMPRE del bloque de coincidencias.
+    const r = runMockSearch(baseInput({ serviceIds: [6], priorizarPor: ['rating'] }));
+    expect(r.recomendada?.tenantId).toBe(9);
+    expect(r.recomendada?.fit).toBe('full');
+    expect(r.explorando[0]?.tenantId).toBe(7);
   });
 });

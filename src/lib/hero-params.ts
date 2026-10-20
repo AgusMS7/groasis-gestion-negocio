@@ -486,7 +486,6 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
       : undefined;
   const lat = parseCoord(params.get('lat'));
   const lng = parseCoord(params.get('lng'));
-  const buscar = (params.get('buscar') ?? '').trim();
 
   const distanciaMin = parseCappedInt(params.get('distanciaMin'), MAX_DISTANCIA_KM);
   let distanciaKm = parseCappedInt(params.get('distancia'), MAX_DISTANCIA_KM);
@@ -509,7 +508,6 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
     horaHasta,
     lat: lat !== undefined && lat >= -90 && lat <= 90 ? lat : undefined,
     lng: lng !== undefined && lng >= -180 && lng <= 180 ? lng : undefined,
-    buscar: buscar.length <= MAX_BUSCAR_LENGTH ? buscar : '',
     distanciaMin,
     distanciaKm,
     precioMin,
@@ -536,8 +534,6 @@ export function serializeHeroFilters(filters: HeroFilters, base: URLSearchParams
   else next.delete('lat');
   if (filters.lng !== undefined) next.set('lng', String(filters.lng));
   else next.delete('lng');
-  if (filters.buscar.trim() !== '') next.set('buscar', filters.buscar.trim());
-  else next.delete('buscar');
   if (filters.distanciaMin !== undefined) next.set('distanciaMin', String(filters.distanciaMin));
   else next.delete('distanciaMin');
   if (filters.distanciaKm !== undefined) next.set('distancia', String(filters.distanciaKm));

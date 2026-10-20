@@ -38,10 +38,9 @@ export function PanelFooter({ draft, isDirty, hayFiltros, onApply, onClear }: Pa
           };
     return runMockSearch({
       serviceIds: draft.servicios,
-      query: draft.buscar,
       hastaPrecio: draft.precioMax,
       desdePrecio: draft.precioMin,
-      priorizarPor: 'favoritas',
+      priorizarPor: ['favoritas'],
       soloFavoritas: false,
       favorites: new Set<number>(),
       userLocation:

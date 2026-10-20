@@ -23,7 +23,7 @@ import type { UseHeroFiltersResult } from '@/hooks/use-hero-filters';
 import type { HeroFilters } from '@/lib/hero-params';
 
 /** A qué sección del panel pertenece un chip (define el ícono y el tacho). */
-export type SeccionFiltro = 'ubicacion' | 'buscar' | 'dia' | 'hora' | 'servicios' | 'precio';
+export type SeccionFiltro = 'ubicacion' | 'dia' | 'hora' | 'servicios' | 'precio';
 
 export interface FiltroActivo {
   /** Estable entre renders: la key de React. */
@@ -48,7 +48,6 @@ export interface FiltrosActivosOps {
   setRangoHoras: (desde: string | undefined, hasta: string | undefined) => void;
   setPrecioMin: (precio: number | undefined) => void;
   setPrecioMax: (precio: number | undefined) => void;
-  setBuscar: (texto: string) => void;
   clearLocation: () => void;
 }
 
@@ -105,17 +104,8 @@ export function filtrosActivos(filters: HeroFilters, ops: FiltrosActivosOps): Fi
       },
     });
   }
-  /* Buscar local: sección propia del panel, pero no es un rango —no tiene
-     línea de valor—, así que su chip conserva su texto entre comillas. Va
-     junto a Mi ubicación porque son las dos secciones de esa columna. */
-  if (filters.buscar !== '') {
-    chips.push({
-      key: 'buscar',
-      seccion: 'buscar',
-      label: `“${filters.buscar}”`,
-      clear: () => ops.setBuscar(''),
-    });
-  }
+  /* El nombre de local ya no es un filtro (decisión 2026-10-19): la searchbar
+     es un lookup aparte y no genera chip. */
   if (r.dia !== '') {
     chips.push({
       key: 'dia',
@@ -170,12 +160,11 @@ export function useFiltrosActivos(hero: UseHeroFiltersResult): FiltroActivo[] {
         setRangoHoras: hero.setRangoHoras,
         setPrecioMin: hero.setPrecioMin,
         setPrecioMax: hero.setPrecioMax,
-        setBuscar: hero.setBuscar,
         clearLocation: hero.clearLocation,
       }),
     // `hero` es un objeto nuevo en cada render; las deps son las funciones
     // (estables: todas salen de `useMemo`/`useCallback` con deps vacías) más
     // `filters`, que cambia cuando cambia la URL.
-    [filters, hero.setServicios, hero.setDonde, hero.setDistanciaMin, hero.setDistanciaKm, hero.setRangoDias, hero.setRangoHoras, hero.setPrecioMin, hero.setPrecioMax, hero.setBuscar, hero.clearLocation],
+    [filters, hero.setServicios, hero.setDonde, hero.setDistanciaMin, hero.setDistanciaKm, hero.setRangoDias, hero.setRangoHoras, hero.setPrecioMin, hero.setPrecioMax, hero.clearLocation],
   );
 }

@@ -12,7 +12,6 @@ function opsFalsos(): FiltrosActivosOps {
     setRangoHoras: vi.fn(),
     setPrecioMin: vi.fn(),
     setPrecioMax: vi.fn(),
-    setBuscar: vi.fn(),
     clearLocation: vi.fn(),
   };
 }
@@ -94,15 +93,6 @@ describe('filtrosActivos', () => {
     // la sección del panel.
     expect(ops.setPrecioMax).toHaveBeenCalledWith(undefined);
     expect(ops.setPrecioMin).toHaveBeenCalledWith(undefined);
-  });
-
-  test('el tacho de Buscar local limpia sólo el texto', () => {
-    const ops = opsFalsos();
-    const chips = filtrosActivos(filtros({ buscar: 'peña' }), ops);
-    expect(chips.map((c) => [c.seccion, c.label])).toEqual([['buscar', '“peña”']]);
-    chips[0].clear();
-    expect(ops.setBuscar).toHaveBeenCalledWith('');
-    expect(ops.setDonde).not.toHaveBeenCalled();
   });
 
   test('el chip de un servicio saca sólo ese servicio', () => {

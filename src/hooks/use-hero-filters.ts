@@ -27,7 +27,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EMPTY_HERO_FILTERS,
-  MAX_BUSCAR_LENGTH,
   MAX_DISTANCIA_KM,
   MAX_DONDE_LENGTH,
   MAX_PRECIO,
@@ -62,8 +61,6 @@ export interface HeroFilterOps {
   setRangoDias: (desde: string | undefined, hasta?: string | undefined) => void;
   /** Rango horario real (iguales = hora puntual). */
   setRangoHoras: (horaDesde: string | undefined, horaHasta?: string | undefined) => void;
-  /** Nombre de local específico (barra M2). Vacío = sin filtro. */
-  setBuscar: (buscar: string) => void;
   /** `Desde X km`. `undefined` = sin piso. */
   setDistanciaMin: (km: number | undefined) => void;
   /** `Hasta X km`. `undefined` = sin tope. */
@@ -102,7 +99,6 @@ export interface UseHeroFiltersResult {
   setFranja: HeroFilterOps['setFranja'];
   setRangoDias: HeroFilterOps['setRangoDias'];
   setRangoHoras: HeroFilterOps['setRangoHoras'];
-  setBuscar: HeroFilterOps['setBuscar'];
   setDistanciaMin: HeroFilterOps['setDistanciaMin'];
   setDistanciaKm: HeroFilterOps['setDistanciaKm'];
   setPrecioMin: HeroFilterOps['setPrecioMin'];
@@ -188,8 +184,6 @@ function buildOps(
       }),
     setRangoDias: (desde, hasta) => write((f) => ({ ...f, desde, hasta })),
     setRangoHoras: (horaDesde, horaHasta) => write((f) => ({ ...f, horaDesde, horaHasta })),
-    setBuscar: (buscar) =>
-      write((f) => ({ ...f, buscar: buscar.trim().slice(0, MAX_BUSCAR_LENGTH) })),
     setDistanciaMin: (km) => write((f) => ({ ...f, distanciaMin: clampInt(km, MAX_DISTANCIA_KM) })),
     setDistanciaKm: (km) => write((f) => ({ ...f, distanciaKm: clampInt(km, MAX_DISTANCIA_KM) })),
     setPrecioMin: (precio) => write((f) => ({ ...f, precioMin: clampInt(precio, MAX_PRECIO) })),
@@ -313,7 +307,6 @@ export function useHeroFilters(initialFilters: HeroFilters): UseHeroFiltersResul
     setFranja: applied.setFranja,
     setRangoDias: applied.setRangoDias,
     setRangoHoras: applied.setRangoHoras,
-    setBuscar: applied.setBuscar,
     setDistanciaMin: applied.setDistanciaMin,
     setDistanciaKm: applied.setDistanciaKm,
     setPrecioMin: applied.setPrecioMin,
