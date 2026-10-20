@@ -405,3 +405,94 @@ silueta SVG que se transforma.
   exigen confirmación antes de usar un documento fuera de la lista como fuente; se conserva
   la robustez ante proyecto en formación (trabajar con los que existan). Grep final sin
   restos de "dinámica"/"lista fija" en agentes.
+
+---
+
+## Sesión worktrees: regla de trabajo en paralelo, sesión cero en agentes y reparación tras reset ajeno (2026-10-20, workflow-architect + usuario)
+
+Objetivo: normalizar el trabajo en paralelo con Git worktrees como **regla del proyecto**
+(docs + agentes + herramientas), y después reparar los daños que dejó un `git checkout
+main` + `git reset` de otro agente sobre cambios no commiteados.
+
+**Decisiones del usuario:** (1) se adopta Git worktrees como mecanismo de concurrencia
+explícita, no improvisación por turno; (2) ante la pregunta "¿no basta con hacer `cd` al
+worktree?", se verificó que **no**: el worktree replica solo `groasis-gestion-negocio/`
+y no tiene `.opencode/` (agentes, Skills, modelos) ni `Groasis/AGENTS.md`, por lo que
+lanzar opencode desde ahí arranca el agente **sin su grounding**; (3) se descarta
+duplicar `.opencode/` y `AGENTS.md` en cada worktree y se adopta la **opción A**: la
+**raíz de sesión sigue siendo `Groasis/`** y la ubicación del worktree se inyecta al
+agente con `--prompt`, trabajando con **rutas absolutas**.
+
+**Regla asentada:** el trabajo en paralelo se activa solo si hay otra tarea de código en
+curso; el clone principal es territorio ocupado mientras tanto; en modo paralelo el
+**Planner** crea la rama y el worktree; un worktree por rama; `.review/`,
+`showcase-port/`, `design-system/` y los artefactos de mesa viven **solo en la raíz
+original**; el agente del worktree **nunca cambia de rama en el clone principal**.
+
+**Qué cambió y dónde vive cada conocimiento:**
+- `groasis-gestion-negocio/docs/workflow.md` — nueva sección «🔀 Trabajo en paralelo con
+  worktrees» (entre «Estrategia de Ramas» y «Convenciones de Commits»): principios,
+  ubicación y nombres, checklist de setup por worktree, registro, tabla de herramientas,
+  ciclo de vida, errores típicos y excepción vigente. **Fuente de verdad de la regla.**
+- `groasis-gestion-negocio/AGENTS.md` — excepción de raíz en «Dónde estás parado»; nueva
+  sección «Trabajo en paralelo (worktrees)» con territorio, Planner como creador y la
+  regla de raíz de sesión; `.review/` anclado a la raíz original en «Revisiones».
+- `Groasis/AGENTS.md` — matiz de «se opera desde esta raíz» con la excepción worktree
+  (fuera del repo: no lo afecta un reset del repo del producto).
+- `.opencode/agents/developer.md`, `frontend.md` — paso 0 «Verificá dónde estás
+  trabajando» (rama + worktree, no operar con cwd equivocado, no `git switch` en el
+  clone principal, artefactos en la raíz original) y nota de worktree en la sección Git.
+- `.opencode/agents/architect.md` — paso 0 de verificación de ubicación.
+- `.opencode/agents/planner.md` — paso 0 de inicio (estado de worktrees, modo paralelo,
+  responsabilidad de crear worktree y rama), nota en asignaciones y chequeo de limpieza
+  de worktrees vivos en el cierre (Paso 10).
+- `.opencode/agents/reviewer.md` — Sesión cero (workdir = worktree que contiene la rama,
+  `.review/` siempre en la raíz original), «Descubrí el rango» reescrito con
+  `git worktree list` como primer paso, y commits de corrección en la rama, en su worktree.
+- `.opencode/agents/workflow-architect.md` — la regla de worktrees agregada a «Reglas
+  del sistema que protegés» (no aplica paso 0: este agente no corre en worktrees).
+- `Groasis/groasis-wt.ps1` (nueva) — `new` / `remove` / `list` + registro
+  `.groasis-wt.json` (fuera del repo) como fuente de verdad slug → rama → puerto.
+  `new` adjunta a una rama existente o la crea desde `origin/main`, asigna puerto libre
+  3001-3010 y corre el checklist; `remove` tiene red de seguridad (dirty, sin pushear,
+  merge vía `gh`, puerto en uso); `list` es el mapa de despacho.
+- `Groasis/open-agent.ps1` — lanza **siempre desde la raíz** (nunca `cd` al worktree);
+  con `-Root <slug>` inyecta la ubicación por `--prompt` (ruta del worktree, ruta del
+  repo, comando `git -C ... branch --show-current`, prohibición de tocar el clone
+  principal y de mover `.review/`); el título de la pestaña sigue indicando el worktree.
+- `Groasis/run-groasis.ps1` — parámetros `-Root` / `-Port`; puerto 3000 en el principal
+  y el registrado en cada worktree; menú condicional.
+
+**Bugs corregidos durante la intervención:** (1) `groasis-wt.ps1` y `run-groasis.ps1`
+no parseaban en PowerShell 5.1 sin BOM → reescritos con BOM UTF-8; (2) `list` marcaba
+falsos huérfanos por normalizar `/` vs `\` → corregido; (3) `new` no admitía ramas ya
+existentes → ahora las adjunta; (4) el `AGENTS.md` raíz decía que la sesión "opera desde
+su worktree", contradiciendo la opción A → corregido.
+
+**Reparación tras el daño ajeno:** otro agente commiteó sobre `main` y ejecutó un `reset`
+que llevó por delante cambios no commiteados de esta sesión. Verificación commit por
+commit (incluidos los colgantes de `git fsck`): **ningún commit contenía la sección de
+worktrees ni las reglas de `AGENTS.md`** — se habían perdido. Reparado: `docs/workflow.md`
+restaurado desde `HEAD` (el intento de escritura previa lo había dejado con mojibake y
+BOM) y reimplantada la sección; reglas de worktree reaplicadas en `AGENTS.md` del
+producto; `AGENTS.md` raíz reescrito con la opción A. **Falsa alarma descartada:** el
+commit colgante `012cd72` resultó tener **árbol idéntico** a `9b410f0` (ya commiteado y
+pusheado en `feature/mock-explorer-prep`), o sea que **no se perdió trabajo de código**;
+el diagnóstico inicial fue erróneo por no comparar los árboles. `main` quedó limpio en
+`a8c92a1` = `origin/main`.
+
+**Verificado:** los 6 agentes tienen paso 0 de ubicación y la referencia a la raíz
+original de `.review/`; las 3 herramientas parsean y corren en PowerShell 5.1; el
+worktree `explorer-cards-m3` (rama `feature/explorer-cards-m3`, puerto 3001) quedó con
+`npm install`, `.env` copiado y Prisma generado, y el clone principal intacto en
+`feature/mock-explorer-prep` con la rama y el remoto sincronizados.
+
+**Preservado:** todo el trabajo de código del Developer (nunca estuvo perdido); el
+protocolo de revisión en `.review/`; las Skills `groasis-design` y `groasis-assets`; la
+identidad de los agentes; la rama y el worktree del Frontend.
+**Descartado:** la opción B (duplicar `.opencode/` y `AGENTS.md` en cada worktree) y la
+opción C (grounding en la config global de opencode): el usuario eligió explícitamente la
+opción A.
+**Pendiente (requiere autorización):** commitear la documentación a `main` (excepción
+docs→`main`) para que la regla no vuelva a perderse ante un `checkout`/`reset` de otro
+agente. El trabajo del Developer no se toca: no hay commit pendiente de su parte.
