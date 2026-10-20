@@ -42,7 +42,6 @@ export interface FiltroActivo {
 export interface FiltrosActivosOps {
   setServicios: (serviceIds: number[]) => void;
   setDonde: (donde: string) => void;
-  setDistanciaMin: (km: number | undefined) => void;
   setDistanciaKm: (km: number | undefined) => void;
   setRangoDias: (desde: string | undefined, hasta?: string | undefined) => void;
   setRangoHoras: (desde: string | undefined, hasta: string | undefined) => void;
@@ -61,7 +60,6 @@ export function filtrosActivos(filters: HeroFilters, ops: FiltrosActivosOps): Fi
     // Sin texto escrito, la coordenada del GPS es una ubicación igual: se
     // rotula `Tu ubicación` (mismo texto que la línea de rótulo del panel).
     donde: filters.donde !== '' ? filters.donde : filters.lat !== undefined ? 'Tu ubicación' : '',
-    distanciaMin: filters.distanciaMin,
     distanciaKm: filters.distanciaKm,
     desde: filters.desde,
     hasta: filters.hasta,
@@ -92,13 +90,12 @@ export function filtrosActivos(filters: HeroFilters, ops: FiltrosActivosOps): Fi
       seccion: 'ubicacion',
       label: r.ubicacion,
       /* El tacho de la ubicación limpia el lugar, **su radio y la coordenada**:
-         son un solo filtro (sin origen no hay búsqueda por distancia). Son tres
+         son un solo filtro (sin origen no hay búsqueda por distancia). Son dos
          escrituras encadenadas y `writeApplied` es funcional, así que se
          acumulan sin pisarse. El orden importa: `setDonde('')` no pisa el radio
          (no lo agrega), sólo lo deja como estaba. */
       clear: () => {
         ops.setDonde('');
-        ops.setDistanciaMin(undefined);
         ops.setDistanciaKm(undefined);
         ops.clearLocation();
       },
@@ -154,7 +151,6 @@ export function useFiltrosActivos(hero: UseHeroFiltersResult): FiltroActivo[] {
       filtrosActivos(filters, {
         setServicios: hero.setServicios,
         setDonde: hero.setDonde,
-        setDistanciaMin: hero.setDistanciaMin,
         setDistanciaKm: hero.setDistanciaKm,
         setRangoDias: hero.setRangoDias,
         setRangoHoras: hero.setRangoHoras,
@@ -165,6 +161,6 @@ export function useFiltrosActivos(hero: UseHeroFiltersResult): FiltroActivo[] {
     // `hero` es un objeto nuevo en cada render; las deps son las funciones
     // (estables: todas salen de `useMemo`/`useCallback` con deps vacías) más
     // `filters`, que cambia cuando cambia la URL.
-    [filters, hero.setServicios, hero.setDonde, hero.setDistanciaMin, hero.setDistanciaKm, hero.setRangoDias, hero.setRangoHoras, hero.setPrecioMin, hero.setPrecioMax, hero.clearLocation],
+    [filters, hero.setServicios, hero.setDonde, hero.setDistanciaKm, hero.setRangoDias, hero.setRangoHoras, hero.setPrecioMin, hero.setPrecioMax, hero.clearLocation],
   );
 }

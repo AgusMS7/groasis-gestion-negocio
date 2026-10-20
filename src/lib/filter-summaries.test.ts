@@ -18,25 +18,17 @@ import {
  */
 describe('resumenUbicacion', () => {
   test('sin radio devuelve sólo la localidad', () => {
-    expect(resumenUbicacion('Palermo', undefined, undefined)).toBe('Palermo');
+    expect(resumenUbicacion('Palermo', undefined)).toBe('Palermo');
   });
 
   test('sólo tope usa ≤ (antes el chip decía `Palermo <25 km`)', () => {
-    expect(resumenUbicacion('Palermo', undefined, 25)).toBe('Palermo ≤ 25 km');
-  });
-
-  test('sólo piso usa ≥', () => {
-    expect(resumenUbicacion('Palermo', 1, undefined)).toBe('Palermo ≥ 1 km');
-  });
-
-  test('los dos extremos van con guion corto y sin repetirlos', () => {
-    expect(resumenUbicacion('Palermo', 1, 30)).toBe('Palermo 1–30 km');
+    expect(resumenUbicacion('Palermo', 25)).toBe('Palermo ≤ 25 km');
   });
 
   test('sin ubicación no hay nada que resumir', () => {
-    expect(resumenUbicacion('', undefined, undefined)).toBe('');
+    expect(resumenUbicacion('', undefined)).toBe('');
     // El radio sin origen tampoco: no se puede filtrar por distancia sin centro.
-    expect(resumenUbicacion('', undefined, 25)).toBe('');
+    expect(resumenUbicacion('', 25)).toBe('');
   });
 });
 
@@ -107,7 +99,6 @@ describe('resumenServicios', () => {
 describe('resumenesSecciones / resumenesParaChips', () => {
   const base = {
     donde: 'Palermo',
-    distanciaMin: undefined as number | undefined,
     distanciaKm: undefined as number | undefined,
     desde: undefined as string | undefined,
     hasta: undefined as string | undefined,

@@ -50,7 +50,6 @@ export function PanelFooter({ draft, isDirty, hayFiltros, onApply, onClear }: Pa
       dayRange,
       timeRange: { from: draft.horaDesde ?? null, to: draft.horaHasta ?? null },
       hastaKm: draft.distanciaKm,
-      desdeKm: draft.distanciaMin,
     }).total;
   }, [draft]);
 

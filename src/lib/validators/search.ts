@@ -64,9 +64,6 @@ export const timeRangeSchema = z
 /** Distancia máxima (km) desde el punto (lat/lng del usuario o texto libre). */
 export const hastaKmSchema = z.number().min(0).max(200).optional();
 
-/** Piso de distancia (km): "me interesan los que están a X km o más". */
-export const desdeKmSchema = z.number().min(0).max(200).optional();
-
 /** Tope de precio sobre la SUMA de servicios elegidos (precio total, no unitario). */
 export const hastaPrecioSchema = z.number().min(0).optional();
 
@@ -95,7 +92,6 @@ export const searchQuerySchema = z.object({
   hora: timeRangeSchema,
   ubicacion: ubicacionSchema,
   hastaKm: hastaKmSchema,
-  desdeKm: desdeKmSchema,
   hastaPrecio: hastaPrecioSchema,
   desdePrecio: desdePrecioSchema,
   priorizarPor: priorizarPorSchema,

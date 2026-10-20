@@ -93,7 +93,7 @@ export const PASO_HORA_BARRA_H = 1;
  * Filtros de la URL y del borrador (fuente de verdad del Hero, el header y el
  * panel). Vocabulario plano de querystring a propósito — el vocabulario
  * compartido de bounds vive en `@/lib/types/search` y el mapa es:
- * `distanciaMin`→`desdeKm`, `distanciaKm`→`hastaKm`, `precioMin`→`desdePrecio`,
+ * `distanciaKm`→`hastaKm`, `precioMin`→`desdePrecio`,
  * `precioMax`→`hastaPrecio`, `lat`/`lng`→`LatLng`, `servicios`→serviceIds.
  * No se renombra acá: estos nombres son el contrato de la URL
  * (parse/serialización + tests).
@@ -111,8 +111,6 @@ export interface HeroFilters {
   horaHasta: string | undefined;
   lat: number | undefined;
   lng: number | undefined;
-  /** `Desde X km` (piso de distancia). `undefined` = sin piso. */
-  distanciaMin: number | undefined;
   /** `Hasta X km`. `undefined` = sin tope (el slider al máximo borra el param). */
   distanciaKm: number | undefined;
   /** `Desde $X` sobre la suma de elegidos. `undefined` = sin piso. */
@@ -130,7 +128,6 @@ export const EMPTY_HERO_FILTERS: HeroFilters = {
   horaHasta: undefined,
   lat: undefined,
   lng: undefined,
-  distanciaMin: undefined,
   distanciaKm: undefined,
   precioMin: undefined,
   precioMax: undefined,
@@ -461,9 +458,10 @@ function parseCappedInt(raw: string | null, max: number): number | undefined {
  *
  * Fail-soft por campo: si un parámetro es inválido se descarta SOLO ese campo,
  * conservando el resto. Rangos invertidos (`hasta` < `desde`) pierden el `hasta`
- * (queda día/hora puntual), nunca todo el filtro. En precio/distancia manda la
- * misma regla: el segundo término se pierde, o sea `precioMax`/`distanciaKm`
- * (el piso sobrevive, igual que `desde`). Un rango de días más largo que
+ * (queda día/hora puntual), nunca todo el filtro. En precio manda la
+ * misma regla: el segundo término se pierde, o sea `precioMax` (el piso
+ * sobrevive, igual que `desde`). La distancia es solo un tope (sin piso,
+ * decisión 2026-10-19). Un rango de días más largo que
  * `MAX_RANGO_DIAS` se recorta contra el tope (se conserva el `desde`): una URL
  * a mano no puede abrir un tramo que la pantalla no permite elegir.
  */
@@ -487,11 +485,7 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
   const lat = parseCoord(params.get('lat'));
   const lng = parseCoord(params.get('lng'));
 
-  const distanciaMin = parseCappedInt(params.get('distanciaMin'), MAX_DISTANCIA_KM);
-  let distanciaKm = parseCappedInt(params.get('distancia'), MAX_DISTANCIA_KM);
-  if (distanciaMin !== undefined && distanciaKm !== undefined && distanciaMin > distanciaKm) {
-    distanciaKm = undefined;
-  }
+  const distanciaKm = parseCappedInt(params.get('distancia'), MAX_DISTANCIA_KM);
   const precioMin = parseCappedInt(params.get('precioMin'), MAX_PRECIO);
   let precioMax = parseCappedInt(params.get('precio'), MAX_PRECIO);
   if (precioMin !== undefined && precioMax !== undefined && precioMin > precioMax) {
@@ -508,7 +502,6 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
     horaHasta,
     lat: lat !== undefined && lat >= -90 && lat <= 90 ? lat : undefined,
     lng: lng !== undefined && lng >= -180 && lng <= 180 ? lng : undefined,
-    distanciaMin,
     distanciaKm,
     precioMin,
     precioMax,
@@ -518,6 +511,10 @@ export function parseHeroFilters(params: URLSearchParams): HeroFilters {
 /** Escribe los filtros del Hero sobre una query existente (merge, no borra M2/M3). */
 export function serializeHeroFilters(filters: HeroFilters, base: URLSearchParams): string {
   const next = new URLSearchParams(base.toString());
+  // Params retirados del contrato (2026-10-19): se limpian al escribir para que
+  // una URL vieja no los arrastre.
+  next.delete('buscar');
+  next.delete('distanciaMin');
   if (filters.servicios.length > 0) next.set('servicios', filters.servicios.join(','));
   else next.delete('servicios');
   if (filters.donde.trim() !== '') next.set('donde', filters.donde.trim());
@@ -534,8 +531,6 @@ export function serializeHeroFilters(filters: HeroFilters, base: URLSearchParams
   else next.delete('lat');
   if (filters.lng !== undefined) next.set('lng', String(filters.lng));
   else next.delete('lng');
-  if (filters.distanciaMin !== undefined) next.set('distanciaMin', String(filters.distanciaMin));
-  else next.delete('distanciaMin');
   if (filters.distanciaKm !== undefined) next.set('distancia', String(filters.distanciaKm));
   else next.delete('distancia');
   if (filters.precioMin !== undefined) next.set('precioMin', String(filters.precioMin));

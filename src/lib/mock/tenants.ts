@@ -160,8 +160,8 @@ export const mockTenants: MockTenant[] = [
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'La barbería de siempre, precios de barrio.',
     location: {
-      street: 'Defensa',
-      streetNumber: '850',
+      // Sin calle: negocio cargado sin dirección (caso borde del mock,
+      // decisión 2026-10-19). La card debe caer a ciudad/Zona, no a un hueco.
       city: 'Buenos Aires',
       state: 'Ciudad Autónoma de Buenos Aires',
       latitude: -34.617,
@@ -206,8 +206,8 @@ export const mockTenants: MockTenant[] = [
       state: 'Ciudad Autónoma de Buenos Aires',
       latitude: -34.63,
       longitude: -58.375,
-      rating: 4.3,
-      ratingCount: 27,
+      // Sin rating: negocio nuevo sin reseñas (caso borde del mock,
+      // decisión 2026-10-19). La card debe mostrar "sin rating", no 0.
     },
     businessHours: [
       { id: 81, openTime: '10:00', closeTime: '18:00', days: ['WED', 'THU', 'FRI', 'SAT', 'SUN'] },

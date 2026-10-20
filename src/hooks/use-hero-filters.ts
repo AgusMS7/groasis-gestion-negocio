@@ -61,8 +61,6 @@ export interface HeroFilterOps {
   setRangoDias: (desde: string | undefined, hasta?: string | undefined) => void;
   /** Rango horario real (iguales = hora puntual). */
   setRangoHoras: (horaDesde: string | undefined, horaHasta?: string | undefined) => void;
-  /** `Desde X km`. `undefined` = sin piso. */
-  setDistanciaMin: (km: number | undefined) => void;
   /** `Hasta X km`. `undefined` = sin tope. */
   setDistanciaKm: (km: number | undefined) => void;
   /** `Desde $X` sobre la suma de elegidos. `undefined` = sin piso. */
@@ -99,7 +97,6 @@ export interface UseHeroFiltersResult {
   setFranja: HeroFilterOps['setFranja'];
   setRangoDias: HeroFilterOps['setRangoDias'];
   setRangoHoras: HeroFilterOps['setRangoHoras'];
-  setDistanciaMin: HeroFilterOps['setDistanciaMin'];
   setDistanciaKm: HeroFilterOps['setDistanciaKm'];
   setPrecioMin: HeroFilterOps['setPrecioMin'];
   setPrecioMax: HeroFilterOps['setPrecioMax'];
@@ -138,14 +135,14 @@ const RADIO_POR_DEFECTO_KM = 2;
  * Aplica el radio por defecto si el rango de distancia está vacío.
  *
  * Corre **también cuando el usuario escribe su ubicación** (no sólo cuando
- * resuelve el GPS): el renglón de distancia del panel está desactivado hasta que
- * hay una ubicación —no hay nada de qué medir sin centro— y al elegirla arranca
- * en 2 km (decisión del usuario 2026-10-08). Bajar a un texto vacío **no** pone
- * radio: el renglón vuelve a apagarse, así que un 2 km sin origen sería un filtro
- * que no se puede ver ni cambiar.
+ * resuelve el GPS): los controles de distancia del panel están desactivados
+ * hasta que hay una ubicación —no hay nada de qué medir sin centro— y al
+ * elegirla arranca en 2 km (decisión del usuario 2026-10-08). Bajar a un texto
+ * vacío **no** pone radio: los controles vuelven a apagarse, así que un 2 km
+ * sin origen sería un filtro que no se puede ver ni cambiar.
  */
 function conRadioPorDefecto(f: HeroFilters): HeroFilters {
-  if (f.distanciaMin !== undefined || f.distanciaKm !== undefined) return f;
+  if (f.distanciaKm !== undefined) return f;
   return f.donde === '' ? f : { ...f, distanciaKm: RADIO_POR_DEFECTO_KM };
 }
 
@@ -184,7 +181,6 @@ function buildOps(
       }),
     setRangoDias: (desde, hasta) => write((f) => ({ ...f, desde, hasta })),
     setRangoHoras: (horaDesde, horaHasta) => write((f) => ({ ...f, horaDesde, horaHasta })),
-    setDistanciaMin: (km) => write((f) => ({ ...f, distanciaMin: clampInt(km, MAX_DISTANCIA_KM) })),
     setDistanciaKm: (km) => write((f) => ({ ...f, distanciaKm: clampInt(km, MAX_DISTANCIA_KM) })),
     setPrecioMin: (precio) => write((f) => ({ ...f, precioMin: clampInt(precio, MAX_PRECIO) })),
     setPrecioMax: (precio) => write((f) => ({ ...f, precioMax: clampInt(precio, MAX_PRECIO) })),
@@ -307,7 +303,6 @@ export function useHeroFilters(initialFilters: HeroFilters): UseHeroFiltersResul
     setFranja: applied.setFranja,
     setRangoDias: applied.setRangoDias,
     setRangoHoras: applied.setRangoHoras,
-    setDistanciaMin: applied.setDistanciaMin,
     setDistanciaKm: applied.setDistanciaKm,
     setPrecioMin: applied.setPrecioMin,
     setPrecioMax: applied.setPrecioMax,

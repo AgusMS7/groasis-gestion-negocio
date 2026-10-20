@@ -12,6 +12,8 @@
  * - Precio = suma de los elegidos disponibles vs `hastaPrecio`/`desdePrecio`
  *   (el máximo manda para degradar a parcial; el piso manda para bajar a
  *   explorando: está lejos, no "falta algo").
+ * - Distancia = solo tope (`hastaKm`): es un radio desde un centro, no tiene
+ *   piso (decisión 2026-10-19).
  *
  * El nombre de local **ya no es un filtro** (decisión 2026-10-19): la searchbar
  * es un lookup aparte (`findTenantsByName`), así que este adaptador no degrada
@@ -28,7 +30,7 @@ import type { DistanceBounds, LatLng, PriceBounds, SearchPriority } from '@/lib/
 /**
  * Entrada del mock. Los bounds vienen de `@/lib/types/search` (fuente única);
  * la semántica de degradación vive acá: precio por debajo del piso o
- * distancia fuera de rango → "explorando" (nunca se excluye).
+ * distancia por encima del tope → "explorando" (nunca se excluye).
  */
 export interface MockSearchInput extends DistanceBounds, PriceBounds {
   serviceIds: number[]
@@ -170,9 +172,6 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
         ? haversineKm(input.userLocation.lat, input.userLocation.lng, lat, lng)
         : undefined
     if (fit !== 'exploring' && input.hastaKm !== undefined && distanceKm !== undefined && distanceKm > input.hastaKm) {
-      fit = 'exploring'
-    }
-    if (fit !== 'exploring' && input.desdeKm !== undefined && distanceKm !== undefined && distanceKm < input.desdeKm) {
       fit = 'exploring'
     }
 

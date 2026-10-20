@@ -26,7 +26,7 @@ describe('runMockSearch — bloques base (sin filtros)', () => {
 
     // green (full): t7 (4.9) > t1 (4.8) > t4 (4.7)
     expect(r.coincidencias.map((c) => c.tenantId)).toEqual([7, 1, 4]);
-    // yellow (partial): t2 (4.9) > t5 (4.6) > t8 (4.3)
+    // yellow (partial): t2 (4.9) > t5 (4.6) > t8 (sin rating, último)
     expect(r.parciales.map((c) => c.tenantId)).toEqual([2, 5, 8]);
     // gray (exploring): t9 (4.8) > t3 (4.5) > t6 (4.4)
     expect(r.explorando.map((c) => c.tenantId)).toEqual([9, 3, 6]);
@@ -151,22 +151,14 @@ describe('runMockSearch — distancia y priorización', () => {
     expect(r.recomendada?.distanceKm).toBeLessThan(0.01);
   });
 
-  test('desdeKm baja a explorando lo que está más cerca que el piso', () => {
-    // Piso disparador: nadie queda "en rango", pero nadie se excluye del total.
-    const conUbicacion = runMockSearch(
-      baseInput({
-        serviceIds: [1],
-        desdeKm: 1000,
-        userLocation: { lat: -34.617, lng: -58.373 },
-      }),
+  test('la distancia no tiene piso: se retiró desdeKm (decisión 2026-10-19)', () => {
+    // Con hastaKm ausente la distancia no altera el fit, aun con ubicación.
+    const r = runMockSearch(
+      baseInput({ serviceIds: [1], userLocation: { lat: -34.617, lng: -58.373 } }),
     );
-    expect(conUbicacion.coincidencias).toHaveLength(0);
-    expect(conUbicacion.explorando).toHaveLength(9);
-    expect(conUbicacion.total).toBe(9);
-
-    // Sin ubicación no hay distancia que comparar: el filtro informa, no excluye.
-    const sinUbicacion = runMockSearch(baseInput({ serviceIds: [1], desdeKm: 1000 }));
-    expect(sinUbicacion.coincidencias).toHaveLength(9);
+    expect(r.coincidencias).toHaveLength(9);
+    expect(r.explorando).toHaveLength(0);
+    expect(r.total).toBe(9);
   });
 
   test('priorizarPor precio ordena por total de los elegidos', () => {
@@ -181,6 +173,16 @@ describe('runMockSearch — distancia y priorización', () => {
     // en 4.8; gana t9 por 156 vs 124.
     const r = runMockSearch(baseInput({ serviceIds: [1] }));
     expect(r.coincidencias.slice(0, 4).map((c) => c.tenantId)).toEqual([7, 2, 9, 1]);
+  });
+
+  test('sin rating: la card no rompe y queda última al priorizar por rating', () => {
+    // t8 no tiene rating (negocio nuevo): el DTO lo deja `undefined` y la
+    // cascada lo manda al final de su bloque, nunca a 0/primero.
+    const r = runMockSearch(baseInput({ priorizarPor: ['rating'] }));
+    expect(r.parciales.map((c) => c.tenantId)).toEqual([2, 5, 8]);
+    const sinRating = r.parciales.at(-1);
+    expect(sinRating?.rating).toBeUndefined();
+    expect(sinRating?.ratingCount).toBeUndefined();
   });
 
   test('fit > priorizar: una explorando mejor rankeada no salta a Recomendada', () => {

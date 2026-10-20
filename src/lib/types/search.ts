@@ -7,11 +7,11 @@
  * a mano (ya hubo drift entre largos de texto):
  *
  * - URL/borrador (`@/lib/hero-params` `HeroFilters`): vocabulario plano de
- *   querystring (`distanciaMin`, `distanciaKm`, `precioMin`, `precioMax`,
+ *   querystring (`distanciaKm`, `precioMin`, `precioMax`,
  *   `lat`/`lng`, `servicios`, `desde`/`hasta`, `horaDesde`/`horaHasta`).
  *   Mantiene sus nombres porque son el contrato de la URL (renombrarlos
  *   rompería `parseHeroFilters`/serialización y sus tests). Mapa:
- *   `distanciaMin`→`desdeKm`, `distanciaKm`→`hastaKm`,
+ *   `distanciaKm`→`hastaKm`,
  *   `precioMin`→`desdePrecio`, `precioMax`→`hastaPrecio`,
  *   `lat`/`lng`→`LatLng`, `servicios`→serviceIds.
  * - API (`@/lib/validators/search.ts`, Zod, fuente runtime): usa estos tipos
@@ -53,11 +53,11 @@ export const DEFAULT_PRIORITY_ORDER: readonly SearchPriority[] = [
 ];
 
 /**
- * Piso (`≥`, "a X km o más") y tope (`≤`) de distancia en km.
- * Ausente = sin filtro.
+ * Tope (`≤`, "a X km o menos") de distancia en km. Ausente = sin filtro.
+ * La distancia es un radio desde un centro: no tiene piso (decisión
+ * 2026-10-19, se retiró `desdeKm`).
  */
 export interface DistanceBounds {
-  desdeKm?: number;
   hastaKm?: number;
 }
 
