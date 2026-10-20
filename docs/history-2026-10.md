@@ -576,3 +576,9 @@ tools parsean y corren en PowerShell 5.1 (`list` sin worktrees, `open-agent.ps1`
 `-Root` → cwd `Groasis/`); no quedan referencias al slug `explorer-cards-m3` ni al
 directorio del worktree en ningún archivo; un solo worktree en `git worktree list`; `main`
 sincronizado con `origin/main`.
+
+**Nota posterior (mismo día):** el usuario mergeó el PR #6 del Developer
+(69f5f4d) mientras esta intervención corría. El commit de documentación se rebasó
+sobre el main nuevo sin conflictos (el merge solo tocaba src/) y quedó en
+7c060ea. El archivo de sesión del Frontend se actualizó en consecuencia: la ronda ya
+puede arrancar sobre main actualizado, sin esperar merge.
