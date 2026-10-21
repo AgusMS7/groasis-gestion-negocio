@@ -5460,26 +5460,78 @@
   /*separación de columnas del panel de filtros; la usa la pestaña para
     calcular el ancho de la columna del medio. */
   --facet-gap: 32px;
-  transition: color var(--transition-duration-short) var(--transition-easing-easeInOut),
-              border-color var(--transition-duration-short) var(--transition-easing-easeInOut);
-  /* SIN fondo propio y SIN border-bottom (2026-10-05). El fondo de la banda vive
-     en `::before` (abajo) y el borde no hace falta: lo sustituye la sombra.
-     El motivo del `::before` no es ordered sino de PINTADO: un hijo —aunque sea
-     un pseudo— se pinta SIEMPRE por encima del fondo del propio header, así que
-     ninguna sombra colgada del header puede quedar "debajo" de la banda. Por
-     dentro del `blur` de la sombra se cuela hacia arriba y se ve una sombra
-     interior. Con la banda en su propia capa (z 41) y la sombra en otra (z 40),
-     el sangrado hacia arriba cae debajo de la banda y desaparece. */
+  /* El color del texto **no** transiciona: cambia de golpe junto con el
+     estado de la banda. Si bajara junto con ella habría un tramo con texto
+     claro sobre banda clara (ilegible) — ver DESIGN.md §10. */
+  transition: border-color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+/* El anillo de foco del header: el global es salvia-400, que sobre la banda
+   salvia-200 da 2.12:1 (el indicador de foco pide 3:1 — y sobre la banda
+   anterior, salvia-100, ya daba 2.57:1, o sea que el problema venía de antes
+   y este color lo empeora). Con neutral-700 da 6.52:1 sobre la banda y 14:1
+   sobre la pestaña blanca. En el modo oscuro (diferido) esto tiene que dar la
+   vuelta a un tono claro: ver `docs/drafts.md` (nota de dark mode). */
+.site-header :focus-visible {
+  outline-color: var(--neutral-700);
+}
+
+/* Banda oscura (conmutador de desarrollo y futuro modo oscuro): el botón
+   outlined de la marca ("Entrar / Crear cuenta") no hereda el color del
+   header —su color lo decide una prop del componente— así que hay que
+   pasarlo a claro a mano, o queda salvia sobre salvia. */
+.site-header[data-banda] .site-header__login.button--outlined.button--color-primary {
+  color: #FFFFFF;
+  border-color: rgb(255 255 255 / 48%);
 }
 
 /* La banda. Capa propia para que la sombra quede por debajo (ver arriba).
    La opacidad la maneja `--band-a`: el morph de scroll la escribe inline en el
-   header y `.is-solid` la pone a 1 para touch/snap (donde no hay morph). */
+   header y `.is-solid` la pone a 1 para touch/snap (donde no hay morph).
+
+   Es **translúcida con desenfoque** (como la barra de búsqueda de la
+   referencia): el contenido de abajo se ve, pero suavizado. Dos cuidados:
+
+   1. El desenfoque tiene que **acompañar al `--band-a`**, no estar siempre
+      puesto: con la banda transparente (sobre la foto del hero) un
+      `backdrop-filter` fijo dejaría la foto del hero difuminada detrás del
+      header y el morph dejaría de existir. El radio sube de 0 a 6px en la
+      segunda mitad del morph (`clamp`), cuando la banda ya está casi opaca:
+      antes de eso el desenfoque no se nota y no hace falta pagarlo.
+   2. El desenfoque del fondo se pinta DEBAJO de la banda, así que la
+      elipse de la sombra (z 40) también entra en el desenfoque: por eso la
+      elipse vive fuera de la caja de la banda (cuelga de su borde inferior).
+
+   El hairline del borde inferior va como `inset` de la propia banda: es la
+   línea que separa la barra del contenido, y se apaga con la misma señal
+   (`--band-a`) que la banda. Cuando el panel está abierto, la banda queda
+   tapada y el hairline que se ve es el del panel (abajo). */
 .site-header::before {
   content: '';
   position: absolute;
   inset: 0;
-  background-color: rgb(228 235 225 / var(--band-a, 0));
+  /* El color y la opacidad salen de variables para que el conmutador de
+     desarrollo (`?banda=<clave>`, en `SiteHeader.tsx`) pueda cambiarlos sobre
+     la app real: el preview es un mock y las comparaciones hay que hacerlas en
+     el contexto de verdad. Los valores por defecto son los de la identidad
+     (salvia 200 al 80%).
+
+     `--band-a` es el estado de la barra: 0 = sobre la hero (sin banda) ·
+     1 = scrolleado (banda cristal). La banda **nunca** se superpone a la
+     foto: aparece recién cuando la imagen salió de cuadro, así que puede ser
+     translúcida sin volverse verde turbio. */
+  background-color: rgb(
+    var(--banda-rgb, 203 216 198) / calc(var(--banda-alfa, 0.8) * var(--band-a, 0))
+  );
+  -webkit-backdrop-filter: blur(calc(6px * var(--band-a, 0)));
+  backdrop-filter: blur(calc(6px * var(--band-a, 0)));
+  box-shadow: inset 0 -1px 0 rgb(111 121 107 / calc(0.2 * var(--band-a, 0)));
+  /* La banda entra con 220ms: es una construcción con reloj propio (no atada
+     al scroll), así el header llega terminado aunque el usuario no scrollee
+     más. */
+  transition:
+    background-color 220ms var(--transition-easing-easeInOut),
+    box-shadow 220ms var(--transition-easing-easeInOut);
   z-index: 41;
   pointer-events: none;
 }
@@ -5492,29 +5544,45 @@
    sombras distintas.
 
    Va en z 40, POR DEBAJO de la banda (z 41) y del panel (z 42): así el
-   sangrado del `blur` hacia arriba —que SVG siempre pinta— cae debajo de la
-   superficie y no se ve. Ése es el requisito duro: **una sombra va por debajo
-   de lo que la proyecta, siempre**, y eso sólo se garantiza con capas, porque
-   un hijo del header nunca puede ir por debajo del fondo del header.
+   sangrado hacia arriba cae debajo de la superficie y no se ve. Ése es el
+   requisito duro: **una sombra va por debajo de lo que la proyecta, siempre**,
+   y eso sólo se garantiza con capas, porque un hijo del header nunca puede ir
+   por debajo del fondo del header.
 
-   El rect arranca JUSTO en el borde (`100% + --panel-h`), sin anticiparse: una
-   sombra proyectada cae hacia abajo. El perfil (rect chico + blur) replica el de
-   `--elev-float` del port — pico a ~10px del borde, apagado a ~28px — que es la
-   sombra que el port usa para lo que flota (FAB, toast, barra sticky, accordion
-   expandido). No está en el mismo token porque `--elev-float` lleva `box-shadow`
-   con offset y acá hace falta un rect difuminado (ver `DESIGN.md` §10). */
+   **La elipse** (decisión del usuario, 2026-10-21; la referencia la usa en su
+   barra y en su searchbar): en vez de una banda de sombra difusa a todo el
+   ancho, la sombra la proyecta una **lente** —un óvalo chato con
+   `border-radius: 50%`, de 24px de alto, con 48px de margen a cada lado— que
+   cuelga del borde inferior de lo que se ve. Se lee como una hoja suspendida
+   en vez de una barra pegada, y no llega a los bordes de la ventana.
+
+   La lente no lleva fondo (sólo su `box-shadow`), así que lo que se ve es la
+   sombra. Su posición la sigue el borde visible: el de la banda cerrada o el
+   del panel abierto (`--panel-h`), y su `top` transiciona con el gesto.
+
+   El radio de 6px del desenfoque de la banda (arriba) no toca esta sombra:
+   la lente cuelga FUERA de la caja de la banda, así que no entra en su
+   desenfoque. */
 .site-header::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--panel-h, 0px));
-  height: 18px;
-  background: var(--shadow-soft-color);
-  filter: blur(var(--shadow-soft-blur));
+  /* La lente: 24px de alto, centrada, con 48px de margen a cada lado. */
+  top: calc(100% + var(--panel-h, 0px) - 24px);
+  height: 24px;
+  width: calc(100% - 48px);
+  margin: auto;
+  border-radius: 50%;
+  box-shadow: var(--elev-float);
+  /* La sombra va atada a la banda: si la banda está apagada (el header todavía
+     sobre la foto) no hay nada que proyectar. */
+  opacity: calc(0.48 * var(--band-a, 0));
   z-index: 40;
   pointer-events: none;
-  transition: top var(--panel-dur, 300ms) var(--transition-easing-easeInOut);
+  transition:
+    opacity 200ms var(--transition-easing-easeInOut),
+    top var(--panel-dur, 300ms) var(--transition-easing-easeInOut);
 }
 
 /* Silueta — la pieza única (2026-09-25).
@@ -5534,12 +5602,17 @@
   z-index: 41;
   overflow: visible;
   pointer-events: none;
-  /* La opacidad la escribe el handler de scroll (mismo canal que `morph`):
-     arrancar en 0 evita el destello de barra blanca vacía sobre la foto del
-     hero en el primer pintado. Con el panel abierto no se fuerza 1: el cierre
-     automático (morph < 0.15) ya se encarga de que todo se vaya junto. */
-  opacity: 0;
-}
+     /* La opacidad la escribe el handler de scroll (mismo canal que `morph`):
+        arrancar en 0 evita el destello de barra blanca vacía sobre la foto del
+        hero en el primer pintado. Con el panel abierto no se fuerza 1: el cierre
+        automático (morph < 0.15) ya se encarga de que todo se vaya junto.
+
+        La transición es la **construcción**: el header se arma con reloj
+        propio (220ms) cuando el estado cambia, y no con el scroll — así el
+        header llega terminado aunque el usuario no vuelva a scrollear. */
+     opacity: 0;
+     transition: opacity 220ms var(--transition-easing-easeInOut);
+   }
 
 .site-header__shape path {
   fill: var(--neutral-0);
@@ -5569,7 +5642,7 @@
 }
 
 .site-header.is-solid {
-  color: var(--neutral-900);
+  color: var(--banda-texto, var(--neutral-900));
   /* El fondo de la banda lo pinta `::before` (ver arriba). Cuando no hay morph de
      scroll (touch / reduced-motion) el valor viene de acá. */
   --band-a: 1;
@@ -5657,13 +5730,19 @@
 
 /* El reveal del scroll (fade + subida) va acá adentro para no mover la caja
    que se mide. */
-.site-header__quick-inner {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
+  .site-header__quick-inner {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    /* La construcción: los pills entran con el header (220ms, reloj propio).
+       El `transform` va en un hijo interno (ver abajo): en la caja de afuera
+       rompería la medición de la silueta. */
+    transition:
+      opacity 220ms var(--transition-easing-easeInOut),
+      transform 220ms var(--transition-easing-easeInOut);
+  }
 
 .site-header__pills {
   display: flex;
@@ -5877,7 +5956,9 @@ button:active .broom-icon {
    quedaría dentro del `clip-path` del reveal y saltaría al terminar el gesto. */
 .site-header__panel-inner {
   background-color: var(--neutral-0);
-  border-bottom: 1px solid var(--neutral-200);
+  /* Hairline ALFA (el divisor de la identidad): el panel tapa la banda, así que
+     el borde de abajo es el que separa el overlay del contenido de abajo. */
+  border-bottom: 1px solid var(--line-hairline);
   /* A todo el ancho (decisión del usuario 2026-10-05): el panel es un overlay
      de la banda, no una página, así que no lleva el contenedor de 1280 como la
      fila del header. El `--pad-x` mantiene el aire lateral.

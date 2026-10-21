@@ -31,8 +31,14 @@ const SETTLE_DEBOUNCE_MS = 150;
  */
 const TOP_ALWAYS_UP_RATIO = 0.25;
 const BOTTOM_ALWAYS_DOWN_RATIO = 0.75;
-/** Header fijo: el destino queda pegado debajo (igual que `#explorer.scroll-margin-top`). */
-const EXPLORER_MARGIN_TOP = 64;
+/**
+ * El destino del autoscroll es **el final de la imagen** (decisión del
+ * usuario, 2026-10-21): la pantalla queda con el borde inferior de la hero
+ * justo arriba, y ahí es donde el header aparece (desde el final de la
+ * imagen). Antes el destino era "el explorer pegado debajo del header"
+ * (`explorer.top - 64`), que dejaba al header sin armar al aterrizar.
+ */
+const EXPLORER_MARGIN_TOP = 0;
 /** Movimiento neto mínimo desde el último reposo; debajo, va al más cercano. */
 const DIRECTION_DEAD_ZONE_PX = 8;
 /** Duración máxima de la acomodada (elegante, sin dormirse). */

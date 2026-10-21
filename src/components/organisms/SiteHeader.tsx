@@ -52,6 +52,21 @@ interface SiteHeaderProps {
   session: HeaderSession | null;
 }
 
+/**
+ * Variantes de la banda del header para el conmutador de desarrollo
+ * (`?banda=<clave>`). El color va como triplo RGB porque el CSS lo usa en
+ * `rgb(var(--banda-rgb) / …)`.
+ */
+const BANDAS: Record<string, { rgb: string; a: number; textoClaro: boolean }> = {
+  s50: { rgb: '243 246 241', a: 0.8, textoClaro: false },
+  s100: { rgb: '228 235 225', a: 0.8, textoClaro: false },
+  s200: { rgb: '203 216 198', a: 0.8, textoClaro: false },
+  's200-70': { rgb: '203 216 198', a: 0.7, textoClaro: false },
+  's200-92': { rgb: '203 216 198', a: 0.92, textoClaro: false },
+  blanco: { rgb: '255 255 255', a: 0.8, textoClaro: false },
+  oscuro: { rgb: '32 42 30', a: 0.8, textoClaro: true },
+};
+
 export default function SiteHeader({
   id = 'site-header',
   initialFilters,
@@ -71,58 +86,106 @@ export default function SiteHeader({
   const [coarse, setCoarse] = useState(false);
   const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
-  const rangeRef = useRef(600);
+  /** El borde inferior de la foto (la hero): cuándo el header deja de tenerla detrás. */
+  const bordeFotoRef = useRef(900);
+  /** Cuándo se arma el header (banda + texto oscuro). */
   const sortRef = useRef<HTMLButtonElement | null>(null);
   const quickRef = useRef<HTMLDivElement | null>(null);
   const shapeRef = useRef<SVGPathElement | null>(null);
   const shapeSvgRef = useRef<SVGSVGElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
 
-  // Rango del morph: el header queda 100% sólido ~56px antes del aterrizaje
-  // del CTA/destino (fases separadas: primero aparece el header, después se
-  // aterriza — no todo junto). Medido sobre la hero real (responsive).
+  // **El borde inferior de la hero** es la única referencia del header: desde
+  // ahí (y no antes) el header existe. Antes se medía contra el aterrizaje
+  // del CTA, lo que dejaba la banda encendiéndose encima de la foto (verde
+  // turbio) y al autoscroll aterrizando con el header sin armar.
   useEffect(() => {
     const measure = (): void => {
       const hero = document.getElementById('hero');
       const h = hero !== null ? hero.offsetHeight : window.innerHeight;
-      rangeRef.current = Math.max(200, h - 120);
+      bordeFotoRef.current = h;
       if (typeof window !== 'undefined' && 'matchMedia' in window) {
         setCoarse(window.matchMedia('(hover: none)').matches);
       }
     };
     measure();
+    // La hero se mide **en vivo**: el `ResizeObserver` la re-mide cuando
+    // cambia (contenido, fuentes, viewport), no sólo en el `resize`. Con una
+    // sola medida al montar, el morph corría contra una hero que todavía no
+    // estaba laid out.
+    const hero = document.getElementById('hero');
+    const ro = hero !== null ? new ResizeObserver(measure) : null;
+    if (hero !== null) ro?.observe(hero);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
 
   const smooth = !coarse && reduceMotion !== true;
 
   useEffect(() => {
     const update = (y: number): void => {
-      const range = rangeRef.current;
-      setSolid(y >= range);
-      let m = 0;
-      if (smooth) {
-        const span = 200;
-        m = Math.min(1, Math.max(0, (y - (range - span)) / span));
-      } else {
-        m = y >= range ? 1 : 0;
-      }
-      setMorph(m);
-      // La banda (`.site-header::before`) y la forma se apagan con la misma
-      // señal, y se escriben por DOM y no por `style` de React: `motion` acepta
-      // la custom property en el primer render pero no la actualiza después
-      // (medido: con `prefers-reduced-motion` la banda quedaba invisible —
-      // `is-solid` puesto y `--band-a` clavado en 0).
+      const borde = bordeFotoRef.current;
+      // **El header tiene dos estados y el cambio es un estado, no una rampa**
+      // (el patrón estándar de un header transparente sobre una hero):
+      //  · sobre la hero: sin banda, texto **blanco**;
+      //  · desde el final de la imagen: banda **cristal** (80% + blur) y texto
+      //    **oscuro**.
+      //
+      // El corte es el **borde inferior de la imagen**: en ese instante la
+      // foto deja de estar detrás del header, así que la banda puede ser
+      // cristal (abajo ya hay contenido liso) y el texto puede ser oscuro.
+      //
+      // Y ese mismo punto es adonde landing el autoscroll y el CTA del hero
+      // (`explorer.top`), así que **el header llega siempre terminado** —
+      // nunca a medio construir. La zona del explorer lleva 64px de aire arriba
+      // para que el primer resultado no quede bajo la banda.
+      //
+      // El texto cambia **de golpe** (si bajara junto con la banda habría un
+      // tramo con texto claro sobre banda clara); la banda entra con 150ms.
+      const scrolled = y >= borde;
+      setSolid(scrolled);
+      // La pestaña (la silueta) y su contenido aparecen con la banda.
+      setMorph(scrolled ? 1 : 0);
       const header = headerRef.current;
-      if (header !== null) header.style.setProperty('--band-a', m.toFixed(3));
+      if (header !== null) {
+        header.style.setProperty('--band-a', scrolled ? '1' : '0');
+      }
+      // La pestaña (la silueta) aparece con la banda.
       const svg = shapeSvgRef.current;
-      if (svg !== null) svg.style.opacity = m.toFixed(3);
-    };
+      if (svg !== null) svg.style.opacity = scrolled ? '1' : '0';    };
     update(window.scrollY);
     const unsub = scrollY.on('change', update);
     return unsub;
   }, [scrollY, smooth]);
+
+  /**
+   * Conmutador de color de la banda — **sólo en desarrollo**.
+   *
+   * `?banda=<clave>` cambia el color y la opacidad de la banda sobre la app
+   * real (no un mock): el preview de `/preview/header` es una simplificación
+   * y las comparaciones hay que hacerlas en el contexto de verdad. Las claves
+   * están en `BANDAS`.
+   */
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    const clave = new URLSearchParams(window.location.search).get('banda');
+    const op = clave !== null ? BANDAS[clave] : undefined;
+    if (op === undefined) return;
+    const header = headerRef.current;
+    if (header === null) return;
+    header.style.setProperty('--banda-rgb', op.rgb);
+    header.style.setProperty('--banda-alfa', String(op.a));
+    if (op.textoClaro) {
+      header.style.setProperty('--banda-texto', '#FFFFFF');
+      header.dataset.banda = clave ?? 'oscuro';
+    } else {
+      header.style.removeProperty('--banda-texto');
+      delete header.dataset.banda;
+    }
+  }, []);
 
   /**
    * Pinta la silueta: mide la pestaña real (su ancho es flexible) y escribe el
