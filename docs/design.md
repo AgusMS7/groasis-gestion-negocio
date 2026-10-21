@@ -14,8 +14,13 @@
 > (el contenido anterior, idéntico en valores, se migró 1:1 al paquete el 2026-09-21;
 > el historial completo está en git).
 >
-> - Identidad: Salvia `#4E6347` (marca) + Ámbar `#D97706` (una acción por vista).
+> - Identidad: Salvia `#4E6347` (marca) + Ámbar `#B45F05` (una acción por vista; el
+>   ámbar que lleva texto es siempre el 700 con texto blanco).
 >   El sistema anterior Forest + Terracota sigue **obsoleto**.
+> - La **geometría** (radios, elevación, líneas, capas de estado) sale de la
+>   referencia (Minimal UI Kit / Material UI 5 — el mismo sistema que porta
+>   `showcase-port`); la **identidad** (color, tipografía, palabras) es de
+>   Groasis. Regla: `design-system/groasis/DESIGN.md` §0.
 > - Composición y flujos (UX): `screens.md`. Procedimiento: Skills `groasis-design` /
 >   `groasis-assets`. Cambios de marca confirmados: se editan en el paquete (con
 >   confirmación del usuario) y se re-importan a OpenDesign.

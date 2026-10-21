@@ -1402,3 +1402,233 @@ El paso de completado vive en el modal de registro (no en `/completar-registro`)
 - `window.open` vacío va **antes** del `await signIn(..., { redirect: false })` (después pierde el gesto y el navegador lo bloquea).
 - `/oauth/finish` es pública, sin tenant, sin auth; `proxy.ts` sin cambios.
 - La extracción del stepper (`RegisterStepper` reutilizable, modo `solo-lo-que-falta`) sigue en paralelo y además resuelve review #21 en estructura.
+
+## Decisión: la zona del Explorer es mapa a la izquierda + lista vertical (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisión del usuario, ronda M3)
+
+### Qué se decidió
+
+La zona Explorer se compone de **dos columnas en desktop (≥1024px): el mapa a la IZQUIERDA (46%) y la lista de cards a la derecha (54%)**. El mapa es **sticky** (alto de la ventana menos el header fijo, 64px) y la lista scrollea a su lado: el scroll es el de la página, no un scroll interno. La lista vive en una columna de **640px** anclada a la izquierda de su mitad (en pantallas anchas el sobrante va al mapa). La lista de cards es **vertical en todos los tamaños** (la card es horizontal: foto a la izquierda, contenido a la derecha).
+
+Mientras el mapa no exista (M4), su columna es un **placeholder** con la geometría real (sticky + alto de ventana), para que la lista se mida contra la columna que le va a tocar.
+
+### Por qué se eligió
+
+1. **El mapa a la izquierda mantiene la coherencia con mobile**, donde el mapa va arriba y las cards abajo: en los dos tamaños el mapa es lo primero. Con el mapa a la derecha, el modelo mental se da vuelta entre breakpoints.
+2. **La sincronía card↔pin se lee mejor**: el pin queda a la izquierda de la card que lo acompaña y el ojo va pin→card.
+3. **La lista vertical deja ver más locales por pantalla** que el carrusel horizontal que figuraba antes en la tabla de responsive de `screens.md` — y una card horizontal no entra en un carrusel angosto.
+4. El `id="explorer"` (ancla del CTA "Descubrir ↓" y de la acomodada hero→explorer) pasa a la **zona**, no a la lista: en mobile el destino es el mapa.
+
+### Alternativas evaluadas
+
+1. **Cards a la izquierda, mapa a la derecha** (la convención de Airbnb/Google Maps/Yelp): pone la superficie de conversión primero, pero rompe la continuidad con mobile y da la espalda a la decisión previa de "mapa protagonista" (`decisions.md` #3).
+2. **Mapa como fondo full-bleed con las cards flotando encima** (estilo Airbnb): el mapa queda más protagonista, pero no encaja con la identidad de superficies claras ni con el header fijo; queda para M4 si el mapa real lo pide.
+3. **Mapa en una columna de ancho fijo (px)** en vez de porcentaje: no acompaña al resize ni a los distintos anchos de pantalla.
+
+### Consecuencias
+
+- `ExplorerZone` es el componente de la zona (`components/organisms/explorer/`); el `id` vive ahí y el `Explorer` (la lista) queda presentacional.
+- En M4 el placeholder se reemplaza por Leaflet + OSM y se le suma la sincronía hover card↔pin, que necesita **estado compartido entre las dos columnas**.
+- **Pendiente (siguiente ronda):** la densidad de la card — la card actual mide ~199px de alto y la lista 2060px para 9 locales. Se ajusta después de esta ronda, con la columna ya measuring.
+- `screens.md` §Bloque Explorer y su tabla de responsive quedan actualizados con esta composición.
+
+## Decisión: la geometría sale de la referencia, la identidad es nuestra (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisiones del usuario, ronda de sistema de diseño)
+
+### Qué se decidió
+
+El Minimal UI Kit (Material UI 5) — el mismo sistema que porta `showcase-port` — pasa a ser la **referencia geométrica** del producto: de ahí salen, transcritos 1:1, los radios, la escalera de elevación, las líneas, las capas de estado y la anatomía de la card. La **identidad** (color, tipografía, palabras) sigue siendo de Groasis: nunca se toma el azul `#1877F2`, el violeta `#8E33FF` ni DM Sans/Barlow.
+
+Sobre esa base:
+
+1. **La card es una pieza**: radio **16** (`shape.borderRadius × 2`), **sin borde**, sombra de **dos capas** (contacto `0 0 2px 0 /20%` + halo `0 12px 24px -4px /12%`). La minicard, lo mismo en miniatura, con radio 12.
+2. **La sombra = pieza; la línea = lo que vive dentro de un panel.** El input, el chip, el divisor y los controles del panel se separan con una **línea de alfa** (no con sombra).
+3. **Las líneas son alfa de un neutro**, nunca un paso sólido: divisor 20%, superficie 16% (los valores de la referencia). Sobre blanco, `--line-hairline` da lo mismo que el `neutral-200` que se usaba antes; sobre salvia o ámbar, se adapta. El borde de los **controles** conserva el paso sólido del port (`neutral-400`): su peso está medido en el panel.
+4. **La luz**: las cards proyectan **vertical** (son una hoja sobre la mesa); lo que flota (menú, popover, dialog) proyecta **lateral**, como en la referencia (dropdown `-20px`, dialog `-40px`).
+5. **El ámbar de fondo con texto es siempre el 700** (`#B45F05`) con texto blanco (4.6:1), hover `#8F4A06`, presionado `#6B3808`. Los demás pasos quedan para acentos sin texto (estrellas 500, borde de la card destacada 600, badge 100). **Esto arregla un AA roto**: el CTA del hero era blanco sobre `#D97706` (3.2:1).
+6. **La capa de estado es el color de texto de la superficie** (on-surface) al 8 / 16 / 24% (los alphas de la referencia; la base es nuestra). El mismo hover sirve en un chip salvia, uno ámbar o una fila neutra.
+7. **Una sola retroalimentación por acción**: si el control tiene una animación propia, esa manda y el resto se apaga. El **ripple está siempre**. Los controles genéricos del port no se tocan.
+8. **Los iconos no se dibujan ni son emojis**: Iconify `solar` primero, después los sets del port, después internet. Los que ya están, se quedan.
+
+### Por qué se eligió
+
+- El port y esta referencia son **el mismo sistema** (mismo `shape.borderRadius`, mismo `grey-500`, mismos `customShadows`): no había dos sistemas que conciliar, sino uno solo del que se estaba usando la mitad. Adoptar su geometría **evita el choque** en vez de crearlo.
+- La card con sombra en dos capas (referencia) se lee como una hoja de papel: es la diferencia entre una lista de etiquetas pegadas y una lista de piezas. El radio 16 y el halo de 24px son los que la hacen legible.
+- La línea en alfa es la misma línea sobre cualquier fondo, con el mismo valor: un paso sólido obligaba a elegir un color por superficie.
+- El ámbar 700 con texto blanco además de gustar **cumple** AA donde el 600 no cumplía.
+- La capa de estado con la base on-surface hace que el hover sea el mismo en toda la app, sin excepciones por componente.
+- Una sola retroalimentación por acción: dos ideas en un hover (el barrido + el outline expandiéndose) competían entre sí y ninguna se leía.
+
+### Consecuencias
+
+- Tokens nuevos: `--elev-card`, `--elev-overlay` (el menú y el dropdown comparten valor), `--elev-dialog` con luz lateral, `--line-hairline`, `--line-surface`, `--on-surface-rgb`, `--state-hover/selected/focus`. El paquete (`design-system/groasis/tokens.css`) es el canónico y la app los replica en `globals.css`.
+- El botón con barrido invierte el texto **con el mismo barrido** (un degradado `background-clip: text` que se mueve al mismo ritmo): con el texto blanco fijo, en reposo sería invisible sobre el botón blanco, y con un retardo habría un tramo ilegible.
+- `DESIGN.md` gana §0 (fuentes), §12 (estados), §13 (retroalimentación) y §14 (iconografía); §5, §7, §9 y §10 quedan reescritos.
+- **Pendiente (Ronda B):** el header — banda translúcida 80% con `blur(6px)`, elipse de sombra (inset 48px) que sigue la forma visible y hairline alfa en el borde inferior, conservando el morph M2.
+
+## Decisión: la familia del ámbar es "naranja quemado" (tono 24°) (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisión del usuario, después de comparar en pantalla)
+
+### Qué se decidió
+
+El ámbar de la identidad **cambia de familia**: de la canela (tono 31°, `#B45F05`) a la **naranja quemada (tono 24°)**. Es una familia completa, no un hex: cada paso es el mismo tono con otra luz.
+
+| Paso | Antes | Ahora | Uso |
+| --- | --- | --- | --- |
+| 500 | `#E58614` | `#F67B28` | estrellas de rating |
+| 600 | `#D97706` | `#EF660A` | borde de la card destacada |
+| **700** | `#B45F05` | **`#C45308`** | **botón primario** (texto blanco, 4.58:1) |
+| 800 | `#8F4A06` | `#9A4106` | hover |
+| 900 | `#6B3808` | `#743105` | presionado |
+| 950 | `#452406` | `#5F2904` | sombra de legibilidad sobre el pincel |
+
+Los pasos claros (50/100/200/300/400) se derivan del mismo tono. El **pincel del H1** pasa a ser **máscara con token** (`--amber-700`) en vez de un SVG con el hex congelado: así el pincel sigue al color de la identidad.
+
+### Por qué se eligió
+
+1. **El texto blanco obliga al ámbar a oscurecerse, y oscureciéndolo se volvía canela.** Con el 31° y esa saturación, el bloque se leía como madera. A 24° el mismo nivel de luz se ve **naranja**: es el único que sigue siendo una "chispa" (que es lo que la identidad dice del ámbar: *"one amber spark"*).
+2. **La rampa queda en una sola familia de tono.** La anterior derivaba (el 500 era un naranja claro y el 700 ya era madera); la nueva es un tono con cinco luces, y por eso las estrellas, el borde de la card y el botón leen como el mismo color.
+3. **Con la salvia funciona mejor**: el naranja cálido y el verde apagado son complementarios, y la salvia es lo bastante desaturada como para no pelear. Las familias amarillas (mostaza, ocre) se descartaron porque junto a la salvia dejan de ser "ámbar y salvia" y pasan a ser dos verdes.
+4. El lema ("donde la estética crece") pide calor y vitalidad, no ocre.
+
+### Alternativas evaluadas
+
+1. **Mantener la canela 31°** con texto blanco: cumple AA (4.59:1) pero se ve madera.
+2. **Mantener el 600 con texto oscuro**: el ámbar más vivo, pero el texto deja de ser blanco (el 600 con blanco da 3.19:1 y falla AA para texto normal) y el barrido del "Reservar" pierde la inversión de texto.
+3. **Familias amarillas** (miel 38°, mostaza 42°, ocre 46°, aceitunado 52°): más artesanales, pero apagadas y en competencia con la salvia.
+
+### Consecuencias
+
+- El nombre de los tokens **se mantiene** (`--amber-*`): son identificadores, no descripciones, y el tono exacto de la familia está documentado en `DESIGN.md` §2.
+- El pincel del hero deja de traer el color dentro del SVG (usa máscara + token).
+- La regla del ámbar se mantiene: **el 700 lleva texto blanco; los demás pasos son acentos sin texto**.
+
+*(Decisión tomada sobre el preview `/preview/amber`, que queda como herramienta de comparación.)*
+
+## Decisión: el header adopta el tratamiento de la referencia (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisión del usuario, Ronda B)
+
+### Qué se decidió
+
+El header conserva **todo** su mecanismo (el morph de scroll M2, la silueta
+única, el panel que se abre abajo) y le cambian **tres cosas de superficie**:
+
+1. **La banda es translúcida con desenfoque**: `rgb(228 235 225 / 0.8)` +
+   `backdrop-filter: blur(6px)` (antes: salvia 100 opaco).
+2. **La sombra es una elipse**, no una banda difusa: un óvalo chato
+   (`border-radius: 50%`, 24px de alto, con 48px de margen a cada lado) sin
+   fondo, colgado del borde inferior de lo que se ve. La sombra la proyecta
+   su propio `box-shadow` (`--elev-float` al 48% de opacidad, como en la
+   referencia).
+3. **Un hairline de alfa** (20%) en el borde inferior: el de la banda cuando
+   está cerrada y el del panel cuando está abierto (el panel tapa la banda, así
+   que nunca se ven los dos).
+
+El desenfoque **acompaña al morph**: `blur(calc(6px * clamp(0, (--band-a - .5) * 2, 1)))`.
+No puede ser fijo: con la banda transparente sobre la foto del hero, un
+`backdrop-filter` permanente difuminaría el hero detrás del header y el morph
+dejaría de existir. Sube de 0 a 6px en la segunda mitad del morph, cuando la
+banda ya está casi opaca (antes no se nota y no hace falta pagarlo).
+
+La sombra **sigue la forma visible**: su `top` transiciona con `--panel-h`, así
+que baja del borde de la banda al borde del panel cuando el panel se abre, en
+vez de cruzfade entre dos sombras.
+
+### Por qué se eligió
+
+- Es el mismo criterio que el resto de la ronda: **la geometría de la
+  referencia** (barra translúcida con blur, sombra elíptica, borde de alfa) y
+  **el mecanismo propio** (el morph, la silueta, el panel).
+- La elipse se lee como "hoja suspendida" y no como "barra pegada": la sombra
+  no llega a los bordes de la ventana y el centro se levanta.
+- El desenfoque sólo entra cuando la banda ya tapa: el hero se ve entero.
+
+### Consecuencias
+
+- Los tokens `--shadow-soft-*` quedan sin uso (el header era su único
+  consumidor): se quedan en la identidad como la respuesta para el overlay que
+  se recorte con `clip-path`, que es lo que la regla de §10 sigue diciendo.
+- **Bug encontrado y corregido en la zona (no era del header):** en mobile el
+  mapa sticky de la zona del Explorer quedaba *debajo* de los botones de las
+  cards. Los controles del port (`.button-base`, por el ripple) son
+  `position: relative` y se pintan después que un sticky sin `z-index`. El mapa
+  ahora lleva `z-index: 2` (por encima de esos controles, por debajo del
+  header (50) y del velo del foco (60)).
+
+### El color de la banda (2026-10-21, misma ronda)
+
+La banda es lo único del header que **no** viene de la referencia (allá es un
+gris neutro al 80%): es donde más se nota la piel. Se compararon seis
+variantes sobre contenido real (`/preview/header`) y quedó la **salvia 200
+(`#CBD8C6`) al 80%**, con desenfoque.
+
+Por qué esta y no las otras: la identidad ya dice que la salvia es el color
+dominante y que el header es uno de sus lugares (§1); el ámbar —la única
+acción por vista— destaca más contra el verde que contra una barra oscura; y
+el morph sigue siendo **sutil** (aparece un velo verde claro, no una barra
+negra).
+
+Se descartó la variante oscura (salvia 900 al 80%): no es "el mismo header con
+otro color" —el texto tiene que pasar a claro y el anillo de foco deja de
+verse— y le roba protagonismo a la chispa ámbar. **Esa variante queda
+decidida para el modo oscuro**, que sigue diferido: ver `drafts.md` (nota de
+dark mode).
+
+**Efecto colateral corregido:** el anillo de foco global (salvia 400) daba
+2.12:1 sobre la banda salvia-200, y el indicador de foco pide 3:1 (ya daba
+2.57:1 sobre la banda anterior: el problema venía de antes). El header usa
+ahora `neutral-700` (6.52:1 sobre la banda, 14:1 sobre la pestaña blanca).
+
+### El header: dos estados, y el scroll nunca aterriza a medio construir (2026-10-21)
+
+**Qué se decidió.** El header tiene **dos estados**, no una rampa: *sobre la
+hero* (sin banda, texto blanco) y *scrolleado* (banda cristal 80% + blur 6px,
+texto oscuro). El **corte** es el borde inferior de la imagen: el momento en que
+la hero deja de estar detrás del header. Y el autoscroll, el CTA del hero y
+los anclas apuntan **a ese mismo punto**, así que el header **llega siempre
+terminado** — nunca a medio construir.
+
+Además: la banda y el texto cambian **juntos** (el texto de golpe, la banda en
+220ms), y la zona del explorer lleva **64px de aire** (el alto del header) para
+que el primer resultado no quede bajo la banda.
+
+**La construcción tiene reloj propio, no el del scroll.** Cuando cambia el
+estado, la barra, la pestaña y sus pills se materializan en ~220ms. Atar el "de
+a poco" al scroll (que era como se armaba antes) es lo que obliga al usuario a
+scrollear más para que el header termine — y además **es imposible de hacer
+bien**: una banda clara fundiéndose sobre una foto oscura no tiene ningún
+momento legible. Medido, el texto blanco sobre esa banda pasa de 20.7:1 a
+**1.5:1** a medida que la banda llega a opaca, y el texto oscuro falla por el
+otro lado (1.2:1 al principio): no hay ningún punto de la rampa donde un solo
+color sobreviva. Por eso la banda **sólo existe sobre el contenido** y llega
+terminada.
+
+**Por qué (es el patrón estándar, no una solución ad hoc).** Un header
+transparente sobre una hero tiene dos estados, no un degradado: bajarlos
+juntos produce un tramo con texto claro sobre banda clara (ilegible), y bajarlos
+por separado produce un cambio de color a destiempo. Los patrones que lo
+resuelven (YOOtheme, Astra, el port de referencia) lo cortan **en el borde de
+la hero**, y la regla que los separa de una versión naïve es la que estaba
+faltando: **el destino del scroll tiene que caer en un estado completo** — es el
+mismo bug reportado en Mozilla sobre una animación a medio revelar, y acá
+pasaba: el autoscroll aterrizaba 64px antes de que la banda existiera, así que
+el header llegaba sin banda (blanco) y había que seguir scrolleando para que
+terminara de armarse.
+
+**Medido:**
+
+| | antes | ahora |
+| --- | --- | --- |
+| autoscroll | aterrizaba en 836, **sin banda** | aterriza en 900 **con la banda y el texto oscuro** |
+| banda sobre la foto | translúcida → verde turbio | **no existe**: la banda aparece recién con el contenido |
+| primer resultado | tapado por la banda | completo, con 64px de aire |
+
+**Herramienta:** el conmutador `?banda=<clave>` (`s50`, `s100`, `s200`,
+`s200-70`, `s200-92`, `blanco`, `oscuro`) cambia el color de la banda **sobre
+la app real**, sólo en desarrollo. El preview `/preview/header` es un mock y se
+confundió con la app real (daba una sombra encima de la banda); para comparar,
+el conmutador es el que manda.

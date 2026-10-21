@@ -1783,6 +1783,31 @@ distinto · `0`: panel (a sangre).
 
 ## Faltantes del catálogo (implementados sin asset, a la espera de decisión)
 
+### Mapa de la zona Explorer (2026-10-21)
+
+- **Necesidad:** la columna izquierda de la zona Explorer (46% del ancho en
+  desktop) es el **mapa** — el diferenciador del producto (`decisions.md` #3):
+  pins chicos, minicard al hacer click y sincronía hover card↔pin. Hoy esa
+  columna es un **placeholder** con la geometría real (sticky + alto de
+  ventana) para que la lista de cards se mida contra la columna que le va a
+  tocar.
+- **IDs del catálogo revisados:** el `README.md` de `showcase-port` dice
+  explícitamente *"No porteados: plantillas de páginas completas (dashboards,
+  mail, kanban), **Map**, Markdown y otros extras que requieren red"*. No hay
+  demo, clase ni asset de mapa en las 814 demos. Como referencia de layout
+  se pudieron mirar `foundation/grid.html` (626-627) y `data-display/list.html`
+  (508-513), pero ninguno aporta el mapa.
+- **Por qué no sirve:** el port es un kit de componentes sin red; un mapa
+  necesita tiles, panes y estado de interacción propios.
+- **Propuesta aplicada (placeholder):** `.explorer-zona__mapa` con la caja real
+  (sticky, `100dvh - 64px`, fondo `neutral-100`, hairline a la derecha) y una
+  nota chica "Mapa · M4". **Sin asset, sin export.**
+- **Decisión pendiente del usuario (M4):**Leaflet + OSM con el pin de la
+  identidad (`DESIGN.md` §5: pin salvia normal, pin ámbar recomendado) y la
+  minicard que ya existe (`TenantMinicard`). Queda abierta la interacción del
+  pin: si se hace click sobre el pin o sobre la minicard, y si el mapa se
+  puede arrastrar fuera del área de resultados ("buscar en esta zona").
+
 ### Campo `readOnly` en el `TextField` (2026-10-10)
 
 - **Necesidad:** el alta por OAuth muestra el paso "Tu nombre" con el nombre **ya
@@ -1820,4 +1845,12 @@ distinto · `0`: panel (a sangre).
 
 ## Nota — Dark mode y tokens (diferido 2026-10-16)
 
-El código relacionado con dark mode (`ThemeToggle`, `use-theme`, `theme.ts`, `[data-theme='dark']` en `globals.css`) fue eliminado del working tree en esta ronda por decisión del usuario (`.review/ui-m0-m2-...md` hallazgo #12, `diferido`). Se retoma en ronda posterior con la identidad oscura completa: tokens de color invertidos (`design-system/groasis/tokens.css`), sombras ajustadas (`DESIGN.md` §10), contraste verificado (`danger-soft`/`danger-text`) y toggle funcional (`SiteHeader`). La documentación (`docs/progress.md`, `docs/decisions.md`) registra que pertenece a otra ronda; no es un hallazgo bloqueante del cierre de esta revisión.
+El código relacionado con dark mode (`ThemeToggle`, `use-theme`, `theme.ts`, `[data-theme='dark']` en `globals.css`) fue eliminado del working tree en esta ronda por decisión del usuario (`.review/ui-m0-m2-...md` hallazgo #12, `diferido`). Se retoma en ronda posterior con la identidad oscura completa: tokens de color invertidos (`design-system/groasis/tokens.css`), sombras ajustadas (`DESIGN.md` §10), contraste verificado (`danger-soft`/`danger-text`) y toggle funcional (`SiteHeader`).
+
+**Lo que ya está decidido para cuando vuelva** (decisión del usuario, 2026-10-21):
+
+- **La banda del header en oscuro es salvia 900 (`#202A1E`) al 80% con `blur(6px)`** — la "opción 6" del preview `/preview/header`. Es la variante que el usuario descartó para el modo claro por ser demasiado rotunda, y es justo la que corresponde al modo oscuro: el header pasa a texto claro (logo, botón "Entrar", icono de orden) y la pestaña blanca —la silueta— popa sobre el fondo oscuro.
+- **El anillo de foco del header tiene que dar la vuelta**: hoy es `neutral-700` (para la banda clara salvia-200, 6.52:1); sobre la banda oscura necesita un tono claro.
+- La elipse de sombra y el hairline se mantienen igual (ya son "de la referencia").
+
+La comparación completa (6 variantes de la banda, con la pestaña y el contenido reales) queda en `/preview/header`, que sigue viva para cuando se retome. La documentación (`docs/progress.md`, `docs/decisions.md`) registra que pertenece a otra ronda; no es un hallazgo bloqueante del cierre de esta revisión.
