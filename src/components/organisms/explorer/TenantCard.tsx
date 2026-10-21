@@ -193,7 +193,10 @@ export function TenantCard({
             className="button--sweep"
             onClick={() => onReservar?.(card)}
           >
-            Reservar
+            {/* El label va en su propio span: el barrido invierte el color del
+                texto con un degradado que se mueve con la pintura (si el texto
+                fuera un nodo suelto no se podría pintar). Ver `port.css`. */}
+            <span className="button--sweep__label">Reservar</span>
           </Button>
         </div>
       </div>

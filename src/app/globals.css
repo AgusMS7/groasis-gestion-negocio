@@ -28,17 +28,22 @@
   --sage-950: #141B13;
 
   /* Ámbar (una acción por vista) */
-  --amber-50:  #FEF7EC;
-  --amber-100: #FDEBD0;
-  --amber-200: #FBD5A0;
-  --amber-300: #F7B966;
-  --amber-400: #F09A33;
-  --amber-500: #E58614;
-  --amber-600: #D97706;
-  --amber-700: #B45F05;
-  --amber-800: #8F4A06;
-  --amber-900: #6B3808;
-  --amber-950: #452406;
+  /* Ámbar — familia "naranja quemado" (tono 24°), elegida 2026-10-21.
+     Una sola familia de tono: cada paso es el mismo tono con otra luz, así que
+     las estrellas, el borde de la card, el botón, el hover y el presionado
+     leen como un mismo color. El 700 (#C45308) es el que lleva texto blanco
+     (4.58:1, AA). */
+  --amber-50:  #FFFAF8;
+  --amber-100: #FDE3D2;
+  --amber-200: #FBCAA9;
+  --amber-300: #FAAE7B;
+  --amber-400: #F89452;
+  --amber-500: #F67B28;
+  --amber-600: #EF660A;
+  --amber-700: #C45308;
+  --amber-800: #9A4106;
+  --amber-900: #743105;
+  --amber-950: #5F2904;
 
   /* Neutros (tinte salvia) */
   --neutral-0:   #FFFFFF;
@@ -61,45 +66,70 @@
   --focus-ring: var(--sage-400);
 
   /* ─── Shape (DESIGN.md §9) ────────────────────────────────────────────
-     Escala del port transcrita: todo es múltiplo de `--radius-sm` (8px,
-     el `--shape-border-radius` del port). DOS FAMILIAS, que no se mezclan:
+     Escala transcrita 1:1 de la referencia: todo es múltiplo de
+     `--radius-sm` (8px, el `--shape-border-radius` del port). DOS FAMILIAS,
+     que no se mezclan:
        · control (lo que se aprieta) → pastilla = alto/2, o `--radius-sm`
        · superficie (lo que contiene) → múltiplo de 8: 8 / 12 / 16
      No inventar radios: si no está en esta lista, es un número nuevo. */
-  --radius-xs: 6px;      /* 8 × 0.75 · ítem de menú, action de toast */
+  --radius-xs: 6px;      /* 8 × 0.75 · badge, ítem de menú, action de toast */
   --radius-sm: 8px;      /* BASE · botón (todos los tamaños), input, paper */
   --radius-md: 10px;     /* "medium" del port · chip/button medianos, select */
-  --radius-lg: 12px;     /* 8 × 1.5 · superficie con forma de card, pestaña */
-  --radius-xl: 16px;     /* 8 × 2 · dialog, card, Chip 32/2 */
+  --radius-lg: 12px;     /* 8 × 1.5 · superficie chica, slider, minicard */
+  --radius-xl: 16px;     /* 8 × 2 · CARD, dialog */
   --radius-pill: 999px;  /* control pastilla (implementa la regla alto/2) */
   --radius-full: 50%;    /* círculo · avatar, icon-button, dot */
 
   /* ─── Elevation (DESIGN.md §10) ───────────────────────────────────────
-     El port viene PLANO: apaga las sombras y usa anillo de 1px para lo que
-     está en el flujo. Sólo flota lo que de verdad tapa contenido. Geometría
-     del port, con la piel Groasis que ya tenía el bloque Dialog: el gris
-     `145 158 171` del port pasa al neutral `26 31 26` (más denso).
+     Geometría de la referencia (ver DESIGN.md §0), con la piel Groasis: el
+     gris frío de la referencia (`rgba(145 158 171 / …)`) pasa al neutral
+     `26 31 26` (más denso).
 
      OJO — dos tokens con el mismo número y geometría distinta, porque sirven
      para cosas distintas: `--elev-float` tiene TRES longitudes (sin spread,
      ni siquiera un `0` explícito) porque es la que se puede aplicar con
-     `drop-shadow()` a una forma no rectangular; ver §10. */
+     `drop-shadow()` a una forma no rectangular; ver §10.
+
+     LA LUZ: las superficies en el flujo (las cards) proyectan vertical —son
+     una hoja sobre la mesa—; lo que flota (menú, popover, dialog) la proyecta
+     **lateral**, como en la referencia. */
   --ring-hairline: 0 0 0 1px var(--neutral-200);
   --elev-hairline: 0 1px 4px rgb(26 31 26 / 30%);            /* port z1 */
+  --elev-card: 0 0 2px 0 rgb(26 31 26 / 20%),
+                0 12px 24px -4px rgb(26 31 26 / 12%);        /* card: contacto + halo */
   --elev-float: 0 8px 16px rgb(26 31 26 / 25%);             /* port customShadows-z8 · 3 longitudes */
-  --elev-menu: 0 8px 24px -4px rgb(26 31 26 / 25%);         /* port shadows-8 · menú, popover */
-  --elev-dropdown: 0 12px 32px -8px rgb(26 31 26 / 25%);     /* port dropdown · select, autocomplete, datepicker */
-  --elev-dialog: 0 24px 64px -12px rgb(26 31 26 / 35%);      /* port dialog · modal */
+  --elev-menu: 0 0 2px 0 rgb(26 31 26 / 24%),
+                -20px 20px 40px -4px rgb(26 31 26 / 24%);   /* luz lateral · menú, popover */
+  --elev-dropdown: 0 0 2px 0 rgb(26 31 26 / 24%),
+                -20px 20px 40px -4px rgb(26 31 26 / 24%);   /* luz lateral · select, autocomplete, datepicker */
+  --elev-dialog: -40px 40px 80px -8px rgb(0 0 0 / 24%);     /* luz lateral · modal */
 
   /* Sombra de borde blando, para superficies cuyo contenedor se recorta con
      `clip-path`: el `box-shadow` del propio elemento SE RECORTA (spec), así que
      un overlay animado no puede usar `box-shadow` sin que la sombra salte al
      terminar el gesto. Se implementa como un pseudo-elemento con `filter: blur()`
-     — mismo carácter que `--elev-float`, un punto más suave y con más caída: es
-     la sombra de una banda de 64px, no la de un popover chico, y con la misma
-     densidad de `--elev-float` se leía como una mancha. */
+     — mismo carácter que `--elev-float`, un punto más suave y con más caída.
+     (El header ya no lo usa: ahora lleva la lente de la referencia; el token
+     queda para el overlay que se recorte con `clip-path`.) */
   --shadow-soft-color: rgb(26 31 26 / 18%);
   --shadow-soft-blur: 14px;
+
+  /* ─── Líneas (DESIGN.md §5) ────────────────────────────────────────────
+     Todo borde es ALFA de un neutro, no un paso sólido: el mismo valor
+     sirve sobre blanco, salvia o ámbar. Sobre blanco, `--line-hairline` da
+     lo mismo que `neutral-200` (el paso sólido que se usaba antes). */
+  --line-hairline: rgb(111 121 107 / 20%);   /* divisor · campos, chips, separadores */
+  --line-surface:  rgb(111 121 107 / 16%);   /* superficie con contorno · paper outlined */
+
+  /* ─── Estados (DESIGN.md §12) ──────────────────────────────────────────
+     La capa de estado es el COLOR DE TEXTO de la superficie (on-surface), al
+     8 / 16 / 24%: el mismo hover sirve en un chip salvia, ámbar o neutro.
+     Para una superficie con otro color de texto, se redefine
+     `--on-surface-rgb` en esa superficie. */
+  --on-surface-rgb: 26 31 26;
+  --state-hover:    rgb(var(--on-surface-rgb) / 8%);
+  --state-selected: rgb(var(--on-surface-rgb) / 16%);
+  --state-focus:    rgb(var(--on-surface-rgb) / 24%);
 
   /* ─── Motion feedback (DESIGN.md §11, canónico en
      `design-system/groasis/tokens.css`) ──────────────────────────────

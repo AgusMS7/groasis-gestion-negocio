@@ -353,7 +353,7 @@
 
 .chip--clickable:focus-visible,
 .chip--deletable:focus-visible {
-  background-color: rgba(145 158 171 / 20%);
+  background-color: rgb(111 121 107 / 20%);
 }
 
 .chip--clickable:active {
@@ -724,8 +724,8 @@
   min-width: 0;
   width: 100%;
   border-radius: 12px;              /* shape.borderRadius 8 * 1.5 */
-  background-color: rgba(145 158 171 / 4%);
-  box-shadow: 0 0 0 1px rgba(145 158 171 / 16%);
+  background-color: rgb(111 121 107 / 4%);
+  box-shadow: 0 0 0 1px var(--line-surface);
 }
 
 .chip-card__title {
@@ -739,7 +739,7 @@
   color: var(--neutral-900);
   border-radius: 16px;              /* shape.borderRadius * 2 */
   background-color: #FFFFFF;
-  border: solid 1px rgba(145 158 171 / 24%);
+  border: solid 1px rgb(111 121 107 / 24%);
   font-size: 12px;                  /* caption.fontSize */
   font-weight: 500;                 /* fontWeightSemiBold */
 }
@@ -993,7 +993,7 @@
 
 /* El extract usa borderColor: alpha(..., outlined.border .48) */
 .button--outlined.button--color-inherit {
-  border-color: rgba(145 158 171 / 48%); /* alpha(grey[500], .48) */
+  border-color: rgb(111 121 107 / 48%); /* alpha(neutral[500], .48) */
 }
 
 .button--outlined.button--color-primary {
@@ -1045,7 +1045,7 @@
 }
 
 .button--outlined.button--color-inherit:hover {
-  background-color: rgba(145 158 171 / 8%); /* alpha(grey[500], hoverOpacity) */
+  background-color: var(--state-hover); /* la capa de estado del sistema (8%) */
 }
 
 /* disabled outlined (asset): color action.disabled + border 1px solid
@@ -1101,7 +1101,7 @@
 }
 
 .button--text.button--color-inherit:hover {
-  background-color: rgba(145 158 171 / 8%);
+  background-color: var(--state-hover);
 }
 
 /* disabled text (asset): solo la regla base color action.disabled */
@@ -1114,8 +1114,8 @@
    ========================================================================== */
 .button--soft.button--color-inherit {
   --soft-color: inherit;
-  --soft-bg: rgba(145 158 171 / 16%); /* soft.bg */
-  --soft-hover-bg: rgba(145 158 171 / 32%); /* soft.hoverBg */
+  --soft-bg: rgb(111 121 107 / 16%); /* soft.bg */
+  --soft-hover-bg: rgb(111 121 107 / 32%); /* soft.hoverBg */
 }
 
 .button--soft.button--color-white {
@@ -1703,7 +1703,7 @@
 /* inherit → borderColor shared.buttonOutlined (rgba 145 158 171 / 32%):
    reemplaza el 24% en TODOS los lados (el visible es el del separador) */
 .button-group--soft.button-group--color-inherit .button-group__grouped {
-  border-color: rgba(145 158 171 / 32%);
+  border-color: rgb(111 121 107 / 32%);
 }
 
 /* el separador (oi): solo un lado con ancho 1px */
@@ -4050,12 +4050,19 @@
   background-color: var(--sage-50);
 }
 
-/* Boton CTA ambar (unica accion principal por vista) */
+/* Boton CTA ambar (unica accion principal por vista).
+   El ambar de fondo con texto es SIEMPRE el 700 (#C45308) con texto blanco:
+   el 600 con blanco daba 3.2:1 (falla AA) y el 700 da 4.58:1. El 600 queda
+   para acentos sin texto (estrellas, borde de la card destacada). */
 .button--contained.button--color-amber {
-  --variant-color: var(--neutral-900);
-  --variant-bg: var(--amber-600);
-  --variant-hover-bg: var(--amber-500);
+  --variant-color: #FFFFFF;
+  --variant-bg: var(--amber-700);
+  --variant-hover-bg: var(--amber-800);
   --variant-hover-shadow: none;
+}
+
+.button--contained.button--color-amber:active {
+  --variant-bg: var(--amber-900);
 }
 
 /* Boton secundario soft salvia */
@@ -4091,9 +4098,11 @@
   --IconButton-hoverBg: rgba(78 99 71 / 8%);
 }
 
-/* Autocomplete: popper con borde (la sombra del port se anuló), chips salvia */
+/* Autocomplete: popper con borde (la sombra del port se anuló), chips salvia.
+   El borde es ALFA: el popper vive sobre la foto del hero y sobre el panel, y
+   un paso sólido se ve distinto en cada fondo. */
 .autocomplete__paper {
-  border: 1px solid var(--neutral-200);
+  border: 1px solid var(--line-surface);
   background-color: var(--neutral-0);
 }
 .autocomplete__chip {
@@ -4187,9 +4196,14 @@
   position: relative;
 }
 
-/* Resaltado pincelada del H1 (asset brush.svg del usuario, ya en Ámbar 600):
-   barrido de izquierda a derecha al cargar. Clásico estilo marcador: pincel
-   sólido + texto blanco (vale para texto grande) + leve inclinación a mano. */
+/* Resaltado pincelada del H1 (asset brush.svg del usuario, dibujado en el
+   tono del sistema): barrido de izquierda a derecha al cargar. Clásico estilo
+   marcador: pincel sólido + texto blanco (vale para texto grande) + leve
+   inclinación a mano.
+
+   El pincel va como MÁSCARA, no como fondo: así su color es el token
+   (`--amber-700`) y no un hex congelado dentro del SVG. Cuando el tono de la
+   familia cambia, el pincel cambia con él. */
 .hero-mark {
   position: relative;
   display: inline-block;
@@ -4203,8 +4217,10 @@
   z-index: 1;
   /* Excepción puntual (decisión usuario): el H1 es el único momento editorial
      de la vista y el blanco sobre ámbar vibra en los bordes; sombra mínima
-     solo por legibilidad, no decorativa. El resto de los textos sin sombra. */
-  text-shadow: 0 1px 10px rgba(69 36 6 / 30%);
+     solo por legibilidad, no decorativa. El resto de los textos sin sombra.
+     La sombra es el ámbar 950 de la familia: el mismo tono, en su paso más
+     oscuro. */
+  text-shadow: 0 1px 10px rgb(95 41 4 / 30%);
 }
 
 .hero-mark::before {
@@ -4213,7 +4229,9 @@
   /* Sin sangrado superior: en mobile el H1 va en 2 líneas y el -18% de arriba
      invadía "Encontrá tu lugar." (2026-09-23). Laterales/inferior intactos. */
   inset: 0 -22% -32%;
-  background: url(/images/brush.svg) left center / 100% 100% no-repeat;
+  background-color: var(--amber-700);
+  -webkit-mask: url(/images/brush.svg) left center / 100% 100% no-repeat;
+  mask: url(/images/brush.svg) left center / 100% 100% no-repeat;
   transform: rotate(-1.5deg);
   animation: hero-mark-wipe 0.7s ease-out 0.25s backwards;
 }
@@ -4253,8 +4271,8 @@
 }
 
 /* CTA Descubrir como 4° segmento de la barra (decisión usuario): columna
-   Ámbar 600 (#D97706) + texto blanco (excepción de contraste decidida por
-   vos) + flecha en V abajo. En hover se oscurece y la flecha hace el guiño
+   Ámbar 700 (#C45308) + texto blanco (4.58:1, AA) + flecha en V abajo.
+   En hover se oscurece y la flecha hace el guiño
    + barrido. Desktop: remate derecho de la barra; mobile: base full-width
    (el grid la apila). El grid estira la celda a la altura de la fila. */
 .hero-cta {
@@ -4268,7 +4286,9 @@
   min-height: 110px;
   padding: 20px 16px;
   overflow: hidden;
-  background-color: var(--amber-600);
+  /* El ámbar de fondo con texto es siempre el 700 (#C45308): con el 600 el
+     texto blanco daba 3.2:1 (falla AA). Con el 700 da 4.58:1. */
+  background-color: var(--amber-700);
   color: #FFFFFF;
   /* EXCEPCIÓN NOMBRADA al radio (§9 DESIGN.md): el CTA del hero es un BLOQUE,
      no un botón — se apoya contra el borde de la caja del hero y su silueta la
@@ -4449,7 +4469,7 @@
    navegador pegue el :hover tras el tap. Desktop intacto. */
 @media (hover: none) {
   .hero-cta:hover {
-    background-color: var(--amber-600);
+    background-color: var(--amber-700);
   }
 
   .hero-cta:hover .hero-cta__text,
@@ -4837,8 +4857,13 @@
      chico del círculo pendiente sigue siendo una cifra, no una mancha. */
   --palette-text-disabled: var(--neutral-500);
   --palette-divider: var(--neutral-200);
-  --palette-action-hover: var(--sage-50);
-  --palette-action-focus: var(--sage-100);
+  /* Las capas de estado son las del sistema: el color de texto de la
+     superficie al 8 / 16 / 24% (DESIGN.md §12). El port las trae en alfa de
+     su gris 500; acá son las nuestras, para que el hover de un item de menú
+     sea EXACTAMENTE el mismo que el de un chip o el de una fila. */
+  --palette-action-hover: var(--state-hover);
+  --palette-action-selected: var(--state-selected);
+  --palette-action-focus: var(--state-focus);
   --palette-action-active: var(--neutral-500);
   --palette-action-disabled: var(--neutral-300);
   --palette-action-disabledOpacity: 0.38;
@@ -6472,7 +6497,7 @@ button:active .broom-icon {
 }
 
 .spinbox__step:hover:not(:disabled) {
-  background-color: var(--sage-50);
+  background-color: var(--state-hover);
   color: var(--sage-700);
 }
 
@@ -6876,7 +6901,7 @@ button:active .broom-icon {
 }
 
 /* La primaria del panel, con la variante de texto blanco de la identidad:
-   `#FFFFFF` sobre `#B45F05` = 4.6:1 (AA). Sobre el ámbar 600 (`#D97706`) el
+   `#FFFFFF` sobre `#C45308` = 4.58:1 (AA). Sobre el ámbar 600 (`#EF660A`) el
    blanco da 3.2:1 y sólo valdría para texto grande, así que el fondo baja un
    tono. Es la misma palanca que documenta `DESIGN.md §4`.
    Los `--variant-*` los define el port en `.button--contained.button--color-amber`
@@ -6930,9 +6955,9 @@ button:active .broom-icon {
   /* Plano por defecto (identidad): los papers del port anulan su sombra
      (`box-shadow: none`) y la separación la hace el borde, como en el desplegable
      del campo. Una sombra aquí además se recortaría con el `clip-path` del
-     reveal del header. */
-  border: 1px solid var(--neutral-200);
-  border-radius: 10px;
+     reveal del header. El borde es ALFA (mismo valor sobre cualquier fondo). */
+  border: 1px solid var(--line-hairline);
+  border-radius: var(--radius-md);
   transform-origin: top center;
   animation: day-pop-in var(--transition-duration-enteringScreen) var(--transition-easing-easeOut);
 }
@@ -7087,9 +7112,13 @@ button:active .broom-icon {
 }
 
 /* El ancla no queda tapada por el header fijo (64px, pegado: sin aire que
-   muestre un resto de la hero entre header y explorer). */
+   muestre un resto de la hero entre header y explorer).
+   El margen es 0 a propósito: el CTA del hero y el scroll assistido llevan la
+   pantalla **al final de la imagen** (decisión del usuario, 2026-10-21), que es
+   donde el header se construye. Con 64 el destino era 64px antes de la
+   imagen y el header se armaba tarde. */
 #explorer {
-  scroll-margin-top: 64px;
+  scroll-margin-top: 0;
 }
 
 /* ==========================================================================
@@ -7122,7 +7151,7 @@ button:active .broom-icon {
   outline: 0;
   pointer-events: auto;
   background-color: var(--palette-background-paper);
-  border-radius: var(--shape-border-radius);
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadows-8);
   color: var(--palette-text-primary);
 }
@@ -7152,7 +7181,7 @@ button:active .broom-icon {
   width: 14px;
   height: 14px;
   background-color: var(--palette-background-paper);
-  border: solid 1px rgba(145 158 171 / 12%);
+  border: solid 1px rgb(111 121 107 / 12%);
   border-bottom-left-radius: 3.5px;
   border-bottom-right-radius: 0;
   clip-path: polygon(0% 0%, 100% 100%, 0% 100%);
@@ -7167,7 +7196,7 @@ button:active .broom-icon {
   border: 0;
   padding: 0;
   cursor: pointer;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
 }
 
 /* Lista del desplegable dentro del popover: los items conservan el estilo del
@@ -7991,7 +8020,9 @@ button:active .broom-icon {
   align-items: baseline;
   gap: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--neutral-200);
+  /* Línea de divisor: ALFA de un neutro (no un paso sólido) — el mismo valor
+     funciona sobre cualquier fondo (DESIGN.md §5). */
+  border-bottom: 1px solid var(--line-hairline);
 }
 
 .fit-divider__titulo {
@@ -8015,13 +8046,18 @@ button:active .broom-icon {
   gap: 16px;
   padding: 16px;
   background-color: var(--neutral-0);
-  border: 1px solid var(--neutral-200);
-  border-radius: var(--radius-lg);
+  /* La card es una SUPERFICIE-PIEZA: radio de la referencia (16 = base × 2),
+     sombra de dos capas (contacto + halo) y **sin borde** — el borde lo
+     reemplazan las capas de la sombra (DESIGN.md §5 y §10). */
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elev-card);
 }
 
+/* La destacada se marca con el borde superior ámbar (acento sin texto: el
+   ámbar de fondo con texto es el 700; este es decorativo y va en 600). */
 .tenant-card[data-destacada='si'] {
   border-top: 3px solid var(--amber-600);
-  padding-top: 14px;
+  padding-top: 13px;
 }
 
 .tenant-card__foto {
@@ -8096,7 +8132,7 @@ button:active .broom-icon {
   flex: 0 0 auto;
   padding: 2px 8px;
   border: 1px solid var(--amber-200);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background-color: var(--amber-100);
   color: var(--amber-800);
   font-size: 12px;
@@ -8190,7 +8226,24 @@ button:active .broom-icon {
 /* --- El botón con barrido ámbar ------------------------------------------
    El botón de reservar es OUTLINE en reposo: el ámbar no está pintado (la
    vista no se carga de ámbar). Al hover (o al foco) el ámbar BARRIDO entra
-   desde la izquierda y el texto —oscuro— se lee igual sobre él (5.3:1).
+   desde la izquierda y **el texto se invierte con el mismo barrido**: el
+   degradado del label se mueve al mismo ritmo que la pintura, así el texto
+   pasa de oscuro a blanco JUSTO donde llega el ámbar. Sin eso, el texto
+   blanco quedaría invisible sobre el fondo blanco del botón en reposo.
+
+   Por qué el degradado y no un cambio de color con retardo: al retardo
+   habría un tramo con texto blanco sobre la parte todavía blanca del
+   botón (ilegible). El degradado no tiene ese tramo.
+
+   **Una sola retroalimentación** (DESIGN.md §13): el barrido manda. Por eso
+   el hover **no** cambia el color del borde (antes lo hacía: eram dos ideas
+   en el mismo hover). El `color` del botón sí pasa a blanco en hover, pero
+   sólo alimenta al ripple (que usa `currentColor`): el texto lo pinta el
+   degradado, no el `color`.
+
+   El ámbar es el 700 (#C45308) porque el texto va blanco: el 600 con blanco
+   daba 3.2:1 (falla AA) y el 700 da 4.58:1.
+
    Reglas: el hover sólo en punteros finos (en touch el `:hover` queda pegado),
    paridad con `:focus-visible`, y sin barrido con movimiento reducido. */
 
@@ -8201,6 +8254,32 @@ button:active .broom-icon {
   color: var(--neutral-800);
   border-color: var(--neutral-300);
   background-color: transparent;
+  /* El tono del barrido es una variable: el preview de ámbar la cambia por
+     opción para poder compararlos en la pantalla real. */
+  --sweep-fill: var(--amber-700);
+}
+
+/* El texto: degradado de dos mitades (blanco | oscuro) sobre un fondo del
+   doble de ancho. La posición del fondo va del 100% (se ve la mitad oscura:
+   texto oscuro en reposo) al 0% (se ve la mitad blanca: texto blanco). Al
+   moverse, la frontera entre las dos mitades recorre el texto de izquierda a
+   derecha, que es justo el orden en que entra el ámbar. */
+.button--sweep__label {
+  color: var(--neutral-800);
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff 50%,
+    var(--neutral-800) 50%,
+    var(--neutral-800) 100%
+  );
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: background-position 250ms var(--transition-easing-easeOut);
 }
 
 .button--sweep::before {
@@ -8209,7 +8288,7 @@ button:active .broom-icon {
   inset: 0;
   z-index: -1;
   width: 0;
-  background-color: var(--amber-600);
+  background-color: var(--sweep-fill);
   transition: width 250ms var(--transition-easing-easeOut);
 }
 
@@ -8218,15 +8297,30 @@ button:active .broom-icon {
   .button--sweep:focus-visible::before {
     width: 100%;
   }
+
+  .button--sweep:hover .button--sweep__label,
+  .button--sweep:focus-visible .button--sweep__label {
+    background-position: 0 0;
+  }
 }
 
+/* El outlined del port, en hover, pone el borde en `currentColor` y le agrega
+   un anillo de 0.75px: el "outline se expande". Acá manda el barrido (una
+   sola retroalimentación), así que el outline se apaga: sin anillo, sin
+   cambio de borde y sin la capa de fondo del port. El `color` sí pasa a
+   blanco, pero sólo alimenta al ripple (que usa `currentColor`): el texto lo
+   pinta el degradado del label. */
 .button--sweep:hover,
 .button--sweep:focus-visible {
-  border-color: var(--amber-600);
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: #ffffff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button--sweep::before {
+  .button--sweep::before,
+  .button--sweep__label {
     transition: none;
   }
 }
@@ -8357,7 +8451,10 @@ button:active .broom-icon {
 /* --- La minicard (la consumirá el mapa en M4) -----------------------------
    Preview de pin: la mitad superior de la card menos lo interactivo. Entera
    es un botón (regla 2.a), sin foto (a 180–300px se comería el nombre) y sin
-   rating (no es lo que se compara en un preview). */
+   rating (no es lo que se compara en un preview).
+
+   Es una card en miniatura: sombra de card, radio 12 (a 220px el 16 se ve
+   grande) y **sin borde** (el mismo criterio que la card: la sombra separa). */
 .tenant-minicard {
   display: flex;
   flex-direction: column;
@@ -8367,15 +8464,19 @@ button:active .broom-icon {
   padding: 12px;
   text-align: left;
   background-color: var(--neutral-0);
-  border: 1px solid var(--neutral-200);
   border-radius: var(--radius-lg);
+  box-shadow: var(--elev-card);
   color: var(--neutral-900);
   font-family: var(--font-body);
   cursor: pointer;
+  transition: background-color 150ms var(--transition-easing-easeOut);
 }
 
+/* Hover: la capa de estado (8% del color de texto de la superficie). Se
+   mezcla con el blanco de la card en vez de superponerse: la minicard vive
+   sobre el mapa y su fondo tiene que seguir siendo opaco. */
 .tenant-minicard:hover {
-  border-color: var(--sage-400);
+  background-color: color-mix(in srgb, var(--neutral-900) 8%, var(--neutral-0));
 }
 
 .tenant-minicard__fila {
