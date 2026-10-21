@@ -54,10 +54,10 @@ Estos principios guían el diseño de todas las pantallas:
 │ + barra específica colapsable                   │
 ├─────────────────────────────────────────────────┤
 │ EXPLORER (protagonista)                         │
-│ Mapa (Leaflet+OSM)  │ Cards horizontal          │
-│ pins + minicards    │ Recomendada / Coincid. /  │
-│                     │ Parcial / Seguir explor.  │
-│                     │ + [Mostrar más]           │
+│ Mapa (Leaflet+OSM)  │ Cards (lista vertical)    │
+│ pins + minicards    │ Coincid. total/parcial/   │
+│ sticky · 46%        │ Seguir explor. + [Mostrar │
+│                     │ más]                      │
 ├─────────────────────────────────────────────────┤
 │ B2B (Groasis para tu negocio) + FOOTER          │
 └─────────────────────────────────────────────────┘
@@ -204,12 +204,30 @@ solo replace). Las pills de la pestaña reflejan lo aplicado.
 
 ### Bloque Explorer: mapa + cards
 
+**Composición de la zona (decisión del usuario, 2026-10-21):** en desktop la
+zona es de **dos columnas: el mapa a la IZQUIERDA (46%) y la lista de cards a la
+derecha (54%)**. El mapa es **sticky** (alto de la ventana menos el header fijo)
+y la lista scrollea a su lado: el scroll es el de la página, no un scroll
+interno. La lista vive en una columna de **640px** anclada a la izquierda de su
+mitad (en pantallas anchas el sobrante va al mapa).
+
+Por qué el mapa a la izquierda y no a la derecha: es el orden que ya
+definía este documento y **mantiene la coherencia con mobile**, donde el mapa
+va ARRIBA y las cards abajo — en los dos tamaños el mapa es lo primero. La
+sincronía card↔pin también se lee mejor con el pin a la izquierda de la card.
+
+**La lista de cards es VERTICAL en todos los tamaños.** La card es horizontal
+(foto a la izquierda, contenido a la derecha); lo que es vertical es la lista.
+Se descarta el carrusel horizontal de cards que figuraba antes en la tabla de
+responsive: una card horizontal no entra en un carrusel angosto y la lista
+vertical deja ver más locales por pantalla.
+
 **Mapa (diferenciador, protagonista):**
 - Stack gratuito: Leaflet + OSM. Google solo para rating en card (con atribución). Sin rating sobre pins.
 - Pins chicos. Hover/click abre minicard. `Mostrar más` carga siguiente página de cards y pinta sus pins (nunca toda la ciudad de golpe).
 - Sincronía: hover card → highlight pin; hover pin → highlight card.
 
-**Cards (horizontal + Mostrar más):**
+**Cards (lista vertical + Mostrar más):**
 - Separadas en 4 secciones con divisorio sutil (el texto aparece 4 veces, no por card):
   1. `Recomendada` (una sola, la primera de Coincidencias —o Parciales si no hay— según Priorizar; visualmente mayor).
   2. `Coincidencias` (encajan en todo).
@@ -308,10 +326,10 @@ Trial construido 2026-09-24 (era "EN PRUEBA"): calendario real + slider doble de
 ## Responsive design
 
 | Tamaño | Comportamiento |
-|---|---|
-| Desktop ≥1024px | Mapa sticky ~50% + cards horizontal con scroll-snap + flechas |
-| Tablet 768-1023px | Mapa arriba, cards abajo |
-| Móvil <768px | Mapa sticky top (~40vh) + cards carousel (peek 1.2) + popup bottom-sheet (detalle a cargo de Frontend) |
+|--------|---------------|
+| Desktop ≥1024px | Mapa **a la izquierda** (46%) + sticky (alto de ventana − header) │ lista vertical de cards a la derecha (54%, columna de 640px anclada a la izquierda) |
+| Tablet 768-1023px | Mapa arriba (bloque de 300px, se va con el scroll) + lista vertical abajo |
+| Móvil <768px | Mapa sticky arriba (40svh) + lista vertical abajo |
 
 1. Sin scroll horizontal. 2. Mapa nunca único camino (a11y: la lista es 100% usable sin mapa). 3. Sliders/timeline táctiles.
 

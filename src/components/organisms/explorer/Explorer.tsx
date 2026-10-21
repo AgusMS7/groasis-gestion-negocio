@@ -31,6 +31,11 @@ import { TenantCard } from './TenantCard';
 import { bloquesDeLista } from './explorer-model';
 
 interface ExplorerProps {
+  /**
+   * El `id` de la sección. **Opcional a propósito**: en la pantalla principal
+   * el ancla la lleva la zona (`ExplorerZone`, que es la que empieza con el
+   * mapa), y en la ruta de preview cada bloque lleva el suyo.
+   */
   id?: string;
   /** La búsqueda (la corre la page, en el servidor). */
   respuesta: SearchResponseDTO;
@@ -46,7 +51,7 @@ interface ExplorerProps {
 const DURACION_FOCO_MS = 1200;
 
 export default function Explorer({
-  id = 'explorer',
+  id,
   respuesta,
   serviciosElegidos,
   local,

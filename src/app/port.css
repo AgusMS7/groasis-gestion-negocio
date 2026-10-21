@@ -7820,6 +7820,97 @@ button:active .broom-icon {
 }
 
 /* ==========================================================================
+   ZONA EXPLORER (M3) — mapa + lista de cards
+   --------------------------------------------------------------------------
+   Dos columnas en desktop (≥1024px): el **mapa a la izquierda** y la lista de
+   cards a la derecha (decisión del usuario, 2026-10-21; ya era lo que decía
+   `screens.md`: "Mapa │ Cards").
+
+   Por qué a la izquierda y no a la derecha: mantiene la coherencia con
+   mobile, donde el mapa va ARRIBA y las cards abajo — en los dos tamaños el
+   mapa es lo primero. Y la sincronía card↔pin se lee mejor: el pin queda a
+   la izquierda de la card que lo acompaña y el ojo va pin→card.
+
+   El mapa es **sticky** (alto de la ventana menos el header fijo) y la lista
+   scrollea a su lado: el scroll es el de la página, no un scroll interno (nada
+   de scroll atrapado ni de scroll que se pelea con el header).
+
+   El mapa es un **placeholder** (M4: Leaflet + OSM): tiene la geometría real
+   para que la lista se mida contra la columna que le va a tocar, y nada más.
+   Los números (46/54, lista 640) son de partida y se ajustan mirando.
+   ========================================================================== */
+
+.explorer-zona {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  align-items: start;
+  background-color: var(--neutral-50);
+}
+
+/* El mapa: sticky, del alto de la ventana menos el header fijo.
+   El `z-index` no es cosmético: en mobile el mapa queda pegado arriba y las
+   cards pasan POR DEBAJO de él. Los controles del port (`.button-base`, los
+   icon-buttons) son `position: relative` —por el ripple— y se pintan después
+   que un sticky sin z-index, así que el "Reservar" de una card se veía por
+   encima del mapa. Con `z-index: 2` el mapa queda por encima de esos
+   controles y por debajo del header (50) y del velo del foco (60). */
+.explorer-zona__mapa {
+  position: sticky;
+  top: 64px;
+  height: calc(100dvh - 64px);
+  display: grid;
+  place-items: center;
+  background-color: var(--neutral-100);
+  border-right: 1px solid var(--neutral-200);
+  z-index: 2;
+}
+
+.explorer-zona__mapa-nota {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--neutral-500);
+}
+
+/* En la zona la lista se ancla a la izquierda de su columna (pegada al mapa)
+   y no se estira: en pantallas anchas el sobrante va al mapa. */
+.explorer-zona .explorer {
+  --lista-max: 640px;
+}
+
+.explorer-zona .explorer__lista {
+  margin: 0 auto 0 0;
+}
+
+/* Responsive de la zona: bajo 1024px el mapa va arriba de la lista (una
+   columna). En mobile queda **sticky** arriba (40svh), como pide `screens.md`;
+   en tablet es un bloque de 300px que se va con el scroll. */
+@media (max-width: 1023px) {
+  .explorer-zona {
+    display: block;
+  }
+
+  .explorer-zona__mapa {
+    position: static;
+    height: 300px;
+    border-right: none;
+    border-bottom: 1px solid var(--neutral-200);
+  }
+
+  .explorer-zona .explorer__lista {
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .explorer-zona__mapa {
+    position: sticky;
+    top: 64px;
+    height: 40svh;
+  }
+}
+
+/* ==========================================================================
    EXPLORER (M3) — la lista de cards
    --------------------------------------------------------------------------
    Composición (decisiones del usuario, 2026-10-20): lista vertical de UNA
@@ -7834,12 +7925,16 @@ button:active .broom-icon {
    ========================================================================== */
 
 .explorer {
-  padding: 32px 24px 72px;
+  --lista-max: 760px;
+  /* El aire de arriba tiene dos partes: los **64px del header** (para que el
+     primer resultado no quede bajo la banda, que es translúcida) + el aire
+     propio de la zona. */
+  padding: 96px 24px 72px;
   background-color: var(--neutral-50);
 }
 
 .explorer__lista {
-  max-width: 760px;
+  max-width: var(--lista-max);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -8194,9 +8289,10 @@ button:active .broom-icon {
 }
 
 @media (max-width: 767px) {
-  .explorer {
-    padding: 24px 16px 56px;
-  }
+    .explorer {
+      /* 64px del header + el aire de la zona */
+      padding: 88px 16px 56px;
+    }
 
   .tenant-card {
     grid-template-columns: 64px 1fr;

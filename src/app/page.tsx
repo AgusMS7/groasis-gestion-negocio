@@ -21,7 +21,7 @@
  * solo. Ver la cabecera de `components/organisms/auth/AuthModal.tsx`.
  */
 
-import Explorer from '@/components/organisms/explorer/Explorer';
+import ExplorerZone from '@/components/organisms/explorer/ExplorerZone';
 import Hero from '@/components/organisms/Hero';
 import SiteFooter from '@/components/organisms/SiteFooter';
 import SiteHeader from '@/components/organisms/SiteHeader';
@@ -62,7 +62,7 @@ export default async function HomePage({
     <main data-testid="home-page" style={{ maxWidth: '100%', overflowX: 'clip' }}>
       <SiteHeader initialFilters={initialFilters} session={session?.user ?? null} />
       <Hero initialFilters={initialFilters} />
-      <Explorer
+      <ExplorerZone
         respuesta={respuesta}
         serviciosElegidos={initialFilters.servicios}
         local={initialFilters.local}
