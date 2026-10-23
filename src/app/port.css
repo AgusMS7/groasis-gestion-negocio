@@ -8620,7 +8620,12 @@ button:active .broom-icon {
   flex: 0 0 auto;
   margin-right: 5px;
   /* Del tono de la dirección (decisión del usuario, 2026-10-23): el punto
-     pertenece a la línea de la dirección, no rema con el nombre. */
+     pertenece a la línea de la dirección y usa SU MISMO token. El problema
+     era de percepción, no de valor: el glifo `·` es tan chico que el
+     antialias lo pinta con poca tinta y se leía más claro que las letras
+     iguales. La Inter 600 real (que ya está cargada) le da el cuerpo que
+     hace que el mismo color se lea igual al lado del texto. */
+  font-weight: 600;
   color: var(--neutral-600);
 }
 
@@ -8690,9 +8695,13 @@ button:active .broom-icon {
   white-space: nowrap;
   font-size: 12px;
   color: var(--neutral-600);
-  /* La dirección es un metadato suelto, no un renglón de texto corrido:
-     line-height 1 (12px) en vez de heredar el 1.5 del body. */
-  line-height: 1;
+  /* La dirección es un metadato suelto, no un renglón de texto corrido.
+     1.35 y no 1: con la caja a 12px exactos el "overflow: hidden" del
+     ellipsis SE COME el descender (la "y" de "Mayo" salía sin la colita).
+     12 × 1.35 = 16.2px, aún por debajo de la caja del nombre (21.6px): el
+     renglón del título no cambia de alto y el alineado por baseline queda
+     como estaba. */
+  line-height: 1.35;
 }
 
 /* La distancia en el cuerpo: SOLO mobile (la muestra la foto en desktop).
@@ -8704,7 +8713,7 @@ button:active .broom-icon {
   display: none;
   white-space: nowrap;
   font-size: 12px;
-  line-height: 1;
+  line-height: 1.35;  /* el mismo aire del descender que la dirección */
   color: var(--neutral-600);
   font-variant-numeric: tabular-nums;
 }
