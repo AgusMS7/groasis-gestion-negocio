@@ -42,6 +42,13 @@ export interface MockTenant {
   slug: string
   timezone: string
   description?: string
+  /**
+   * Foto de portada (ruta de `/public`). **Es de prueba**: son imágenes de
+   * muestra para poder evaluar la card con fotos reales (créditos en
+   * `public/images/mock/CREDITS.md`). Cuando exista `coverImageUrl` en la base,
+   * la foto del local la reemplaza y esto deja de usarse.
+   */
+  coverImage?: string
   location: MockTenantLocation
   businessHours: MockBusinessHour[]
 }
@@ -58,6 +65,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'el-cuchillo',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Corte clásico y barba con navaja.',
+    coverImage: '/images/mock/local-04.jpg',
     location: {
       street: 'Av. Corrientes',
       streetNumber: '1245',
@@ -79,6 +87,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'la-cuchilla',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Estética de autor y cuidados botánicos.',
+    coverImage: '/images/mock/local-01.jpg',
     location: {
       street: 'Calle Florida',
       streetNumber: '890',
@@ -99,6 +108,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'bigote-fino',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Barbería de barrio, trato cercano.',
+    coverImage: '/images/mock/local-03.jpg',
     location: {
       street: 'Av. de Mayo',
       streetNumber: '560',
@@ -119,6 +129,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'navaja-de-oro',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Corte de precisión y afeitado clásico.',
+    coverImage: '/images/mock/local-06.jpg',
     location: {
       street: 'Av. Santa Fe',
       streetNumber: '3250',
@@ -139,6 +150,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'el-espejo',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Estética integral y cuidado facial.',
+    coverImage: '/images/mock/local-08.jpg',
     location: {
       street: 'Av. Callao',
       streetNumber: '1100',
@@ -159,6 +171,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'don-bigote',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'La barbería de siempre, precios de barrio.',
+    coverImage: '/images/mock/local-05.jpg',
     location: {
       // Sin calle: negocio cargado sin dirección (caso borde del mock,
       // decisión 2026-10-19). La card debe caer a ciudad/Zona, no a un hueco.
@@ -179,6 +192,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'corte-cultura',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Tendencias, color y diseño capilar.',
+    coverImage: '/images/mock/local-09.jpg',
     location: {
       street: 'Av. Rivadavia',
       streetNumber: '4200',
@@ -199,6 +213,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'barberia-del-sur',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Atención tranquila, sin turno previo apurado.',
+    coverImage: '/images/mock/local-02.jpg',
     location: {
       street: 'Av. Montes de Oca',
       streetNumber: '650',
@@ -219,6 +234,7 @@ export const mockTenants: MockTenant[] = [
     slug: 'atelier-capelli',
     timezone: 'America/Argentina/Buenos_Aires',
     description: 'Color, forma y detalle de autor.',
+    coverImage: '/images/mock/local-10.jpg',
     location: {
       street: 'Av. Cabildo',
       streetNumber: '2100',

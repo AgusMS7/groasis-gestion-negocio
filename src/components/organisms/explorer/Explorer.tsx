@@ -11,9 +11,9 @@
  * título): los tres niveles de encaje se leen en la fila del divisor
  * (`Coincidencia total` · `Coincidencia parcial` · `Seguir explorando`).
  * La Recomendada NO es un tramo propio: es la primera card de su bloque,
- * distinguida por el halo, el badge y el borde ámbar — si fuera un tramo
- * arriba, una parcial quedaría por encima de las completas y se rompería la
- * regla `fit > priorizar`.
+ * distinguida con el glifo ámbar y la palabra RECOMENDADA sobre la foto —
+ * si fuera un tramo arriba, una parcial quedaría por encima de las
+ * completas y se rompería la regla `fit > priorizar`.
  *
  * El foco (el local que se eligió en "Buscar local") es una **animación que
  * llega y se va** (decisión del usuario, 2026-10-20): al aplicar, la card
@@ -23,7 +23,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { SearchResponseDTO } from '@/lib/validators/search';
+import type { SearchResponseDTO, SearchResultCardDTO } from '@/lib/validators/search';
+import type { ServicioElegido } from '@/lib/types/search';
 import { SEARCH_PAGE_SIZE } from '@/lib/validators/search';
 import { Button } from '@/components/ui/button';
 import { FitDivider } from './FitDivider';
@@ -39,8 +40,8 @@ interface ExplorerProps {
   id?: string;
   /** La búsqueda (la corre la page, en el servidor). */
   respuesta: SearchResponseDTO;
-  /** Los servicios que el usuario eligió (orden y apagados de los chips). */
-  serviciosElegidos: number[];
+  /** Los servicios que el usuario eligió (orden y los tres estados de los chips). */
+  serviciosElegidos: ServicioElegido[];
   /** El local elegido en "Buscar local" (su nombre): dispara el foco. */
   local?: string;
   /** La búsqueda real (Fase 2) es asíncrona: mientras tanto, el esqueleto. */
@@ -60,6 +61,25 @@ export default function Explorer({
   const [mostradas, setMostradas] = useState(SEARCH_PAGE_SIZE);
   const [enfocado, setEnfocado] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * Los favoritos: **estado local, sin lógica** (decisión del usuario,
+   * 2026-10-21). Es un override del estado que trae la búsqueda: el mapa
+   * guarda el valor final de cada local (así se puede apagar una que ya
+   * venía marcada). No persiste ni llama a la API: cuando exista el
+   * favourites de verdad, esto se reemplaza por la mutación.
+   */
+  const [favs, setFavs] = useState<Map<number, boolean>>(() => new Map());
+
+  const esFavorita = (card: SearchResultCardDTO): boolean => favs.get(card.tenantId) ?? card.isFavorite;
+
+  const alternarFavorita = (card: SearchResultCardDTO): void => {
+    setFavs((prev) => {
+      const actual = prev.get(card.tenantId) ?? card.isFavorite;
+      const siguiente = new Map(prev);
+      siguiente.set(card.tenantId, !actual);
+      return siguiente;
+    });
+  };
 
   const bloques = useMemo(() => bloquesDeLista(respuesta), [respuesta]);
   const destacadaId = respuesta.recomendada?.tenantId;
@@ -136,6 +156,8 @@ export default function Explorer({
                     destacada={card.tenantId === destacadaId}
                     serviciosElegidos={serviciosElegidos}
                     enfocada={card.slug === enfocado}
+                    favorita={esFavorita(card)}
+                    onFavorito={alternarFavorita}
                   />
                 ))}
               </div>

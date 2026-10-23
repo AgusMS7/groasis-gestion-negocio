@@ -9,6 +9,8 @@
  *   id, name, description?, isBookable, active
  */
 
+import type { ServicioElegido } from '@/lib/types/search';
+
 export interface MockService {
   id: number
   name: string
@@ -47,4 +49,13 @@ export const mockServiceById = new Map<number, MockServiceWithIcon>(
  */
 export function nombreServicio(id: number): string {
   return mockServices.find((s) => s.id === id)?.name ?? `#${id}`;
+}
+
+/**
+ * Los servicios elegidos **con su nombre**, que es lo que necesitan las cards:
+ * el chip "lo elegiste y este local NO lo tiene" tiene que poder nombrar el
+ * servicio, y ese nombre sale del catálogo global (no de la card).
+ */
+export function serviciosElegidosDe(ids: number[]): ServicioElegido[] {
+  return ids.map((id) => ({ id, nombre: nombreServicio(id) }));
 }

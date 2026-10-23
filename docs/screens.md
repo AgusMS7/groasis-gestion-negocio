@@ -239,11 +239,11 @@ vertical deja ver más locales por pantalla.
 **Indicador de encaje (único, mapa ≡ card):**
 - Principio UX (intocable): el nivel de encaje se comunica con un indicador en posición fija
   (esquina superior izquierda de la card, idéntico al pin del mapa), y la sección Recomendada
-  recibe un tratamiento destacado + badge. El encaje **nunca se comunica solo con color**
+  recibe un tratamiento destacado. El encaje **nunca se comunica solo con color**
   (accesibilidad): siempre hay forma y/o etiqueta además del color.
-- Forma concreta (visual, obsoleta la anterior `●/◐/○` + halo): la define `design.md`
-  (pin salvia normal, pin ámbar recomendado, pill de disponibilidad, badge "Top Pick")
-  y la aplica la Skill `groasis-design`. No se describe acá para no duplicar.
+- Forma concreta (visual, obsoletas la anterior `●/◐/○` + halo y el badge `Top Pick`): la
+  define `design.md` —el glifo del encaje más la palabra RECOMENDADA en la sección
+  Recomendada— y la aplica la Skill `groasis-design`. No se describe acá para no duplicar.
 - Un solo componente en ambos lados (mapa y card). Hover sincronizado card↔pin.
 
 ---
@@ -255,35 +255,65 @@ Regla: **Minicard = identificar + gancho. Card = decidir.** Mismos datos, distin
 ### Minicard (un solo botón, sin botones internos, sin rating)
 
 - Nombre
-- `distancia · próximo turno` (ej: `1,2 km · Hoy 18:30`)
+- `distancia` + la **chapa contextual** (la misma que la card: `Abierto · cierra 19:30`
+  y, con rango elegido, `Turnos para vos` / `Explorar turnos`). Sin `próximo turno`:
+  el `nextSlot` se retiró del contrato (decisión 2026-10-19) y el slot concreto
+  aparece recién en el popup.
 - Solo servicios filtrados (el faltante apagado, sin ✗)
 - ♥ solo display (se marca desde la card; botón-dentro-de-botón inválido)
 - Click en cualquier parte → abre el popup directo (camino rápido del mapa).
 
 ### Card (decisión completa, misma base + indicador)
 
+Composición cerrada en el rediseño M3 (2026-10-21/22, ver `decisions.md`):
+
 ```
-┌─────────────────────────────────────────────────────┐
-│ [indicador] Nombre de la barbería          ♥        │
-│             Abierto · Lu–Sá 9–18 · 1,2 km           │
-│             ★ 4.8 (124) [Top Pick]                  │
-│                                                     │
-│  Servicios del local (destacados los filtrados)     │
-│  Próximo turno + $ total de TUS elegidos            │
-│                                                     │
-│  [   Reservar   ]  (sublabel: con cuenta)           │
-│  [  WhatsApp (ancho completo, sin cuenta)  ]        │
-│  *WhatsApp transmite "más fácil"; layout a validar  │
-│  en diseño. Interino: toast "en desarrollo".        │
-└─────────────────────────────────────────────────────┘
+┌──────────┬──────────────────────────────────────────┐
+│ GLIFO    │ Nombre de la barbería · Dirección        │◄ cinta
+│ RECOMEN- │ Abierto · cierra 19:30                   │  favorita
+│ DADA     │ [Corte] [Barba] [Cejas] [Facial]         │
+│ (foto a  │                                          │
+│ sangre)  │ Desde $8.500            [   Reservar   ] │
+│ ★ 4.8    │                                          │
+│ (124)    │                                          │
+└──────────┴──────────────────────────────────────────┘
 ```
 
-- La forma visual del `[indicador]`, el badge `Top Pick`, colores y tipografías los define
-  `design.md` (no este archivo). La sección se sigue llamando "Recomendada".
-
-- Servicios totales del local, destacados los filtrados; faltante apagado.
-- `Abierto + horarios reales` siempre visibles (sostiene "no descartar").
-- Acciones: `Reservar` (con cuenta, sublabel pequeño fuera/abajo del botón) + `WhatsApp` ancho completo secundario. Interino: WhatsApp muestra aviso "en desarrollo".
+- **Foto a sangre:** columna izquierda (`176px`), alto completo, pega al borde
+  izquierdo de la card. Sobre la foto viven los indicadores: el **glifo del
+  encaje** arriba a la izquierda + la palabra **RECOMENDADA** (solo en la card
+  de la sección Recomendada), el **rating** abajo (solo la barbería puntúa, vía
+  `MapsInfo` — el profesional no tiene rating) y la **distancia** al lado. La
+  **cinta del favorito** abraza la esquina superior derecha.
+- **Renglón del título — nombre + dirección (decisión 2026-10-23):** el nombre
+  primero y la dirección al lado (`·` separador, ambos ellipsis). Si la
+  dirección no entra junto al nombre, **cae a renglón propio** — lo mide el
+  componente en vivo, no lo decide un breakpoint (el `@media 648px` se jubiló).
+  El separador baja con la dirección y se esconde si bajó (nada de un `·`
+  viudo). En mobile la **distancia** acompaña a la dirección en ese renglón.
+- **Chapa contextual, en renglón propio (2026-10-23, antes al lado del
+  nombre):** la línea entera toma el color del estado (patrón Google Maps).
+  Sin rango elegido muestra la **respuesta del horario** derivada de
+  `business_hours` — `Abierto · cierra 19:30` / `Cerrado · abre mañana 09:00`
+  —; con rango elegido, la **promesa**: `Turnos para vos` (cobertura total) o
+  `Explorar turnos` (parcial o nula, en neutro-700). Sin punto de color: el
+  separador interno es un `·` y la jerarquía interna es por peso (respuesta
+  500, estado 400). El slot concreto se ve recién en el popup.
+- **Chips de servicios** con la palabra reservada del encaje: lleno salvia =
+  lo elegiste y lo tiene · claro sin borde = lo elegiste y no lo tiene · con
+  borde = lo tiene pero no lo elegiste.
+- **Precio + CTA:** `Desde $X` a la izquierda y `Reservar` outline a la derecha,
+  con barrido ámbar al hover/foco.
+- **Acción única:** solo `Reservar` (sin `WhatsApp` en la card y sin sublabel
+  `con cuenta`). Los dos caminos viven dentro del popup (M5).
+- **Contraste sobre la foto (camino A, 2026-10-23):** el velo inferior ancla
+  al **82%** de opacidad en el borde (scrim garantizado, técnica
+  Facebook/Google) y el rating remata con **peso 600 + sombra de 1px**; la
+  Recomendada lleva más velo arriba (ancla 65%) porque la palabra es texto
+  plano. Sin cápsulas.
+- **Espaciado (2026-10-23, "probemos"):** desktop padding 14px y gap de
+  bloque 12px (chips internos 8px); mobile padding 12px y gap 10px. El alto
+  de la card se mantiene (~168px desktop / 198 mobile).
 - Toda card abre el mismo popup.
 
 ---

@@ -201,7 +201,7 @@ describe('runMockSearch — distancia y priorización', () => {
  * puede ser bueno aunque el fit global sea malo) y `address`.
  */
 describe('runMockSearch — datos de la card', () => {
-  test('sin rango elegido no hay `turnos` (la card muestra "Con turnos")', () => {
+  test('sin rango elegido no hay `turnos` (la chapa muestra la respuesta del horario)', () => {
     const r = runMockSearch(baseInput());
     expect(r.coincidencias.every((c) => c.turnos === undefined)).toBe(true);
   });

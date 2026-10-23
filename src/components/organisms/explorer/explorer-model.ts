@@ -9,9 +9,14 @@
  * Reglas de la ronda (usuario, 2026-10-20):
  * - La card NO es un resumen de compra: sin total, sin precios por servicio,
  *   sin duraciones, sin fila de horarios (esa va al popup).
- * - La chapa tiene dos segmentos: el estado AHORA (`Abierto`/`Cerrado`) y la
- *   disponibilidad en el RANGO que eligió el usuario (`Turnos para vos` /
- *   `Con turnos` / `Sin turnos`).
+ * - **La chapa es CONTEXTUAL (2026-10-22)**: el segundo segmento responde a la
+ *   pregunta que el usuario puede hacer ahora mismo.
+ *   · Sin rango elegido → la respuesta del HORARIO (`cierra 19:30` /
+ *     `abre mañana 09:00`), el patrón Google Maps (sostiene "no descartar").
+ *   · Con rango elegido → la respuesta del RANGO: `Turnos para vos` (total) o
+ *     `Explorar turnos` (parcial o nulo, que son un mismo "no garantizado").
+ *   Nunca los dos al mismo tiempo: debajo del nombre no hay lugar para
+ *   respuestas que no hacen falta.
  * - El precio que se muestra es el MISMO que compara el filtro (D14): la suma
  *   de los servicios elegidos que el local ofrece, o el precio de entrada si
  *   no elegiste ninguno.
@@ -19,16 +24,28 @@
 
 import { formatPrecio } from '@/lib/hero-params';
 import type { DayOfWeek } from '@/lib/domain';
+import type { ServicioElegido } from '@/lib/types/search';
 import type { SearchResultCardDTO, TurnosDisponibles } from '@/lib/validators/search';
 
 /** Días de la semana en el orden del enum del dominio. */
 const DIAS_SEMANA: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
+/** Nombres en español para la respuesta del horario (`abre sábado 09:00`). */
+const NOMBRE_DIA: Record<DayOfWeek, string> = {
+  SUN: 'domingo',
+  MON: 'lunes',
+  TUE: 'martes',
+  WED: 'miércoles',
+  THU: 'jueves',
+  FRI: 'viernes',
+  SAT: 'sábado',
+};
+
 /** Estado del local ahora mismo (derivado de sus horarios, nunca inventado). */
 export type EstadoLocal = 'Abierto' | 'Cerrado';
 
 /** Lo que dice la chapa sobre el rango que eligió el usuario. */
-export type PromesaTurnos = 'Turnos para vos' | 'Con turnos' | 'Sin turnos';
+export type PromesaTurnos = 'Turnos para vos' | 'Explorar turnos';
 
 function aMinutos(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -52,15 +69,63 @@ export function estadoAhora(
 }
 
 /**
- * La segunda parte de la chapa. `undefined` = el usuario no eligió rango
- * (ni día ni hora): no hay un rango que describir, y el local tiene horarios
- * → `Con turnos`.
+ * La respuesta del RANGO. `undefined` = el usuario no eligió rango (ni día ni
+ * hora): no hay un rango que describir, y la chapa muestra la respuesta del
+ * horario (`respuestaHorario`).
+ *
+ * `parcial` y `ninguno` son un mismo "no garantizado" para el usuario: en los
+ * dos casos le toca explorar los turnos. El mock y el motor (Fase 2) siguen
+ * distinguiendo los tres por el glifo y los bloques; acá se fusionan, que es
+ * lo mismo para el usuario.
  */
-export function promesaDeTurnos(turnos: TurnosDisponibles | undefined): PromesaTurnos {
+export function promesaDeTurnos(
+  turnos: TurnosDisponibles | undefined,
+): PromesaTurnos | undefined {
   if (turnos === 'total') return 'Turnos para vos';
-  if (turnos === 'parcial') return 'Con turnos';
-  if (turnos === 'ninguno') return 'Sin turnos';
-  return 'Con turnos';
+  if (turnos === undefined) return undefined;
+  return 'Explorar turnos';
+}
+
+/**
+ * La respuesta del HORARIO (patrón Google Maps: `Open · Closes 6 PM`). Se
+ * deriva de los horarios reales del local, nunca se inventa:
+ *
+ * - `Abierto` → `cierra HH:MM` (la franja que contiene el ahora).
+ * - `Cerrado` → `abre hoy HH:MM` / `abre mañana HH:MM` / `abre <día> HH:MM`
+ *   (la próxima apertura, buscando de hoy en adelante hasta 7 días).
+ * - `undefined` → el local no tiene horarios que respondan: la chapa muestra
+ *   el estado solo (`Cerrado`, sin segunda parte).
+ */
+export function respuestaHorario(
+  estado: EstadoLocal,
+  businessHours: SearchResultCardDTO['businessHours'],
+  ahora: Date = new Date(),
+): string | undefined {
+  const dia = DIAS_SEMANA[ahora.getDay()];
+  const minutos = ahora.getHours() * 60 + ahora.getMinutes();
+  if (estado === 'Abierto') {
+    const franja = businessHours.find(
+      (h) =>
+        h.days.includes(dia) && aMinutos(h.openTime) <= minutos && minutos < aMinutos(h.closeTime),
+    );
+    return franja === undefined ? undefined : `cierra ${franja.closeTime}`;
+  }
+  for (let offset = 0; offset < 7; offset += 1) {
+    const indiceDia = (ahora.getDay() + offset) % 7;
+    const diaEnum = DIAS_SEMANA[indiceDia];
+    const apertura = businessHours
+      .filter(
+        (h) =>
+          h.days.includes(diaEnum) &&
+          (offset > 0 || aMinutos(h.openTime) > minutos),
+      )
+      .sort((a, b) => aMinutos(a.openTime) - aMinutos(b.openTime))[0];
+    if (apertura !== undefined) {
+      const prefijo = offset === 0 ? 'hoy' : offset === 1 ? 'mañana' : NOMBRE_DIA[diaEnum];
+      return `abre ${prefijo} ${apertura.openTime}`;
+    }
+  }
+  return undefined;
 }
 
 /** `1.2` → `1,2 km` (coma decimal, como el resto de la app). */
@@ -70,8 +135,10 @@ export function formatoDistancia(km: number): string {
 
 /**
  * La línea de ubicación: la calle si la hay; si no, ciudad y provincia (el
- * caso borde del mock: un local cargado sin dirección). La distancia solo
- * aparece si el usuario tiene ubicación (sin GPS no hay `distanceKm`).
+ * caso borde del mock: un local cargado sin dirección).
+ *
+ * La **distancia NO va acá**: desde la ronda del 2026-10-21 la distancia vive
+ * sobre la foto (con el rating), que es donde se escanea de un vistazo.
  */
 export function lineaDireccion(card: SearchResultCardDTO): string {
   const direccion = card.address;
@@ -80,8 +147,15 @@ export function lineaDireccion(card: SearchResultCardDTO): string {
     : undefined;
   const ciudad = [direccion?.city, direccion?.state].filter(Boolean).join(' · ');
   const partes = [calle ?? ciudad].filter((p) => p !== '');
-  if (card.distanceKm !== undefined) partes.push(formatoDistancia(card.distanceKm));
   return partes.join(' · ');
+}
+
+/**
+ * La distancia al local, sobre la foto. Sin GPS del usuario no hay distancia
+ * (`undefined`): no se inventa ni se pone "0 km".
+ */
+export function lineaDistancia(card: SearchResultCardDTO): string | undefined {
+  return card.distanceKm !== undefined ? formatoDistancia(card.distanceKm) : undefined;
 }
 
 /** `4.8 (124)` o `Sin reseñas` (un local sin reseñas no es "0"). */
@@ -101,33 +175,46 @@ export interface ChipServicio {
   serviceId: number;
   nombre: string;
   icon: string;
-  /** El local NO lo ofrece: se muestra apagado (no se descarta: "no descartar"). */
-  apagado: boolean;
+  /**
+   * Los TRES estados que el chip tiene que distinguir (decisión del usuario,
+   * 2026-10-21): no alcanza con "encendido/apagado", hay que decir tres cosas
+   * distintas.
+   * - `elegido`: lo pediste **y** el local lo tiene → el más fuerte.
+   * - `falta`: lo pediste **y** el local no lo tiene → ausente (no roto).
+   * - `extra`: el local lo tiene, pero no lo pediste → informativo.
+   */
+  estado: 'elegido' | 'falta' | 'extra';
 }
 
 /**
- * Los chips de servicios de la card: primero los que el usuario eligió
- * (apagados los que el local no tiene), después el resto en el orden editorial
- * del local. Si no eligió ninguno, se muestran los del local (los primeros,
- * que los recorta el ancho de la fila).
+ * Los chips de servicios de la card: primero los que el usuario eligió (en su
+ * orden), después el resto en el orden editorial del local.
+ *
+ * El nombre del servicio elegido sale de `s.nombre` (el catálogo global): si
+ * el local no lo tiene, igual hay que poder decir cuál es.
  */
 export function chipsDeServicios(
   card: SearchResultCardDTO,
-  serviciosElegidos: number[],
+  serviciosElegidos: ServicioElegido[],
 ): ChipServicio[] {
   const offered = new Set(card.services.map((s) => s.serviceId));
-  const elegidos = serviciosElegidos.map((id) => {
-    const svc = card.services.find((s) => s.serviceId === id);
+  const elegidos = serviciosElegidos.map((s) => {
+    const svc = card.services.find((x) => x.serviceId === s.id);
     return {
-      serviceId: id,
-      nombre: svc?.name ?? `#${id}`,
+      serviceId: s.id,
+      nombre: svc?.name ?? s.nombre,
       icon: svc?.icon ?? 'scissors',
-      apagado: !offered.has(id),
+      estado: offered.has(s.id) ? ('elegido' as const) : ('falta' as const),
     };
   });
   const restantes = card.services
-    .filter((s) => !serviciosElegidos.includes(s.serviceId))
-    .map((s) => ({ serviceId: s.serviceId, nombre: s.name, icon: s.icon, apagado: false }));
+    .filter((s) => !serviciosElegidos.some((e) => e.id === s.serviceId))
+    .map((s) => ({
+      serviceId: s.serviceId,
+      nombre: s.name,
+      icon: s.icon,
+      estado: 'extra' as const,
+    }));
   return [...elegidos, ...restantes];
 }
 

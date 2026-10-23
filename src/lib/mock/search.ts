@@ -175,8 +175,9 @@ const TODOS_LOS_DIAS: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', '
  *   en alguno, la cobertura es `total`.
  * - Franja HORARIA = ventana estricta: `total` si algún bloque la cubre
  *   entera, `parcial` si solo la toca.
- * - `undefined` = no se eligió rango (ni día ni hora) → la card muestra
- *   `Con turnos` (hay horarios, pero no hay un rango que comparar).
+ * - `undefined` = no se eligió rango (ni día ni hora) → la card no muestra
+ *   este eje: la chapa muestra la respuesta del horario real
+ *   (`Abierto · cierra 19:30` / `Cerrado · abre mañana 09:00`).
  */
 function turnosEnRango(
   businessHours: MockBusinessHour[],
@@ -288,6 +289,7 @@ export function runMockSearch(input: MockSearchInput): MockSearchResponse {
       turnos,
       fit,
       isFavorite: input.favorites.has(tenant.id),
+      coverImageUrl: tenant.coverImage,
       location: { lat, lng },
     }
   })

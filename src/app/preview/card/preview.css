@@ -1,0 +1,100 @@
+/* Groasis — CSS del preview de la card.
+   Vive en el preview y no en `port.css`: es una herramienta de trabajo, no
+   producto. */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.board__titulo {
+  margin: 0 0 4px;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--neutral-900);
+}
+
+.board__intro {
+  margin: 0 0 16px;
+  max-width: 680px;
+  font-size: 13px;
+  color: var(--neutral-600);
+}
+
+.board__fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.board__columna {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.board__columna figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--neutral-600);
+}
+
+.board__columna figcaption strong {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  color: var(--neutral-900);
+}
+
+.board__tile {
+  position: relative;
+  height: 150px;
+  border-radius: var(--radius-lg);
+  background-size: cover;
+  background-position: center;
+  box-shadow: var(--elev-card);
+}
+
+.board__glifos {
+  position: absolute;
+  inset: 12px 12px auto 12px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.board__glifo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.board__pie {
+  font-size: 10px;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgb(16 20 14 / 70%);
+}
+
+.board__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 640px));
+  gap: 20px;
+  justify-content: start;
+}
+
+/* --- 3 · La cinta: los candidatos de color --------------------------------
+   Cada demo define `--favorito` sobre su envoltorio: la card real consume
+   `var(--favorito, var(--favorite))` en `port.css`. El color YA ESTÁ
+   decidido (oro #D4AF37, token `--favorite`); los overrides quedan como
+   registro de la comparación. */
+.board__color[data-color='frambuesa'] { --favorito: #AF2B5C; }
+.board__color[data-color='ciruela']   { --favorito: #7E2E66; }
+.board__color[data-color='guinda']    { --favorito: #9E2740; }
+.board__color[data-color='oro']       { --favorito: #D4AF37; }
+.board__color[data-color='dorado']    { --favorito: #C9A227; }
+.board__color[data-color='dorado-oscuro'] { --favorito: #8F6B0D; }

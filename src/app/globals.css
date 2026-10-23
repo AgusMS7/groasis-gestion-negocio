@@ -63,6 +63,12 @@
   --danger-soft: #FBE9E5;
   --danger-text: #7A2A1D;
 
+  /* Favorito (cinta de la card, decisiones 2026-10-23): el oro del
+     "guardado". Familia pedida por el usuario (amarillo/dorado); el ámbar
+     de marca es naranja, así que este token es nuevo. Decorativo (banda
+     sin texto): 2,1:1 con blanco es válido para una forma. */
+  --favorite:    #D4AF37;
+
   --focus-ring: var(--sage-400);
 
   /* ─── Shape (DESIGN.md §9) ────────────────────────────────────────────
@@ -142,6 +148,11 @@
      se resuelve contra él en tiempo de cómputo. */
   --feedback-dur: 200ms;
   --ease-feedback: var(--transition-easing-easeOut);
+
+  /* El "breath" del anillo de la card destacada (DESIGN.md §11, canónico en
+     `design-system/groasis/tokens.css`): pulso lento, una sola cosa por
+     pantalla. */
+  --breath-dur: 2.4s;
 }
 
 html {

@@ -27,7 +27,7 @@ import SiteFooter from '@/components/organisms/SiteFooter';
 import SiteHeader from '@/components/organisms/SiteHeader';
 import { auth } from '@/lib/auth';
 import { parseHeroFilters, type HeroFilters } from '@/lib/hero-params';
-import { runMockSearch } from '@/lib/mock';
+import { runMockSearch, serviciosElegidosDe } from '@/lib/mock';
 import { aEntradaMock } from '@/lib/mock/search-input';
 
 interface HomePageProps {
@@ -64,7 +64,7 @@ export default async function HomePage({
       <Hero initialFilters={initialFilters} />
       <ExplorerZone
         respuesta={respuesta}
-        serviciosElegidos={initialFilters.servicios}
+        serviciosElegidos={serviciosElegidosDe(initialFilters.servicios)}
         local={initialFilters.local}
       />
       <SiteFooter />

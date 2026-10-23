@@ -1808,6 +1808,103 @@ distinto · `0`: panel (a sangre).
   pin: si se hace click sobre el pin o sobre la minicard, y si el mapa se
   puede arrastrar fuera del área de resultados ("buscar en esta zona").
 
+### La cinta del favorito (banda con pliegue) (2026-10-21)
+
+- **Necesidad:** el favorito de la card es **una banda de cinta** pegada al
+  borde superior derecho de la card que **sobresale por fuera** (como una
+  cinta de tela sobre el papel), con el **pliegue** abajo a la derecha —el
+  triángulo más oscuro es el reverso de la cinta, que se ve porque está
+  doblada—. Sin texto: es el botón, no una etiqueta.
+- **IDs del catálogo revisados:** las 814 demos del port y `assets/icons/`. Lo
+  único cercano es el `Label` de MUI (`extra/label.html`, 803-807: filled /
+  outlined / soft / invertida / con ícono), que es **un contenedor con
+  fondo** — justo lo que la card dejó de usar ("parecía hecha con IA"). En los
+  iconos hay un `solar/flag-bold.svg` suelto, pero es un ícono, no una cinta.
+  **No hay ninguna cinta, banderín ni marcapáginas en el port.**
+- **Por qué no sirve:** el port es un kit de controles; una cinta física (una
+  pieza pegada que sobresale y se dobla) no es un control del catálogo.
+- **Propuesta aplicada (construcción propia, en CSS):** la banda es un
+  `clip-path` (la esquina inferior derecha cortada) + el pliegue (un triángulo
+  más oscuro que ocupa esa esquina) + la sombra. Sin asset, sin export. Se
+  registra como **faltante del catálogo** y no como aproximación silenciosa.
+- **Referencias para mirar (fuera del port)** — la familia "marcapáginas
+  colgando del borde superior", que es la que buscamos:
+  - **CodeFronts** (MIT, 20 cintas, con el código y un playground):
+    - **#11 Hanging Ribbon Bookmark** — la que cae + balanceo de péndula
+      (portada): <https://codefronts.com/snippets/css-ribbons/hanging-ribbon-bookmark/>
+    - **#17 Hover Unfold Animated Ribbon** — la **forma** se anima (un
+      `@property` registrado dentro del `clip-path`):
+      <https://codefronts.com/snippets/css-ribbons/hover-unfold-animated-ribbon/>
+    - **#10 Bookmark Flag Tag with Notched Edge** — el marcapáginas "en una
+      baranda" + una etiqueta con agujero perforado (`mask-composite`):
+      <https://codefronts.com/snippets/css-ribbons/bookmark-flag-tag-with-notched-edge/>
+    - **#20 Clip-Path Polygon Ribbon** — el playground de referencia: tres
+      arquetipos (banner, corner, **bookmark**) con coordenadas registradas en
+      `@property` y sliders para ver la forma exacta:
+      <https://codefronts.com/snippets/css-ribbons/clip-path-polygon-ribbon/>
+    - **Ribbon & Banner Folds** (pricing tables) — el bookmark que **cae** con
+      el easing de overshoot:
+      <https://codefronts.com/components/css-pricing-tables/ribbon-banner-folds/>
+  - **Bookmark Strap (s11a)** — un marcapáginas de **satín dibujado entero en
+    SVG** (cola en horquilla, brillo longitudinal, bordes plegados, sombra de
+    papel). Es un componente instalable: `npx s11a`:
+    <https://ui.shreshtharora.com/components/bookmark-strap>
+  - **Animorio · The bookmark tabs (GSAP)** — la física más lograda: la cinta
+    se enrolla, se desliza y cae con `back.out` + `elastic.out`:
+    <https://animorio.com/en/animations/bookmark-tabs/>
+  - **Frontend Horse · Buttons that Spark Joy** — el botón de marcapáginas con
+    el *flip* (MorphSVG), sobre un diseño de Dribbble:
+    <https://frontend.horse/articles/buttons-that-spark-joy/>
+  - **taimurtools · 05 Vertical Bookmark Ribbon** — el más simple, con las
+    proporciones ya resueltas (46×64, `top: -4px`, `right: 18px`):
+    <https://taimurtools.com/css/ribbons/>
+  - **CodeShack · Interactive Bookmark Ribbon** — el mismo `clip-path` con la
+    muesca + un `scaleY` con resorte:
+    <https://codeshack.io/interactive-bookmark-ribbon-animation-js/>
+  - **CodePen (kellishaver) · CSS Bookmark Ribbon**:
+    <https://codepen.io/kellishaver/pen/ndWzKE>
+  - Colección general (las diagonales, las de esquina, las 3D, las de coupon):
+    <https://freefrontend.com/css-ribbons/> · <https://codefronts.com/snippets/css-ribbons/>
+  - Generador con los tres arquetipos (incluido el bookmark) y la muesca
+    regulable: <https://nrtechstudio.com/tools/css-ribbon/>
+- **Decisión tomada (2026-10-21):** la forma es el asset "folded ribbon to
+  the corner" (Temani Afif) y los valores quedaron en **24px de ancho, 16px de
+  alto en reposo y 28px guardada, el pliegue de 4px de alto por 6px de ancho
+  (desacoplado: el asset ata las dos cosas) y el corte de 6px**. En reposo
+  gris, al guardar ladrillo; la caída **baja, se pasa 4px y vuelve** (keyframes
+  con tres tramos, 340ms) y al desguardar hace el camino inverso; con menos
+  movimiento salta al estado final. Las partículas salen con el **clic** (no con
+  el estado) y el tooltip ("Agregar a favoritos" / "Quitar de favoritos",
+  `top` con la viñeta) es **sólo al pasar el mouse**. Vive en el producto
+  (`port.css`, `.cinta`).
+
+### La foto del local: `coverImageUrl` (2026-10-21)
+
+- **Necesidad:** la card del explorer muestra la **portada** del local (columna a
+  sangre, 176px). Hoy no hay fotos: el mock las presta (`public/images/mock/`,
+  10 fotos de prueba con créditos) y el DTO de la card lleva `coverImageUrl`
+  **opcional y provisional**. En la base no existe ningún campo de foto: hace
+  falta una migración.
+- **Qué habría que decidir (Developer + Architect):**
+  1. **Dónde vive la foto**: un `coverImageUrl` (string) en `Tenant`, o una
+     tabla `TenantPhoto` (orden, varias fotos, la miniatura que se usa en la
+     card y en el mapa). La card y el pin del mapa (M4) necesitan **la misma
+     imagen**: con una tabla de fotos hay que definir cuál es la de portada.
+  2. **Dónde se guarda el archivo**: hoy las fotos del mock son locales
+     (`/public`). En producción, ¿subida a un bucket (S3/R2/Neon) con la URL en
+     la base, o el binario en la base? Eso define el tipo del campo y quién lo
+     sube (¿el barbero desde el panel?).
+  3. **El fallback**: sin foto, la card cae al placeholder con la inicial (ya
+     implementado). Hay que decidir si se genera una portada automática (por
+     ejemplo, la primera foto de la galería de Instagram) o si la sube el
+     local.
+- **Por qué no se decide acá:** es un cambio de esquema de datos (migración +
+  RLS) y de almacenamiento: es del Developer y del Architect, no del Frontend.
+  El Frontend ya consume el dato (`coverImageUrl`) y no depende de cómo se
+  guarde.
+- **Mientras tanto:** las fotos de prueba (`public/images/mock/`) son material
+  de diseño, no contenido: se sustituyen solas cuando el campo real exista.
+
 ### Campo `readOnly` en el `TextField` (2026-10-10)
 
 - **Necesidad:** el alta por OAuth muestra el paso "Tu nombre" con el nombre **ya

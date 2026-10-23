@@ -14,20 +14,22 @@
  */
 
 import type { SearchResultCardDTO } from '@/lib/validators/search';
+import type { ServicioElegido } from '@/lib/types/search';
 import { ServiceIcon } from '@/components/ui/service-icons';
-import { FitGlyph } from './FitGlyph';
+import { GlifoEncaje } from './GlifoEncaje';
 import { EstadoPromesa } from './EstadoPromesa';
 import {
   chipsDeServicios,
   estadoAhora,
   formatoDistancia,
   promesaDeTurnos,
+  respuestaHorario,
 } from './explorer-model';
 
 interface TenantMinicardProps {
   card: SearchResultCardDTO;
   /** Los servicios que el usuario eligió (los que se muestran). */
-  serviciosElegidos: number[];
+  serviciosElegidos: ServicioElegido[];
   onSelect?: (card: SearchResultCardDTO) => void;
 }
 
@@ -38,10 +40,11 @@ export function TenantMinicard({
 }: TenantMinicardProps): React.JSX.Element {
   const estado = estadoAhora(card.businessHours);
   const promesa = promesaDeTurnos(card.turnos);
+  const respuesta = respuestaHorario(estado, card.businessHours);
   // En la minicard van **sólo los servicios elegidos** (los que el local no
   // ofrece van apagados: no se descartan).
   const chips = chipsDeServicios(card, serviciosElegidos).filter(
-    (c) => serviciosElegidos.includes(c.serviceId),
+    (c) => serviciosElegidos.some((s) => s.id === c.serviceId),
   );
 
   return (
@@ -52,10 +55,10 @@ export function TenantMinicard({
       onClick={() => onSelect?.(card)}
     >
       <span className="tenant-minicard__fila">
-        <FitGlyph fit={card.fit} size={16} />
+        <GlifoEncaje fit={card.fit} size={16} />
         <span className="tenant-minicard__nombre">{card.name}</span>
       </span>
-      <EstadoPromesa estado={estado} promesa={promesa} />
+      <EstadoPromesa estado={estado} promesa={promesa} respuesta={respuesta} />
       {card.distanceKm !== undefined && (
         <span className="tenant-minicard__distancia">{formatoDistancia(card.distanceKm)}</span>
       )}
@@ -65,7 +68,7 @@ export function TenantMinicard({
             <span
               key={chip.serviceId}
               className="tenant-minicard__chip"
-              data-apagada={chip.apagado ? 'si' : undefined}
+              data-estado={chip.estado}
             >
               <ServiceIcon id={chip.serviceId} />
               {chip.nombre}

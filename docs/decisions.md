@@ -1632,3 +1632,214 @@ terminara de armarse.
 la app real**, sólo en desarrollo. El preview `/preview/header` es un mock y se
 confundió con la app real (daba una sombra encima de la banda); para comparar,
 el conmutador es el que manda.
+
+## Decisión: la card del explorer se rediseña (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisiones del usuario, ronda M3)
+
+### Qué se decidió
+
+1. **La foto es una columna a sangre**: pega al borde izquierdo de la card y
+   ocupa todo el alto. Deja de ser un cuadro de 96px con la inicial (que se
+   leía como avatar) y pasa a ser la **portada** del local. Los indicadores
+   viven **sobre** la foto: el **encaje** (disco de vidrio, arriba a la
+   izquierda), el **favorito** (disco de vidrio, arriba a la derecha) y el
+   **rating con la distancia** (abajo, sobre un velo degradado).
+2. **Los chips de servicio tienen TRES estados**, no dos: *lo elegiste y lo
+   tiene* (lleno salvia), *lo elegiste y no lo tiene* (claro, sin borde) y *lo
+   tiene pero no lo elegiste* (con borde neutro). Se distinguen por **forma**,
+   no sólo por color.
+3. **La Recomendada se marca con un anillo exterior** alrededor del glyph del
+   encaje, **del mismo color que el glyph** (salvia 600), con una animación de
+   *breath* lenta (2,4s). **Se saca el borde superior ámbar de 3px**: con la
+   foto a sangre ese borde cruzaría la imagen, y eran tres marcas para decir
+   una cosa (el anillo + el badge "Mejor para vos" bastan).
+4. **El corazón del favorito es rojo**: `--danger` (`#B3402E`, el ladrillo que
+   ya vive en la paleta), lleno cuando está guardado y en trazo cuando no. Es
+   el color universal del favorito y evita que la card sea sólo salvia y
+   ámbar. **No se abre un tono rosa nuevo**: sería una familia de color entera
+   en la identidad por un solo elemento.
+5. **El hover da vida**: la card levanta 2px y la foto hace un zoom de 1.04.
+   Sólo en punteros finos y apagado con movimiento reducido.
+6. **La foto es un dato, no un adorno**: el DTO de la card lleva
+   `coverImageUrl` (opcional, **provisional**) y el mock lo llena con fotos de
+   prueba (`public/images/mock/`, créditos ahí). Sin foto, la card cae al
+   placeholder de siempre.
+
+### Por qué se eligió
+
+1. La foto de 96px con la inicial no era una foto: era un avatar. Una card de
+   local se lee por la foto (es lo primero que uno escanea) y la portada es lo
+   único que justifica una columna ancha.
+2. Los tres estados de los chips son **tres hechos distintos**, y con dos
+   estados ("encendido/apagado") no se distinguía "lo elegiste y no lo tienen"
+   de "lo tiene pero no lo elegiste". El "apagado" anterior (borde
+   transparente) se veía **roto**, no ausente.
+3. El halo difuso (`box-shadow` salvia 16%) no decía nada; un aro exterior del
+   color del glyph sí. Y el *breath* es lento a propósito: en una lista larga
+   un pulso rápido cansa.
+4. El rojo ya estaba en la paleta (`--danger`): usarlo no agrega un color,
+   usa el que existe. Un rosa nuevo agregaría una familia entera.
+5. El *hover* con levante y zoom es el patrón de Airbnb/Google Maps: la lista
+   se lee viva sin sumar un solo elemento.
+
+### Consecuencias
+
+- `TenantCard` gana las props `favorita` (estado efectivo), `imagen`
+  (`a-sangre` | `encuadrada`) y `onFavorito`. El atributo `data-imagen`
+  permite **comparar las dos composiciones con el mismo componente** en
+  `/preview/explorer`: la perdedora se borra del componente y del CSS cuando
+  el usuario elige (la comparación está abierta).
+- Los favoritos son **estado local, sin lógica**: un mapa de overrides en el
+  `Explorer` (no persiste, no llama a la API). Cuando exista la mutación real,
+  se reemplaza ese mapa.
+- Los servicios elegidos se pasan **con su nombre** (`ServicioElegido`): el
+  chip "lo elegiste y no lo tienen" tiene que poder nombrar el servicio, y ese
+  nombre sale del catálogo global, no de la card.
+- `coverImageUrl` es **provisional** en el DTO: el campo real (`Tenant.coverImageUrl`
+  o una tabla de fotos) llega con su migración (ver `drafts.md`).
+- El ícono del chip va **hermano** del label (como en el port): dentro del
+  label, el `overflow: hidden` del label recortaba el texto (el ícono en línea
+  empujaba la caja y el chip de 24px la cortaba por abajo). Ese era el
+  "los chips se ven mal" del usuario.
+
+## Decisión: la chapa contextual del estado y los cierres de la card (2026-10-22)
+
+**Fecha:** 2026-10-22 (decisiones del usuario, ronda M3, card)
+
+### Qué se decidió
+
+1. **La chapa contextual**, al lado del nombre, reemplaza al punto + palabras:
+   * **Sin rango de día/hora elegido** → la **respuesta del horario**, derivada
+     de `businessHours` reales (patrón Google Maps —"*Open · Closes 6 PM*"):
+     `Abierto · cierra 19:30` mientras está abierta, `Cerrado · abre hoy 14:00`
+     / `abre mañana 09:00` / `abre <día> hh:mm` cuando no.
+   * **Con rango elegido** → la **promesa de turnos**: `Turnos para vos` si el
+     encaje es total, `Explorar turnos` si es parcial o nula (se fusionan: en
+     "seguir explorando" no se promete nada).
+2. **Sin punto de color**: la línea entera toma el color del estado —
+   `sage-600` abierta, `neutral-600` cerrada (**cerrado no lleva rojo**: no es
+   un error, es información). El único punto del renglón es el separador `·`
+   (opacidad .45). La jerarquía interna es **por peso** (respuesta/deuda 500,
+   estado 400), no por color ni por tamaño.
+3. **`Explorar turnos` no se pinta de positivo** (es un "no garantizado"): va
+   en `neutral-700` aunque la card esté abierta. `Turnos para vos` hereda el
+   salvia.
+4. **La card sólo lleva `Reservar`**: fuera el botón `WhatsApp` y fuera la
+   sublabel `con cuenta`. Los dos caminos de reserva (sitio/WhatsApp) viven
+   dentro del popup (M5).
+5. **La foto a sangre queda decidida**: se borra la variante `encuadrada`
+   (prop `imagen`, `data-imagen` y su bloque CSS). La comparación está cerrada.
+6. **Glifo y cinta**: la variante `forma` del glifo queda como la definitiva
+   y la cinta del favorito abraza la esquina superior derecha (asset "folded
+   ribbon" de Temani Afif). Sin halo ni badge: era lo que sobró de la ronda
+   anterior.
+7. **Tipografía y lectura (reglas NN/g de capa)**: la dirección baja a 12px;
+   el divisor del bloque título sube a 18px (título 16, chip 12, estado 12 —
+   tres tamaños máximo por bloque); el nombre lleva `title` para el truncado.
+8. **Responsive estable** (no en flex-wrap por accidente):
+   * `<768px`: la distancia vive **junto a la dirección**, sobre la foto va
+     sólo el rating (sin duplicado), y la marca RECOMENDADA se apila vertical
+     (glifo arriba, palabra debajo a 12px con tracking .06em).
+   * `<648px`: el estado pasa a **renglón propio** (flex-basis 100%), en vez
+     de recortarse mediopalabra.
+
+### Por qué
+
+* El estado conviene **con el horario real** (cuánto queda) o con **la promesa
+  del rango** demandado, nunca con una fila estática `Lu–Sá 9–18` (dato que
+  hay que decodificar). Los competidores (Google Maps, Fresha, Booksy) muestran
+  el estado derivado; el slot concreto, recién adentro del popup (de ahí la
+  retirada de `nextSlot`, decisión 2026-10-19 — hoy retirada de la UI).
+* La línea entera coloreada comunica sin punto extra y a distancia (Google
+  Maps pinta toda la expresión —`--gmp-mat-color-positive`— del mismo modo).
+* `Turnos para vos` / `Explorar turnos` separan **la promesa** de **el estado
+  de apertura**: en la sección "seguir explorando" el estado sigue siendo
+  verdad (abierto/cerrado real), pero lo que vende es si hay turnos en tu
+  franja o si conviene verificarlo adentro.
+* Quitar WhatsApp y el sublabel de la card achica la card una fila entera y
+  deja una sola acción; el popup es el lugar natural para la segunda vía.
+* El divisor 18px sobre nombre 16px es la "capa de pastel" de NN/g: el ojo
+  parte el contenido por capas de tamaño, no por líneas.
+
+### Consecuencias
+
+* Nuevo modelo puro en `explorer-model.ts`: `promesaDeTurnos(turnos)` y
+  `respuestaHorario(estado, businessHours, ahora)` (NOMBRE_DIA en español);
+  `EstadoPromesa` recibe `{ estado, promesa?, respuesta? }` y marca
+  `data-abierto` / `data-explorar`. **Es UI, no motor**: la disponibilidad
+  real se resuelve en Fase 2; la respuesta horaria usa los horarios del mock
+  (contrato vigente).
+* `screens.md` (Minicard + Card) y `DESIGN.md` quedan actualizados con la
+  chapa, la acción única y la foto a sangre; el texto obsoleto del badge
+  `Top Pick` y de `próximo turno` se retira.
+
+---
+
+## Decisión: reorganización del cuerpo de la card, espaciado y contraste camino A (2026-10-23)
+
+**Fecha:** 2026-10-23 (decisiones del usuario, ronda M3, segunda ronda de la card)
+
+### Qué se decidió
+
+1. **El nombre y la dirección comparten el renglón del título** (nombre
+   primero, separador `·`, ambos ellipsis). Si la dirección **no entra**
+   junto al nombre, **cae a renglón propio**: el corte lo **mide** el
+   componente en vivo (`TituloDelLocal`, patrón de la fila de chips), no lo
+   decide un breakpoint — el `@media 648px` que envolvía la meta se jubiló.
+   El separador baja con la dirección y se esconde si bajó. El separador
+   toma el **tono de la dirección** (neutro-600): el punto pertenece a su
+   línea, no rema con el nombre (ajuste del mismo día). En mobile la
+   distancia acompaña a la dirección (su lugar definitivo **sigue abierto**:
+   vive con el rating sobre la foto en desktop, junto a la dirección en
+   mobile — decisión del usuario pendiente).
+2. **La chapa del estado va sola en su renglón**, debajo del título. Resuelve
+   la contradicción abierta de la ronda anterior (`screens.md` decía "al lado
+   del nombre", el código la ponía junto a la dirección): ahora hay una sola
+   verdad. La chapa ya no compite con el nombre.
+3. **Espaciado "probemos"** (el usuario valida en vivo): desktop padding
+   20→14px, gap de bloque 8→12px, chips internos 6→8px; mobile padding
+   16→12px y gap 10px. El alto de la card **se mantiene** (~168px desktop /
+   198px mobile): lo que baja del padding lo sube el gap.
+4. **Contraste sobre la foto, camino A**: el velo inferior ancla al **82%** de
+   opacidad en el borde (scrim garantizado de entrada, técnica
+   Facebook/Google) y el rating remata con **peso 600 + sombra de 1px**
+   (`text-shadow` heredada a todo el pie). La **Recomendada** lleva el velo
+   superior anclado al **65%** (la palabra es texto plano; el glifo tiene su
+   filete blanco y no lo necesita). Sin cápsulas ni box/blur (prohibidos).
+5. **Color de la cinta del favorito (cierre del mismo día): oro `#D4AF37`**
+   (≈46°). El usuario pidió probar la familia amarilla/dorada; se sumaron
+   tres candidatos (oro, dorado `#C9A227`, dorado oscuro `#8F6B0D`) al
+   comparador y **eligió el oro**, el metálico clásico. **Token nuevo
+   `--favorite`** en `tokens.css` + `globals.css` (el ámbar de marca es
+   naranja; un dorado no era un token existente). Decorativo: banda sin
+   texto, 2,1:1 con blanco es válido — la forma y la animación sostienen el
+   significado; el seco `--danger`/ladrillo era interino (caía cerca del
+   rojo de error, hue 11°). El tablero de `/preview/card` queda como
+   registro de la comparación; los overrides `--favorito` del preview no
+   cambian de mecánica.
+
+### Por qué
+
+* La dirección es un metadato del nombre (dónde está el local que se lee);
+  separarla en su propio renglón gastaba una línea entera para 12px. El corte
+  medido reemplaza el adivinaje del breakpoint: cada card decide por sí sola.
+* El contraste worst-case del velo anterior (~2.4:1 sobre fotos claras) no
+  garantizaba el rating: el scrim anclado lo hace independiente de la foto.
+* El espaciado devolvió presencia sin agrandar la card.
+
+### Consecuencias
+
+* `EstadoPromesa` cambia de casa (renglón propio); su comentario de encabezado
+  quedó sincronizado. `screens.md` (composición de la card) actualizada.
+* Abiertos, esperando decisión del usuario: **lugar definitivo de la
+  distancia** (con el rating en la foto vs junto a la dirección), y la
+  inclusión en esta ronda de **H1** (el reloj del servidor en SSR de la
+  chapa), **H6** (el chip `+N` mudo para lectores de pantalla) — H7
+  (contradicción docs) queda **resuelto** con el punto 2.
+* Con el rating viniendo de Google Maps, la **atribución** pasa a ser
+  requisito (textura `Google Maps` al pie del listado, Inter 400 12px
+  `#5E5E5E`, `translate="no"`; logo oficial cuando quepa) y el **rating no
+  puede persistirse en BD** (política de caching de Places: solo `place_id`
+  es almacenable a largo plazo) — flag para Architect en la integración de
+  Fase 2.

@@ -121,8 +121,9 @@ export type SearchFit = 'full' | 'partial' | 'exploring';
  * - `parcial`: hay disponibilidad en parte del rango pedido.
  * - `ninguno`: no hay disponibilidad en el rango pedido.
  *
- * `undefined` = el usuario no eligió rango (día ni hora) → la card muestra
- * `Con turnos` (el local tiene horarios, pero no hay un rango que comparar).
+ * `undefined` = el usuario no eligió rango (día ni hora) → la card NO muestra
+ * este eje: la chapa muestra la respuesta del horario real
+ * (`Abierto · cierra 19:30` / `Cerrado · abre mañana 09:00`).
  */
 export type TurnosDisponibles = 'total' | 'parcial' | 'ninguno';
 
@@ -165,6 +166,16 @@ export interface SearchResultCardDTO {
   precio?: number;
   /** Dirección (la línea de ubicación). Puede faltar la calle (caso borde). */
   address?: SearchAddress;
+  /**
+   * Foto de portada del local. `undefined` = el local no tiene foto: la card
+   * cae al placeholder (la inicial).
+   *
+   * PROVISIONAL (2026-10-21): el campo real (`coverImageUrl`) llega con la
+   * tabla de fotos; hoy lo llena el mock con imágenes de prueba
+   * (`public/images/mock/`) para poder evaluar la card con fotos de verdad.
+   * Optional para que la query de Fase 2 pueda devolverlo o no.
+   */
+  coverImageUrl?: string;
   /**
    * Disponibilidad en el rango horario elegido (eje temporal, independiente
    * del `fit` global). `undefined` = no se eligió rango.

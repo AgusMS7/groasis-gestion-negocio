@@ -69,3 +69,16 @@ export interface PriceBounds {
   desdePrecio?: number;
   hastaPrecio?: number;
 }
+
+/**
+ * Un servicio que el usuario eligió, **con su nombre**.
+ *
+ * Por qué con nombre: la card tiene que poder decir "elegiste Cejas y este
+ * local NO lo tiene" (el chip apagado), y ese nombre no está en la card (que
+ * sólo trae los servicios del local) sino en el catálogo global. La UI no
+ * puede inventarlo: se lo pasan las capas de arriba.
+ */
+export interface ServicioElegido {
+  id: number;
+  nombre: string;
+}

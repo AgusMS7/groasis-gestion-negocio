@@ -18,13 +18,14 @@
  */
 
 import type { SearchResponseDTO } from '@/lib/validators/search';
+import type { ServicioElegido } from '@/lib/types/search';
 import Explorer from './Explorer';
 
 interface ExplorerZoneProps {
   /** La búsqueda (la corre la page, en el servidor). */
   respuesta: SearchResponseDTO;
-  /** Los servicios que el usuario eligió (orden y apagados de los chips). */
-  serviciosElegidos: number[];
+  /** Los servicios que el usuario eligió (orden y los tres estados de los chips). */
+  serviciosElegidos: ServicioElegido[];
   /** El local elegido en "Buscar local" (su nombre): dispara el foco. */
   local?: string;
   /** La búsqueda real (Fase 2) es asíncrona: mientras tanto, el esqueleto. */
