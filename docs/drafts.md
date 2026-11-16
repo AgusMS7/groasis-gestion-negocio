@@ -136,14 +136,14 @@ infinito puro (el mapa necesita cargas finitas).
 **Pendientes:** sugerencias del buscador (últimas/cercanas además de favoritas);
 exactitud de `total`.
 
-> **Pendiente nuevo (2026-11-16, el usuario): ver cuántas cards/locales se cargan
-> antes de tocar "cargar más".** Hoy el corte del cliente es de **10**
-> (`SEARCH_PAGE_SIZE`) pero el mock tiene **9** locales → el botón `Mostrar más`
-> **nunca aparece**: la decisión de página no es observable con los datos de
-> prueba. Hay que decidirla con la query real de Fase 2 (`limit` 1-10, cursor):
-> cuántas cards entran por tanda, y si el mapa (M4) se pagina con la lista o
-> aparte. **No tocar el `SEARCH_PAGE_SIZE` hasta que haya decisión**: el
-> `limit` del contrato (`1-10`) y el corte del cliente tienen que decir lo mismo.
+> **CERRADA (2026-11-16).** El usuario dice **10**: cada tanda de la lista son 10
+> locales, y `SEARCH_PAGE_SIZE` (10) ya dice lo mismo que el `limit` del contrato
+> (1-10, default 10). Decisión en `decisions.md` (2026-11-16), con el matiz que
+> sigue. Lo que queda para otra rama (Fase 2, query real): que el corte pase a
+> ser sobre la lista entera (hoy es **por bloque**: `slice(0, 10)` de cada
+> bloque, así que la barra puede mostrar 30 sin que exista un botón) y que el
+> mock tenga más de 10 locales en un bloque para que el botón sea observable
+> (hoy son 9 en un balance 3/3/3 y ningún bloque pasa de 10).
 
 ---
 

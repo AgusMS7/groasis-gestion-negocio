@@ -2233,3 +2233,46 @@ una ventana de 900px entran ~4 cards por pantalla.
 * La fila de acción sin precio se deja **en blanco** (decisión del usuario,
   2026-11-16): sin microtexto "Precio a consultar". Ver la decisión del CTA
   (2026-11-16) más abajo.
+
+## Decisión: la tanda de la lista es de 10 locales (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, ronda M3)
+
+### Qué se decidió
+
+**Cada tanda de la lista son 10 locales.** El `limit` del contrato de búsqueda
+(`1-10`, default 10) y el corte del cliente (`SEARCH_PAGE_SIZE = 10`) dicen lo
+mismo.
+
+### Lo que hay que saber (el estado real, medido)
+
+**El corte de hoy es POR BLOQUE, no sobre la lista entera.** En el Explorer,
+`b.cards.slice(0, mostradas)` recorta cada bloque por separado: se muestran
+hasta 10 de *cada* nivel de encaje. Consecuencias:
+
+* La barra puede decir "30 locales" y no haber botón: el corte nunca pasa de
+  10 **por bloque**, no de 10 en total.
+* El `role="status"` ("Mostrando N de M") sigue siendo coherente con lo que
+  se ve, porque cuenta las cards de todos los bloques.
+* El mock tiene **9 locales en un balance deliberado 3/3/3** (3 verdes, 3
+  amarillos, 3 grises) → ningún bloque pasa de 10 → **el botón `Mostrar más`
+  nunca aparece**. Ni siquiera creciendo el mock: haría falta un bloque con
+  más de 10 locales del mismo nivel (unos 11 verdes más).
+
+### Lo que falta para que "10" sea verdad
+
+1. **El corte tiene que pasar a ser sobre la lista entera** (10, 20, 30…),
+   que es lo que hará la query real con cursor (Fase 2): el servidor corta la
+   lista, no cada bloque. Los bloques que quedan vacíos no se pintan.
+2. **Datos para verlo**: hacen falta más de 10 locales en un mismo bloque. Es
+   data del mock (el terreno del Developer) y cambia el aspecto de todas las
+   pantallas y los "9 locales" de la documentación.
+
+### Por qué no va en esta rama
+
+El punto 1 encaja mejor con la query real delante (Fase 2): el cursor ya
+corta la lista entera, y el corte del cliente tiene que decir lo mismo —
+hacerlo ahora y volver a hacerlo en Fase 2 es trabajo duplicado. El punto 2
+es un cambio grande de datos que además mueve cada captura de la
+documentación. Esta rama ya está lista para pasar por el reviewer: mezclarle
+paginación ahora la mete con lo que ya se revisó.
