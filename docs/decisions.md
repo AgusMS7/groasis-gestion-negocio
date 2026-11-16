@@ -1841,5 +1841,395 @@ el conmutador es el que manda.
   requisito (textura `Google Maps` al pie del listado, Inter 400 12px
   `#5E5E5E`, `translate="no"`; logo oficial cuando quepa) y el **rating no
   puede persistirse en BD** (política de caching de Places: solo `place_id`
-  es almacenable a largo plazo) — flag para Architect en la integración de
-  Fase 2.
+   es almacenable a largo plazo) — flag para Architect en la integración de
+   Fase 2.
+
+## Decisión: la botonera de `Priorizar por` vuelve al ButtonGroup del sistema (2026-10-23)
+
+**Fecha:** 2026-10-23 (decisiones del usuario, ronda M3, orden interna de bloques)
+
+### Qué se decidió
+
+1. **Se retira el camino toggle.** La primera ronda porteó los *toggle buttons*
+   de la referencia (`ui/ToggleButton.tsx` + estilos en `port.css`); vista en
+   la página real, el usuario pidió volver al grupo: la anatomía es el
+   **asset 253** (`button-group.html`, demo *Soft colors inherit*). Se
+   eliminaron `ToggleButton.tsx`, su bloque de estilos y el ícono prestado en
+   `explorer-icons.tsx`; el toggle-button queda registrado en el catálogo del
+   port por si algún día se necesita.
+2. **Reuso del grupo sin tocar.** El estado seleccionado ya lo definió el
+   sistema (*«Solid salvia: selected states»*, `DESIGN.md`): reposo
+   `button--soft` salvia (`#E4EBE1`), seleccionada `button--contained` salvia
+   sólida (`#4E6347`, texto blanco), `size="small"` (30px). Es la misma
+   convención de los 4 usos vivos (campo `Cuándo` ×2, facet ×2): la página
+   gana consistencia en vez de una pieza aparte. La geometría sale de la
+   referencia, el color de Groasis (regla vigente).
+3. **Se cierra la redundancia.** El toggle `Solo favoritas` (recorte duro que
+   escondía bloques) duplicaba al criterio `Favoritas` del grupo. Se mantiene
+   el criterio dentro de la botonera y **se quita el toggle**: si el
+   escenario de «ver solo mis favoritas» aparece, se re-estudia desde
+   `drafts.md` §4 (firma de query, Fase 2).
+4. **Copy y orden cerrados por el usuario.** Rótulo `Priorizar por:` (con dos
+   puntos), etiqueta **`Favoritos`** (alineada con el rótulo de §236, antes
+   decía «Favoritas»), y **Favoritos último también visualmente**:
+   `OPCIONES_ORDEN` quedó `Rating · Precio · Distancia · Favoritos`, espejo
+   de la cascada default (decisión 2026-10-19, favoritas última). El criterio
+   preseleccionado sigue siendo el primero de la cascada (`favoritas`): al
+   abrir el explorador se ve `Favoritos` pintada sólida al final del grupo.
+
+### Por qué
+
+* El grupo ya vivía en producción (Cuándo, facet): portar otro control era
+  sumar una segunda familia de botones para la misma página.
+* El sistema ya definió el estado seleccionado; darle otra piel al toggle
+  creadría una tercera convención de estados.
+* El orden visual espejo de la cascada hace que la botonera se lea como el
+  orden en que se combinan las claves, no como una lista arbitraria.
+
+### Consecuencias
+
+* La repriorización sigue siendo client-side con el mismo comparador
+  (`sortWithinBlock`); el contrato de `search.ts` y sus 2 tests no cambiaron.
+  La firma de query real (con `priorizarPor?`) sigue en `drafts.md` §4.
+* Se retiraron los estados `soloFavoritas`/`bloquesVisibles` de `Explorer.tsx`
+  junto con su estado vacío de favoritas; el criterio del grupo ahora vive
+  con la lista (el DTO ya trae las favoritas marcadas).
+* `screens.md` §236 ya no menciona el toggle: anota anatomía, skin y orden
+  visual.
+* Nota operativa (PS 5.1): reescribir `src/app/port.css` con
+  `Get-Content`/`Set-Content` sin `-Encoding UTF8` **corrompe el archivo**
+  (doble codificación UTF-8→ANSI). Se restauró byte-a-byte sin pérdida
+  (0 × U+FFFD; el único carácter muerto fue el `?` de arranque del archivo,
+  rompe-CSS, que la reversión no podía adivinar) y el archivo quedó en LF
+  uniforme.
+
+## Decisión: la zona se reparte por contenido, la barra de resultados y el foco con un solo reloj (2026-11-13)
+
+**Fecha:** 2026-11-13 (decisiones del usuario, ronda M3, cierre del hito)
+
+### Qué se decidió
+
+1. **La zona: el mapa se lleva el resto y la columna de las cards lo que
+   necesitan.** `grid-template-columns: minmax(420px, 1fr) minmax(0, 688px)`
+   — la columna de las cards mide 688px (las 640 de la card + 24 de aire por
+   lado) y el bloque de contenido va **al centro** de ella. El mapa tiene un
+   piso de 420px; por debajo, la columna de las cards se encoge.
+2. **La botonera deja de flotar: pasa a ser una barra de resultados.** Una
+   fila arriba de la lista con **el total a la izquierda** (`9 locales`) y el
+   control `Priorizar por:` **a la derecha**, cerrada por una hairline abajo
+   que la separa de la primera sección. El control no cambia (sigue siendo el
+   `ButtonGroup` del port, asset 253).
+3. **El divisor de sección: la línea al costado.** El rótulo con su número y,
+   a la derecha, la línea que **arranca justo después del texto** y corre
+   hasta el borde de la columna (antes iba debajo, de ancho completo). Es
+   decorativa (`aria-hidden`): el nombre real lo dan el `<h3>` y el
+   `aria-label` de la sección.
+4. **"No hay más locales" desaparece.** El botón apagado ocupaba espacio y
+   anunciaba algo que no es una acción: `Mostrar más` existe sólo cuando hay
+   más. Un `role="status"` anuncia cuántos locales se están mostrando.
+5. **El foco del anillo y el velo comparten reloj.** El anillo de la card
+   enfocada tenía su propio tiempo (el `transition` del `box-shadow`, 250ms
+   después de que el estado se apagara) y por eso se desvanecía 300–550ms
+   **después** de que el velo ya se había ido. Ahora el anillo tiene su propio
+   keyframe (`explorer-foco`) con la **misma duración (1200ms) y la misma
+   curva** que el velo: se enciende y se apaga al mismo tiempo. El anillo se
+   **suma** a la sombra de la card en vez de pisarla (antes la card perdía su
+   elevación durante el foco).
+6. **El foco se dispara UNA VEZ por búsqueda** (arreglo del 2026-11-13,
+   reportado por el usuario: "la card se queda siempre arriba del todo, no
+   puedo scrollear porque vuelve siempre"). El efecto del foco dependía de
+   `respuesta`, que es un objeto **nuevo en cada render de la page** (el
+   server la corre de nuevo): con el filtro `Buscar local` puesto, **cada**
+   cambio de filtro re-disparaba el efecto → el scroll volvía a la card y el
+   velo se repetía. Ahora el efecto depende del **slug** del local (que se
+   resuelve en el render, con `useMemo`): se dispara cuando el local elegido
+   cambia y no en cada re-render. Verificado en el flujo real (abrir el panel,
+   escribir el local, `Mostrar N locales`): el velo se enciende una vez
+   (1,2s) y el scroll no vuelve; al volver a buscar el mismo local, se
+   vuelve a destacar.
+
+### Por qué
+
+* **El reparto anterior dejaba un hueco muerto.** La zona era 46/54 y la
+  lista se capaba a 640px **pegada a la izquierda** de su columna: el
+  sobrante quedaba vacío a la derecha y crecía con la ventana (114px a 1440,
+  397px a 1920). De ahí la sensación de "las cards alineadas a la izquierda".
+  Con el reparto nuevo no queda hueco entre el mapa y las cards —que es lo que
+  importa para la sincronía pin↔card de M4— y el sobrante es mapa.
+* **Lo que dice la industria** (investigado para esta ronda): el *split view*
+  es el layout óptimo de resultados y el **ancho del mapa se acota** mientras
+  la columna de resultados es la flexible (una implementación real de
+  referencia: `264px | minmax(0,1fr) | minmax(420px,540px)`); Baymard
+  descarta el sidebar vertical de filtros junto al listado + mapa por
+  apretado y recomienda la barra horizontal de filtros/orden; VA.gov
+  (`Sort`) ubica el control de orden **arriba y alineado con el contenido que
+  afecta**, con rótulo visible; el patrón mayoritario de escritorio es
+  listado-izquierda / mapa-derecha, pero el mapa va **pegado** a las cards en
+  todos los casos.
+* **La línea al costado** es el patrón de la regla que sigue al rótulo
+  (índice, navegación) y el `Divider` de MUI con texto; el port no lo tiene
+  (sus divisores son de ancho completo) → queda como faltante en `drafts.md`.
+* **Un solo reloj** evita el desfase y de paso el "rebote" de la sombra: con
+  el anillo como parte de la sombra de la card, al apagarse el estado no hay
+  salto.
+
+### Consecuencias
+
+* La **densidad de la card** sigue pendiente, pero ahora depende de la
+  ventana: por debajo de ~1064px de ancho útil la columna de las cards baja de
+  640px y el corte de chips cambia (3 + `+N` en vez de 4). El mapa tiene el
+  piso en 420px para que no se apriete.
+* En **mobile** el mapa sigue sticky arriba (40svh): la evidencia de NN/g dice
+  que un mapa arriba de la lista hace scrollear mal, pero es decisión de M4.
+* El anillo de la card enfocada conserva ahora la elevación de la card
+  (antes la pisaba): es un cambio de un pelo, y a cambio la ida del foco es
+  limpia.
+* El efecto del foco **no depende de `respuesta`** (sí del slug, resuelto en el
+  render): por eso no hay que marvelse de que una búsqueda no se repita con
+  cada cambio de filtro. Ojo al tocarlo: si vuelve a depender de los datos,
+  vuelve el bug del scroll.
+* Sin componente nuevo: el divisor es el `FitDivider` con un elemento más y
+  la barra es el `Explorer` con dos hijos más.
+
+
+## Decisión: `Priorizar por` deja de ser un grupo de botones y pasa a ser un menú (2026-11-14)
+
+**Fecha:** 2026-11-14 (decisiones del usuario, ronda M3)
+
+### Qué se decidió
+
+1. **El control de orden es un MENÚ DE ELECCIÓN ÚNICA**, no un grupo de 4
+   botones. Asset: **705-selected** del port (`navigation/menu.html`): un
+   trigger que muestra el valor vigente y una lista que marca el elegido.
+   Se implementó como `MenuSelect` en `src/components/ui/Menu.tsx` (el
+   `Menu` de acciones que ya estaba queda como estaba, es la primitiva de
+   reserva de Fase 1).
+2. **Las opciones llevan el MÉTODO**: `Rating (más alto)` · `Precio (más
+   bajo)` · `Distancia (más cerca)` · `Favoritos (primero)`. El patrón es el
+   de los sistemas que exponen el método del orden (VA.gov `Sort`: "sort
+   attribute (sort method)").
+3. **La cascada no se toca.** Sigue mandando la clave elegida con las otras
+   desempatando (`reordenarPrioridades` + `sortWithinBlock`). Lo que cambia
+   es que ahora la UI lo dice: antes el control prometía un orden y entregaba
+   una cascada.
+4. **La barra de resultados pierde la hairline.** La regla la pone el divisor
+   de sección, que está a 32px: dos reglas del mismo alfa a esa distancia
+   eran ruido. La barra se separa de la primera sección con el aire de la
+   lista (el gap de 32px).
+5. **La línea del divisor se queda en el 20%** (`--line-hairline`, el valor
+   del port), y no baja a 16%: al sacar la hairline de la barra ya no hay dos
+   reglas en carrera, así que no hace falta una jerarquía de dos pesos, y el
+   divisor es una línea como cualquier otra.
+6. **El rótulo sigue siendo `Priorizar por:`** (decisión del usuario), aunque
+   la forma del control sea la de un select. No es incoherente: "priorizar"
+   es exactamente lo que hace una cascada.
+
+### Por qué
+
+* **El grupo de 4 botones pesaba más que el contenido.** La salvia sólida es
+  la convención de *selección* del sistema (chip activo, filtro) y el control
+  no selecciona nada: el conjunto de locales no cambia, sólo el orden. Un
+  filtro que no filtra, con la piel de una selección, arriba de la lista
+  compite con la card RECOMENDADA, que es la protagonista.
+* **La forma prometía exclusividad y el motor hacía otra cosa.** Un grupo
+  excluyente lee "elegí uno y ése es el único"; elegir `Precio` no ordenaba
+  por precio sino por precio-desempate-por-rating. El control no decía lo que
+  hacía. El menú con el método en la etiqueta lo dice.
+* **Es el patrón dominante** (Amazon, Google Maps, Booking, VA.gov `va-sort`,
+  Ontario Design System) y el que menos lugar ocupa: un control quieto en vez
+  de una fila de botones. Además abre la puerta a etiquetas largas, que en un
+  grupo de botones no entran.
+* **"Favoritos" no es un criterio de orden**: es pertenencia. No es un error
+  de la cascada (sí lo es de la etiqueta), y por eso su etiqueta dice
+  "(primero)": no es un orden, es "mis favoritos primero".
+* **La decisión anterior (2026-10-23) no se reverses, se corrige**: el
+  `ButtonGroup` del asset 253 ya estaba en el sistema y la cascada ya estaba
+  decidida; lo que estaba mal era la *forma* del control y el *copy* de las
+  opciones.
+
+### Lo que se encontró implementándolo
+
+* **`Menu.RadioItem` no cierra el menú al elegir**: la primitiva lo tiene en
+  `closeOnClick: false`, porque piensa en un grupo de opciones donde se
+  cambia el valor varias veces seguidas. Un control de orden es un select:
+  elegir cierra. `MenuSelect` controla el estado `open` y cierra en el
+  `onValueChange` (y también en el clic, para el caso de elegir la opción que
+  ya estaba elegida, donde el valor no cambia).
+* **El foco abría en el primer item, no en el elegido.** La primitiva no
+  tiene la opción; el port sí (`autoFocusItem (selectedMenu)`). Se enfoca a
+  mano al abrir. Sin esto, abrir con el teclado y tocar Enter elegía la
+  primera opción y pisaba el orden vigente.
+* **La semántica de elección única la da `Menu.RadioGroup`/`Menu.RadioItem`**
+  (`role="menuitemradio"` + `aria-checked`), que el `role="menuitem"` del
+  port no puede llevar. El atributo `data-checked` es el que usa la piel
+  (elige el tinte del elegido).
+* **`Menu.RadioItem` deja el foco en el item** al elegir; el `closeOnClick`
+  del port no aplica a un radio. Es el comportamiento que espera un usuario
+  de un menú de radio: elegir y seguir.
+
+### Segunda vuelta del mismo día: el tamaño, la piel y la animación
+
+**Fecha:** 2026-11-14 (segunda vuelta, mismo día)
+
+1. **Las filas son las del SELECT del port (315), no las del menú (704).** El
+   desplegable de un control de un solo valor en el port es un select, y sus
+   filas miden 14px / 34px de alto con radio 6px (el `--radius-xs` que el
+   sistema reserva para el ítem de menú). Con las del menú (16px / 36px) el
+   desplegable se veía grande y pesado.
+2. **El papel del desplegable también es el del select**: padding 4px y radio
+   `--radius-md` (10px, el radio del select en el port). Antes era el del
+   menú: padding 8px y radio 8px.
+3. **Las filas van pegadas** (sin los 4px de separación del port): con
+   etiquetas largas esos 4px abrían huecos y el desplegable quedaba más alto
+   de lo que la información pide.
+4. **La piel del elegido es salvia, no gris.** El `alpha(primary, 8%)` del
+   port, que en Groasis es salvia: el port marca el elegido con su primary
+   (un gris-azul) al 8% y el peso 500; la transposición de piel lo deja
+   **salvia al 8%** (`--sage-100`) + peso 500. Con el puntero o el teclado
+   encima, se **oscurece** (`--sage-200`) — el port lo aclara, y con eso el
+   "elegido" deja de distinguirse.
+5. **El teclado encima de una fila que no es la elegida usa la capa de foco
+   del sistema** (24% sobre la superficie), no la del puntero: la del puntero
+   (`sage-50`) es demasiado tenue para un indicador de foco (WCAG 2.4.7).
+6. **La animación: el Grow del port (704/705), desde el botón.** El papel
+   entra con `scale(0.75, 0.5625)` y opacidad 0, y el `transform-origin` está
+   en **la esquina del papel más cercana al botón** (decisión del usuario,
+   2026-11-14: "de arriba a la derecha" — el inferior del port lo hacía salir
+   de abajo): con el papel debajo del botón, la esquina cercana es la
+   SUPERIOR. La opacidad dura más que la escala (250ms contra 200ms), como en
+   el port (MUI: la escala dura 2/3 del `autoHeightDuration`). El origen se
+   calcula por la posición (`data-side`/`data-align` los pone la primitiva en
+   el positioner), así que sirve para cualquier anclaje.
+   Con `prefers-reduced-motion` no hay animación: el interruptor global
+   (`globals.css`) mata la transición.
+
+**Por qué el Grow y no un fade pelado:** es lo que pide el port, y el
+`transform-origin` en el botón es lo que hace que el desplegable *salga de
+ahí* en vez de aparecer en el aire. Con un fade sin escala, el papel aparece
+en el medio y no se lo relaciona con el control que lo abrió.
+
+**Segunda parte del mismo día (reclamo del usuario):** el desplegable era
+muy grande y las filas **no tenían el mismo tamaño que el control cerrado**
+(13px en el trigger, 14px en la lista). Las filas pasaron a 13px/20px con
+padding 4px 8px — **las mismas medidas del botón**: al abrir, el texto no
+cambia de tamaño y las filas tienen el alto del control (28px). El
+desplegable quedó en **144×120** (venía de 180×160). Línea:
+`menu-paper--opciones .text-field__menu-item { font-size: 13px;
+line-height: 20px; padding: 4px 8px }`.
+
+**Consecuencias:**
+
+* El desplegable pasó de **180×160 a 153×144** y el texto de 16px a 14px.
+* La animación vive en `.menu-paper`, o sea que también la hereda el `Menu`
+  de acciones (que es la primitiva de reserva de Fase 1): es el mismo Grow
+  del port.
+* Verificado en navegador (Edge/CDP): el papel entra y sale desde el botón
+  (frames capturados), el teclado completo, el ratón completo, y con
+  `prefers-reduced-motion` la transición es 0s.
+
+### Consecuencias
+
+* La barra queda: `9 locales` · `Priorizar por: Rating (más alto) ▾`. El
+  trigger es un botón de texto en salvia (`--sage-600`), 13px/500, radio 8px,
+  con el chevron del select del port (315) que gira al abrir. El anillo de
+  foco se recupera (`.button-base:focus-visible` lo saca: el port lo
+  reemplaza por el ripple) — mismo patrón que el paso del spinbox.
+* El `role="status"` de la lista ahora anuncia **el orden vigente** además
+  de cuántos se muestran: cambiar el orden reordena la lista en el sitio y,
+  sin el anuncio, un lector de pantalla no se entera.
+* `ButtonGroup` sigue en el sistema: lo usan el `Cuándo` (Día y Franja) y los
+  facets. No queda huérfano.
+* Verificado en navegador (Edge/CDP): el menú abre, marca el elegido, cierra
+  al elegir y devuelve el foco al trigger; el teclado (Enter abre, flechas
+  mueven, Enter elige, Escape cierra, Tab sigue) y el anillo de foco; en
+  desktop (1440) y mobile (390).
+
+
+## Decisión: el CTA de la card va siempre al borde derecho (2026-11-16)
+
+**Fecha:** 2026-11-16 (reclamo del usuario, ronda M3)
+
+### Qué se decidió
+
+**El botón `Reservar` está siempre al borde derecho de la card**, con precio o
+sin precio. La regla es del usuario, en respuesta a la captura de las cards de
+*Seguir explorando*, donde el CTA quedaba pegado al borde izquierdo.
+
+### Por qué estaba mal (el diagnóstico)
+
+La fila de acción (`.tenant-card__fila--accion`) usaba `justify-content:
+space-between` con dos hijos: el precio y el CTA. **El precio es opcional**:
+el mock sólo puede sumar los servicios elegidos que el local **ofrece**, así
+que un local que no ofrece ninguno de los elegidos queda sin precio — y es
+exactamente el caso de las cards *Seguir explorando* (y de las parciales sin
+coincidencia). Con un solo hijo, `space-between` no reparte espacio: lo deja
+en el **principio** de la fila. El botón se iba al borde izquierdo.
+
+Medido (Edge/CDP, 1440px, `?servicios=2,4`): con el CSS anterior, las dos
+cards sin precio tenían **352px de hueco** a la derecha del botón (o sea,
+pegadas a la izquierda); las siete con precio, 0.
+
+### El arreglo
+
+* La fila empuja al final (`justify-content: flex-end`).
+* El **precio** es el que se separa con `margin-right: auto`.
+
+Así la posición del CTA no depende de que exista el precio: con precio, el
+precio queda a la izquierda y el CTA a la derecha; sin precio, el CTA sigue a
+la derecha. Es el mismo patrón que el resto de la card (el nombre a la
+izquierda, el estado al lado).
+
+### Consecuencias
+
+* **El precio ausente se deja EN BLANCO** (decisión del usuario, 2026-11-16):
+  se evaluó un microtexto "Precio a consultar" y no se puso — la fila queda
+  con el CTA solo y el espacio vacío. No es un dato que falte: es que el local
+  no ofrece ninguno de los servicios elegidos, y eso **ya lo dicen los chips**
+  (los elegidos salen apagados). Lo que no se hace: inventar un precio o
+  llenarlo con un texto que el usuario iba a leer como si fuera un dato.
+* En **mobile (<768px)** no cambia nada: la fila se apila, el precio arriba y
+  el CTA abajo a lo ancho (medido a 390px: el botón mide 222px, el ancho de la
+  fila, y su borde derecho coincide con el de la fila).
+* El `margin-top: auto` (el CTA anclado al borde inferior de la card) queda
+  como estaba.
+* No hay cambio de copy ni de markup: sólo CSS (`src/app/port.css`).
+
+## Decisión: la densidad de la card se queda como está (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, ronda M3)
+
+### Qué se decidió
+
+**La card no se compacta.** Se queda en **168px** de alto (padding 14, gaps 12
+entre bloques, CTA `medium` de 36px). La lista de 9 locales mide **1830px**: con
+una ventana de 900px entran ~4 cards por pantalla.
+
+### Por qué
+
+* **Medido** (Edge/CDP, 1440px): card 168 × 640 · foto a sangre 176 × 168 ·
+  cuerpo con padding 14 y gap 12 · filas: título 26 · estado 18 · chips 24 ·
+  acción 36 (= el botón). 28 de padding + 36 de gaps + 104 de filas = 168.
+* **Compactar** (gaps 12→8, padding 14→12, CTA `medium`→`small`) daba 146px
+  (-27% de scroll) sin perder un dato, pero la card deja de respirar — y **el
+  aire es lo que la hace una *pieza*** (ronda A: radio 16, sombra de dos capas,
+  sin borde).
+* **Dos niveles** (la RECOMENDADA grande + filas compactas para el resto) daba
+  ~1000px, pero **rompe una regla ya cerrada** ("las cards son consistentes
+  entre sí; lo que las diferencia son variables, no animaciones distintas por
+  card") y la foto a sangre deja de tener sentido en una fila de 96.
+* **El problema real es otro:** la pantalla izquierda está vacía porque el mapa
+  es un placeholder (M4). Con el mapa real, los 9 locales se ven de un vistazo
+  y la densidad deja de molestar sola.
+* El usuario, después de ver las medidas: *"dejémoslo como está, me gusta"*.
+
+### Consecuencias
+
+* La card no se toca en M4 ni en la ronda de densidad: **168px es el estándar**.
+* **Pendiente nuevo (el usuario, 2026-11-16):** ver **cuántas cards/locales se
+  cargan antes de tocar "cargar más"**. Hoy el corte es de 10
+  (`SEARCH_PAGE_SIZE`) pero el mock tiene **9** locales → el botón *nunca*
+  aparece. La decisión de página es de la query real de Fase 2 (`limit` 1-10,
+  cursor). Borrador en `drafts.md` §4.
+* La fila de acción sin precio se deja **en blanco** (decisión del usuario,
+  2026-11-16): sin microtexto "Precio a consultar". Ver la decisión del CTA
+  (2026-11-16) más abajo.

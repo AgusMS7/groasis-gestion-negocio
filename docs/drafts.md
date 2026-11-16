@@ -105,6 +105,12 @@ Firma `GET /api/search` que alimenta los 4 bloques del Explorer + mapa + `Mostra
 elegidos), `desdePrecio?`, `priorizarPor?` (default favoritas/rating/precio/distancia),
 `soloFavoritas?`, `cursor?` opaco, `limit?` (1–10, default 10).
 
+> **Nota (2026-10-23):** la UI retiró el toggle `Solo favoritas` (recorte
+> duro que escondía bloques): el criterio favoritas vive dentro de
+> `priorizarPor` y el preseleccionado es la cabeza de la cascada.
+> `soloFavoritas?` queda en este borrador por si el recorte vuelve en otra
+> fase (decisión 2026-10-23 en `decisions.md`).
+
 **Pisos (`desdeKm`/`desdePrecio`, 2026-10-07):** el panel de filtros pasó a tener piso y
 techo por rango, así que la distancia y el precio se piden de a pares. Reglas ya
 implementadas (parseo en `hero-params.ts`, mock en `mock/search.ts`, Zod en
@@ -129,6 +135,15 @@ infinito puro (el mapa necesita cargas finitas).
 
 **Pendientes:** sugerencias del buscador (últimas/cercanas además de favoritas);
 exactitud de `total`.
+
+> **Pendiente nuevo (2026-11-16, el usuario): ver cuántas cards/locales se cargan
+> antes de tocar "cargar más".** Hoy el corte del cliente es de **10**
+> (`SEARCH_PAGE_SIZE`) pero el mock tiene **9** locales → el botón `Mostrar más`
+> **nunca aparece**: la decisión de página no es observable con los datos de
+> prueba. Hay que decidirla con la query real de Fase 2 (`limit` 1-10, cursor):
+> cuántas cards entran por tanda, y si el mapa (M4) se pagina con la lista o
+> aparte. **No tocar el `SEARCH_PAGE_SIZE` hasta que haya decisión**: el
+> `limit` del contrato (`1-10`) y el corte del cliente tienen que decir lo mismo.
 
 ---
 
@@ -1785,8 +1800,9 @@ distinto · `0`: panel (a sangre).
 
 ### Mapa de la zona Explorer (2026-10-21)
 
-- **Necesidad:** la columna izquierda de la zona Explorer (46% del ancho en
-  desktop) es el **mapa** — el diferenciador del producto (`decisions.md` #3):
+- **Necesidad:** la columna izquierda de la zona Explorer (el mapa se lleva el
+  resto del ancho en desktop desde el 2026-11-13) es el **mapa** — el
+  diferenciador del producto (`decisions.md` #3):
   pins chicos, minicard al hacer click y sincronía hover card↔pin. Hoy esa
   columna es un **placeholder** con la geometría real (sticky + alto de
   ventana) para que la lista de cards se mida contra la columna que le va a
@@ -1926,7 +1942,95 @@ distinto · `0`: panel (a sangre).
   opción de hoy es la más discreta porque el dato bloqueado es *información*, no
   una acción.
 
+### El divisor de sección con la línea al costado (2026-11-13)
+
+- **Necesidad:** el divisor de los bloques de la lista (`Coincidencia total` ·
+  `Coincidencia parcial` · `Seguir explorando`) tiene que ser el rótulo con su
+  número y, **a la derecha, la línea que arranca justo después del texto** y
+  corre hasta el borde de la columna (decisión del usuario, 2026-11-13: antes
+  la línea iba debajo, de ancho completo). Es el patrón de la regla que sigue
+  al rótulo (índice, navegación).
+- **IDs del catálogo revisados:** las 814 demos del port. Los divisores que
+  hay son **todos de ancho completo**: el `Divider` de MUI sin texto dentro
+  del `List` (`data-display/list.html`, 508-513: `.list-divider`), el del menú
+  (`navigation/mega-menu.html`, 808-810: `.mm-divider`) y el del diálogo
+  (`dialog-divider`). El `ListSubheader` del port es sólo un rótulo, sin
+  línea. **No hay ningún divider con texto ni una regla que siga al rótulo.**
+- **Por qué no sirve:** el `Divider` de MUI con texto (`textAlign="left"`)
+  parte la línea en dos (el texto va en el medio, con línea a la izquierda y a
+  la derecha); lo que se pidió es la regla **al costado** del rótulo, con el
+  texto siempre alineado al borde izquierdo de la columna.
+- **Propuesta aplicada (con tokens):** `.fit-divider` en flex — el rótulo y su
+  número en un bloque (`align-items: baseline`) y una regla `flex: 1` con
+  `border-top: 1px solid var(--line-hairline)` (la línea alfa del DESIGN §5,
+  nunca un paso sólido). La regla es decorativa (`aria-hidden`): el nombre real
+  de la sección lo dan el `<h3>` y el `aria-label` de la sección.
+- **CERRADA (2026-11-14, `decisions.md`):** la regla se queda en el **20%**
+  (`--line-hairline`, el valor del port) y **no** baja a 16%. La pregunta
+  original ("¿el mismo tono que la hairline de la barra o un alfa menor?")
+  era porque la barra de resultados **también** tenía una hairline: dos reglas
+  del mismo alfa a 32px eran ruido. La barra perdió su hairline (decisión del
+  usuario, 2026-11-14), así que ya no hay dos reglas en carrera y el divisor
+  es una línea como cualquier otra: el 20% del port. Si alguna vez vuelve a
+  haber dos reglas en la misma zona, la jerarquía de dos pesos (20% / 16%)
+  vuelve a tener sentido.
+
 ---
+
+
+## Deuda técnica: el mock de datos viaja al bundle del cliente (2026-11-16)
+
+**Hallazgo de la revisión de la rama `feature/explorer-cards-m3` (2026-11-16).
+NO es de esta ronda:** el mock ya viajaba desde M2/M3, en `main`. Se documenta
+para que el reviewer lo vea fechado y acotado, no como un sorpresa.
+
+### Qué pasa
+
+El barrel `@/lib/mock` reexporta TODO el mock (`mockTenants`, `mockServices`,
+`runMockSearch`, …). **Importar un solo símbolo de ahí arrastra el grafo
+completo** (locales con horarios, servicios con precios, empleados,
+disponibilidad: ~38 kB de fuente, ~10 kB gzipped) al bundle del cliente.
+Medido en el build de producción: la home carga 397 kB de JS y ~38 kB de eso
+son datos mock que ningún visitante usa.
+
+### De dónde viene (cinco imports cliente, todos en `main`)
+
+| Archivo | Qué importa |
+|---|---|
+| `components/organisms/filters/PanelFooter.tsx` | `runMockSearch` (para el conteo "Mostrar N locales") |
+| `components/organisms/filters/UbicacionFacet.tsx` | `listarLocales()` (las sugerencias de "Buscar local") |
+| `components/organisms/filters/ServiciosPrecioFacet.tsx` | `mockServices`, `nombreServicio` |
+| `components/organisms/hero/QueField.tsx` | `mockServices` (la lista de "Qué") |
+| `hooks/use-filtros-activos.ts` | `nombreServicio` |
+
+### Por qué importa
+
+La **regla 1:1** (mock → query real de Fase 2 sin tocar la UI) se cumple en la
+búsqueda, pero no en estos cinco puntos: cuando la query real exista, la UI
+seguirá pidiendo datos al mock desde el cliente. Cada uno necesita un contrato
+nuevo (o un prop del server).
+
+### El arreglo (NO se aplica acá: es refactor de M2, ya revisado)
+
+Que el **server** pase lo que la UI muestra:
+
+1. La lista de servicios (nombre + precio de entrada) al hero y al facet.
+2. La lista de locales sugeridos al `UbicacionFacet`.
+3. El conteo de resultados al `PanelFooter` (o un `total` en la respuesta).
+
+Con eso, ningún `'use client'` importa `@/lib/mock` y el mock desaparece del
+bundle. Es un trabajo de Fase 2: **cambia el flujo de datos de la zona de
+filtros, no una línea de estilo.**
+
+### Lo que sí se hizo en esta ronda (2026-11-16)
+
+El `Explorer` (cliente) importaba `sortWithinBlock` de `@/lib/mock` para
+re-priorizar en cliente → arrastraba el mock entero. **El comparador se mudó a
+`@/lib/types/search`** (`sortWithinBlock` + `compareByKey`, sobre el tipo
+estructural `TarjetaOrdenable`), que es donde ya vivían la cascada
+(`DEFAULT_PRIORITY_ORDER`) y `reordenarPrioridades`. El mock lo importa desde
+ahí: **una sola implementación**, y el Explorer ya no depende del mock.
+Con tests nuevos (`src/lib/types/search.test.ts`).
 
 ## Habilitación (checklist cuando se apruebe una propuesta)
 

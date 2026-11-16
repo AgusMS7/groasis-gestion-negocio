@@ -55,8 +55,10 @@ Estos principios guían el diseño de todas las pantallas:
 ├─────────────────────────────────────────────────┤
 │ EXPLORER (protagonista)                         │
 │ Mapa (Leaflet+OSM)  │ Cards (lista vertical)    │
-│ pins + minicards    │ Coincid. total/parcial/   │
-│ sticky · 46%        │ Seguir explor. + [Mostrar │
+│ pins + minicards    │ barra: N locales +       │
+│ sticky · el resto   │ [Priorizar por]          │
+│                     │ Coincid. total/parcial/   │
+│                     │ Seguir explor. + [Mostrar │
 │                     │ más]                      │
 ├─────────────────────────────────────────────────┤
 │ B2B (Groasis para tu negocio) + FOOTER          │
@@ -113,7 +115,10 @@ ellas—, **dos secciones cada una**, sin pies de faceta:
   tope `Hasta X km` + slider). La distancia vive acá porque **necesita centro**: el renglón de
   rango está **desactivado hasta que haya una ubicación** (por texto o por GPS, que también
   pone `2 km` de radio si el usuario no eligió piso ni tope); los presets quedan vivos.
-  `Buscar local` = sugerencias por nombre.
+  `Buscar local` = sugerencias por nombre. Al buscar, la card del local queda a la
+  vista con un velo que la destaca ~1,2s y **se destaca una sola vez por
+  búsqueda**: después el uso es normal (el filtro se puede tocar y la lista se
+  puede scrollear; el velo no vuelve).
 - **`Día` + `Hora`** (columna 2): `Día` = presets `Hoy / Mañana / Esta semana / Este mes`
   + campos de dos cifras `Desde · Hasta` + **cinta de días** + calendario flotante,
   tope de 60 días. El de fin espeja el de inicio. `Hora` = presets `Mañana / Tarde / Noche`
@@ -204,17 +209,27 @@ solo replace). Las pills de la pestaña reflejan lo aplicado.
 
 ### Bloque Explorer: mapa + cards
 
-**Composición de la zona (decisión del usuario, 2026-10-21):** en desktop la
-zona es de **dos columnas: el mapa a la IZQUIERDA (46%) y la lista de cards a la
-derecha (54%)**. El mapa es **sticky** (alto de la ventana menos el header fijo)
-y la lista scrollea a su lado: el scroll es el de la página, no un scroll
-interno. La lista vive en una columna de **640px** anclada a la izquierda de su
-mitad (en pantallas anchas el sobrante va al mapa).
+**Composición de la zona (decisión del usuario, 2026-10-21; reparto revisado el
+2026-11-13):** en desktop la zona es de **dos columnas: el mapa a la IZQUIERDA
+y la lista de cards a la derecha**. El mapa es **sticky** (alto de la ventana
+menos el header fijo) y la lista scrollea a su lado: el scroll es el de la
+página, no un scroll interno.
 
-Por qué el mapa a la izquierda y no a la derecha: es el orden que ya
+El reparto (2026-11-13): **el mapa se lleva el resto del ancho y la columna de
+las cards lo que necesitan** — 688px = las 640 de la card + 24 de aire por
+lado. Así **no queda hueco muerto** entre el mapa y las cards (el pin↔card de
+M4 se leen de un vistazo) y el sobrante de la pantalla es mapa, que es lo que
+un mapa de contexto quiere. El mapa tiene un **piso de 420px**: por debajo, la
+columna de las cards se encoge (y con ella, el corte de chips). El bloque de
+contenido va **al centro** de su columna (24 de aire a cada lado).
+
+*Por qué el mapa a la izquierda y no a la derecha:* es el orden que ya
 definía este documento y **mantiene la coherencia con mobile**, donde el mapa
 va ARRIBA y las cards abajo — en los dos tamaños el mapa es lo primero. La
 sincronía card↔pin también se lee mejor con el pin a la izquierda de la card.
+*(Lo mayoritario en la industria es al revés —Airbnb, Yelp y Booking listan a
+la izquierda y el mapa a la derecha— pero el mapa va pegado a la columna de
+las cards por el mismo motivo: el pin y su card se leen juntos.)*
 
 **La lista de cards es VERTICAL en todos los tamaños.** La card es horizontal
 (foto a la izquierda, contenido a la derecha); lo que es vertical es la lista.
@@ -233,7 +248,42 @@ vertical deja ver más locales por pantalla.
   2. `Coincidencias` (encajan en todo).
   3. `Coincidencia parcial` (falta algo).
   4. `Seguir explorando` (alternativas para otro servicio/momento; nunca "No disponible", sin negatividad).
-- **Bloques fijos por disponibilidad, orden dentro del bloque** por `Priorizar por: Favoritos / Rating / Precio / Distancia` (default `Favoritos > Rating alto > Precio bajo > Distancia corta`) + toggle `Solo favoritas`. Ordenar no mezcla bloques: una parcial barata nunca salta sobre una completa.
+- **El divisor de sección** (2026-11-13): el rótulo con su número y, **a la
+  derecha, la línea que arranca justo después del texto** y corre hasta el
+  borde de la columna (antes iba debajo, de ancho completo). Es decorativa: el
+  nombre real de la sección lo dan el `<h3>` y el `aria-label` de la sección.
+- **La barra de resultados** (2026-11-13; **2026-11-14, sin hairline**):
+  arriba de la lista. El **total a la izquierda** (`9 locales`) y el control
+  de orden **a la derecha** (`Priorizar por:` + el menú) — el patrón de las
+  listas de resultados: el orden va arriba a la derecha, y el rótulo visible
+  alineado con el contenido que afecta (VA.gov Design System, Sort). **Sin
+  hairline abajo**: la regla la pone el divisor de sección, que está a 32px
+  (el gap de la lista) — dos reglas del mismo alfa a esa distancia eran ruido.
+  La barra se separa de la primera sección con el aire de la lista.
+- **Bloques fijos por disponibilidad, orden dentro del bloque** por el control
+  `Priorizar por:` (2026-10-23; **2026-11-14, menú de elección única**,
+  `decisions.md`): es un **menú de elección única** (asset 705 del port,
+  `ui/Menu.tsx`): el trigger muestra el valor vigente y la lista marca el
+  elegido. Las filas son las del **select** del port (315) con la medida del
+  botón (13px/20px, padding 4px 8px: al abrir, el texto no cambia de tamaño
+  y las filas tienen su mismo alto); el papel, padding 4px y radio 10px. El
+  elegido va en **salvia** (`alpha(primary, 8%)` del port, transpuesto) + peso
+  500, y se oscurece con el puntero o el teclado encima. El papel **entra y
+  sale creciendo desde el botón** (el Grow del port: `scale(0.75, 0.5625)` con
+  el origen en la esquina del papel más cercana al botón: arriba a la
+  derecha) y con movimiento reducido no hay animación. **Las etiquetas llevan el método** — `Rating (más alto)` ·
+  `Precio (más bajo)` · `Distancia (más cerca)` · `Favoritos (primero)` —: el
+  control ordena por una *cascada* (la clave elegida al frente, las otras
+  desempatan), así que un sustantivo solo promete más de lo que hace. Ordenar
+  no mezcla bloques: una parcial barata nunca salta sobre una completa. El
+  recorte duro `Solo favorita` salió de la UI en la ronda del 2026-10-23 (si
+  vuelve en otra fase, `drafts.md` §4).
+- `Mostrar más` al pie, **centrado en el bloque de las cards**. Sólo existe
+  cuando hay más: el botón apagado con "No hay más locales" ocupaba espacio y
+  anunciaba algo que no es una acción (2026-11-13); el total de la barra dice
+  dónde termina la lista, y un `role="status"` anuncia el **orden vigente** y
+  cuántos se están mostrando (cambiar el orden reordena la lista en el sitio:
+  sin el anuncio, un lector de pantalla no se entera — VA.gov `Sort`).
 - Toda card es accionable (el filtro nunca bloquea). La no ajustada muestra horario real para invitar a cambiar de opinión.
 
 **Indicador de encaje (único, mapa ≡ card):**
@@ -357,7 +407,7 @@ Trial construido 2026-09-24 (era "EN PRUEBA"): calendario real + slider doble de
 
 | Tamaño | Comportamiento |
 |--------|---------------|
-| Desktop ≥1024px | Mapa **a la izquierda** (46%) + sticky (alto de ventana − header) │ lista vertical de cards a la derecha (54%, columna de 640px anclada a la izquierda) |
+| Desktop ≥1024px | Mapa **a la izquierda** + sticky (alto de ventana − header), se lleva el resto del ancho (piso 420px) │ lista vertical de cards a la derecha (columna de 688px: 640 de card + 24 de aire por lado, contenido al centro) |
 | Tablet 768-1023px | Mapa arriba (bloque de 300px, se va con el scroll) + lista vertical abajo |
 | Móvil <768px | Mapa sticky arriba (40svh) + lista vertical abajo |
 
