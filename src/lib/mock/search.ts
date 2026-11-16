@@ -27,6 +27,7 @@ import type { MockBusinessHour } from '@/lib/mock/tenants'
 import type { DayOfWeek } from '@/lib/domain'
 import type { SearchFit, SearchResultCardDTO, TurnosDisponibles } from '@/lib/validators/search'
 import type { DistanceBounds, LatLng, PriceBounds, SearchPriority } from '@/lib/types/search'
+import { sortWithinBlock } from '@/lib/types/search'
 
 /**
  * Entrada del mock. Los bounds vienen de `@/lib/types/search` (fuente única);
@@ -111,39 +112,16 @@ function baseFit(tenantId: number): SearchFit {
   return 'exploring'
 }
 
-function sortWithinBlock(cards: SearchResultCardDTO[], order: SearchPriority[]): SearchResultCardDTO[] {
-  // `Array.prototype.sort` es estable (ES2019): a igual comparación se conserva
-  // el orden original del mock, así que el resultado es determinista.
-  return [...cards].sort((a, b) => {
-    for (const key of order) {
-      const c = compareByKey(a, b, key)
-      if (c !== 0) return c
-    }
-    return 0
-  })
-}
-
-/** Una clave de la cascada: `Array.sort` (negativo = `a` primero). */
-function compareByKey(a: SearchResultCardDTO, b: SearchResultCardDTO, key: SearchPriority): number {
-  switch (key) {
-    case 'favoritas':
-      return Number(b.isFavorite) - Number(a.isFavorite)
-    case 'rating':
-      // Rating unidireccional (alto primero) con desempate por cantidad de
-      // reseñas. Sin rating = último del bloque: `undefined` nunca se trata
-      // como 0, así que un rating real 0 no se confunde con ausencia.
-      if (a.rating === undefined && b.rating === undefined) {
-        return (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
-      }
-      if (a.rating === undefined) return 1
-      if (b.rating === undefined) return -1
-      return b.rating - a.rating || (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
-    case 'precio':
-      return (a.precio ?? Number.MAX_SAFE_INTEGER) - (b.precio ?? Number.MAX_SAFE_INTEGER)
-    case 'distancia':
-      return (a.distanceKm ?? Number.MAX_SAFE_INTEGER) - (b.distanceKm ?? Number.MAX_SAFE_INTEGER)
-  }
-}
+/**
+ * El orden dentro de un bloque, según la cascada.
+ *
+ * **La función vive en `@/lib/types/search`** (no acá): la usan el mock (al
+ * aplicar la cascada) y el Explorer (al re-priorizar en cliente), y desde
+ * `@/lib/mock` el import del Explorer arrastraba el mock entero al bundle del
+ * cliente. Se reexporta para que `@/lib/mock` siga siendo la única puerta
+ * pública del mock.
+ */
+export { sortWithinBlock } from '@/lib/types/search';
 
 const WEEKDAYS_SUN_FIRST: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
