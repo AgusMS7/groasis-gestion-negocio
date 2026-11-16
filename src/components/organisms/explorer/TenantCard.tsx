@@ -37,17 +37,17 @@
  * CTA de reservar.
  */
 
-import { useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import type { SearchResultCardDTO } from '@/lib/validators/search';
 import type { ServicioElegido } from '@/lib/types/search';
 import { Button } from '@/components/ui/button';
-import { ServiceIcon } from '@/components/ui/service-icons';
 import { StarIcon } from '@/components/ui/icons';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { GlifoEncaje, type VarianteGlifo } from './GlifoEncaje';
 import { CintaFavorito } from './CintaFavorito';
 import { EstadoPromesa } from './EstadoPromesa';
+import { ChipsServicios } from './ChipsServicios';
+import { TituloDelLocal } from './TituloDelLocal';
 import {
   chipsDeServicios,
   estadoAhora,
@@ -57,7 +57,6 @@ import {
   lineaRating,
   promesaDeTurnos,
   respuestaHorario,
-  type ChipServicio,
 } from './explorer-model';
 
 interface TenantCardProps {
@@ -74,155 +73,6 @@ interface TenantCardProps {
   varianteGlifo?: VarianteGlifo;
   onReservar?: (card: SearchResultCardDTO) => void;
   onFavorito?: (card: SearchResultCardDTO) => void;
-}
-
-/** La clase del chip según su estado (los tres del port, sin inventar uno). */
-function claseChip(estado: ChipServicio['estado']): string {
-  if (estado === 'elegido') return 'chip--filled chip--color-primary';
-  if (estado === 'falta') return 'chip--outlined chip--disabled';
-  return 'chip--outlined chip--color-default';
-}
-
-/**
- * El renglón del título: el nombre y la dirección comparten línea (decisión
- * del usuario, 2026-10-23) y ambos se recortan con ellipsis. Cuando la
- * dirección **no entra** junto al nombre, cae a renglón propio. El corte se
- * **mide** (el mismo patrón de la fila de chips): sin breakpoint — el
- * `@media 648px` que envolvía por regla fija se jubiló con esta decisión.
- *
- * La medición es estable en los dos estados (no oscila): `scrollWidth`
- * devuelve el ancho natural del contenido aunque esté recortado, así que
- * comparo `nombre + gap + dirección` contra el ancho de la fila en crudo,
- * sin importar cómo esté acomodada la línea en ese momento.
- */
-function TituloDelLocal({
-  nombre,
-  direccion,
-  distancia,
-}: {
-  nombre: string;
-  direccion: string;
-  distancia?: string;
-}): React.JSX.Element {
-  const filaRef = useRef<HTMLDivElement | null>(null);
-  const [envuelta, setEnvuelta] = useState(false);
-
-  useLayoutEffect(() => {
-    const fila = filaRef.current;
-    if (fila === null) return;
-    const nombreEl = fila.querySelector<HTMLElement>('[data-nombre-titulo]');
-    const metaEl = fila.querySelector<HTMLElement>('[data-meta-titulo]');
-    if (nombreEl === null || metaEl === null) return;
-    const medir = (): void => {
-      const usado = nombreEl.scrollWidth + metaEl.scrollWidth + 8; // el gap de la fila
-      setEnvuelta(usado > fila.clientWidth + 1);
-    };
-    medir();
-    // El canje de fuente (Inter) cambia los anchos después del primer
-    // pintado: el `ready` de `document.fonts` vuelve a medir.
-    document.fonts?.ready.then(() => {
-      medir();
-    });
-    const ro = new ResizeObserver(medir);
-    ro.observe(fila);
-    return () => ro.disconnect();
-  }, [nombre, direccion, distancia]);
-
-  return (
-    <div
-      ref={filaRef}
-      className="tenant-card__fila tenant-card__fila--titulo"
-      data-envuelta={envuelta ? 'si' : undefined}
-    >
-      <h3 className="tenant-card__nombre" data-nombre-titulo title={nombre}>
-        {nombre}
-      </h3>
-      <span className="tenant-card__meta-titulo" data-meta-titulo title={direccion}>
-        {/* El separador viaja con la dirección: si ella baja, él baja y el
-            CSS lo esconde (nada de un `·` viudo al comienzo del renglón). */}
-        <span className="tenant-card__meta-sep" aria-hidden="true">
-          ·
-        </span>
-        <span className="tenant-card__direccion">{direccion}</span>
-        {/* La distancia en mobile acompaña a la dirección (decisión
-            2026-10-22; su lugar definitivo sigue abierto). En desktop la
-            muestra la foto, así que acá no se pinta. */}
-        {distancia !== undefined && (
-          <span className="tenant-card__distancia-cuerpo"> · {distancia}</span>
-        )}
-      </span>
-    </div>
-  );
-}
-
-/**
- * Los chips que entran en el ancho disponible; los que sobran se van a un
- * `+N`. El corte se **mide** (no es un número fijo): se toma el ancho de la
- * fila y el de cada chip, y se corta donde deja de entrar.
- */
-function ChipsServicios({ chips }: { chips: ChipServicio[] }): React.JSX.Element {
-  const filaRef = useRef<HTMLDivElement | null>(null);
-  const anchosRef = useRef<number[]>([]);
-  const [visibles, setVisibles] = useState(chips.length);
-
-  useLayoutEffect(() => {
-    const fila = filaRef.current;
-    if (fila === null) return;
-    const medir = (): void => {
-      const hijos = Array.from(fila.querySelectorAll<HTMLElement>('[data-chip]'));
-      if (anchosRef.current.length !== hijos.length) {
-        anchosRef.current = hijos.map((h) => h.offsetWidth);
-      }
-      const disponibles = fila.clientWidth;
-      // Cuántos chips entran: primero sin reservar (cabe todo), y si sobra
-      // alguno, se reserva el espacio del chip `+N` y se vuelve a cortar.
-      const calcular = (reserva: number): number => {
-        let usado = 0;
-        let n = 0;
-        for (const ancho of anchosRef.current) {
-          const w = ancho + 8; // el gap de la fila
-          if (usado + w + reserva > disponibles && n > 0) break;
-          usado += w;
-          n += 1;
-        }
-        return n;
-      };
-      let n = calcular(0);
-      if (n < anchosRef.current.length) n = calcular(56);
-      setVisibles(Math.max(1, n));
-    };
-    medir();
-    const ro = new ResizeObserver(medir);
-    ro.observe(fila);
-    return () => ro.disconnect();
-  }, [chips.length]);
-
-  const ocultos = chips.length - visibles;
-
-  return (
-    <div className="tenant-card__servicios" ref={filaRef}>
-      {chips.map((chip, i) => (
-        <span
-          key={chip.serviceId}
-          data-chip
-          className={`chip chip--size-small tenant-card__chip ${claseChip(chip.estado)}`}
-          data-estado={chip.estado}
-          data-oculto={i >= visibles ? 'si' : undefined}
-          aria-hidden={i >= visibles ? true : undefined}
-        >
-          <span className="chip__icon">
-            <ServiceIcon id={chip.serviceId} />
-          </span>
-          <span className="chip__label">{chip.nombre}</span>
-        </span>
-      ))}
-      {ocultos > 0 && (
-        <span className="chip chip--outlined chip--color-default chip--size-small tenant-card__chip" data-mas="si">
-          <span className="chip__label">+{ocultos}</span>
-        </span>
-      )}
-    </div>
-  );
 }
 
 export function TenantCard({

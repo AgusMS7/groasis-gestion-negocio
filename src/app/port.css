@@ -5013,6 +5013,111 @@
   outline: 0;
 }
 
+/* --- El desplegable de un control de un solo valor ----------------------
+   Las filas son las del SELECT del port (asset 315), no las del menú (704):
+   14px, 34px de alto, radio 6px (`--radius-xs`, que el sistema reserva para
+   el ítem de menú) y con la piel del port. El papel también es el del
+   select: padding 4px y radio `--radius-md` (10px, el radio del select en el
+   port).
+
+   EL ELEGIDO: `alpha(primary, 8%)` del port, que en Groasis es **salvia** al
+   8% — la transposición de piel de siempre (el primary del port es un
+   gris-azul; el nuestro es salvia). El peso 500 lo marca.
+   NOTA PARA EL REVIEWER: el port, al pasar el puntero por encima del
+   elegido, lo **aclara** (`.is-selected:hover` → `sage-50`): el "elegido"
+   desaparece y queda un item que ya no se distingue. Acá se lo **oscurece**
+   (`sage-200`): el elegido tiene que seguir leyéndose como elegido con el
+   puntero encima. */
+.menu-paper--opciones {
+  padding: 4px;
+  border-radius: var(--radius-md);
+}
+
+/* El port separa sus filas de select con 4px (`margin-bottom`), que en su
+   lista de campo (símbolos, una letra) apenas se nota; con etiquetas
+   largas abre huecos que hacen el desplegable más alto de lo que la
+   información pide. Acá van pegadas (el control es chico por decisión del
+   usuario, 2026-11-14). */
+.menu-paper--opciones .text-field__menu-item:not(:last-child) {
+  margin-bottom: 0;
+}
+
+/* Las filas miden **lo mismo que el control cerrado** (decisión del usuario,
+   2026-11-14: "el tamaño de los elementos del dropdown no es igual al del
+   componente sin desplegar"). El trigger es 13px/20px con 4px de padding
+   (28px de alto); las filas usan la misma medida, así que al abrir el
+   desplegable el texto no cambia de tamaño y las filas tienen el alto del
+   botón. Es la escala de la barra (13px), no la del port (14px: body2). */
+.menu-paper--opciones .text-field__menu-item {
+  font-size: 13px;
+  line-height: 20px;
+  padding: 4px 8px;
+}
+
+.text-field__menu-item[data-checked] {
+  background-color: var(--sage-100);
+  font-weight: 500;
+}
+
+/* El puntero encima de una fila que NO es la elegida: la capa tenue del
+   port (`sage-50`). */
+.text-field__menu-item:hover:not([data-checked]) {
+  background-color: var(--sage-50);
+}
+
+/* El TECLADO encima de una fila que no es la elegida: la capa de foco del
+   sistema (24% sobre la superficie), que sí se ve — la del puntero es
+   demasiado tenue para un indicador de foco (WCAG 2.4.7). Es la misma capa
+   que usa el item de menú (`.menu-item[data-highlighted]`). */
+.text-field__menu-item[data-highlighted]:not([data-checked]) {
+  background-color: var(--state-focus);
+}
+
+/* El puntero o el teclado encima de la elegida: se oscurece, no se aclara. */
+.text-field__menu-item[data-checked]:hover,
+.text-field__menu-item[data-checked][data-highlighted] {
+  background-color: var(--sage-200);
+}
+
+/* --- La animación del port: el Grow que sale del botón -------------------
+   El menú del port (704/705) CRECE desde el ancla: `scale(0.75, 0.5625)` con
+   el `transform-origin` en la esquina del papel que toca al botón, y la
+   opacidad sube más despacio que la escala (MUI: la opacidad dura el
+   `autoHeightDuration` y la escala 2/3 de eso).
+
+   El origen se calcula por la posición: la esquina del papel que coincide con
+   el botón (`data-side`/`data-align` los pone la primitiva en el
+   positioner). Con `bottom` + `end` (el caso del control de orden) es la
+   esquina inferior derecha. */
+.menu-paper {
+  transform-origin: var(--menu-origen, top right);
+  transition:
+    opacity var(--transition-duration-short) var(--transition-easing-easeInOut),
+    transform var(--transition-duration-shorter) var(--transition-easing-easeInOut);
+}
+
+.menu-paper[data-starting-style],
+.menu-paper[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.75, 0.5625);
+}
+
+/* El origen: la esquina del papel MÁS CERCANA al botón (decisión del
+   usuario, 2026-11-14: "de arriba a la derecha"). Con el papel debajo del
+   botón, la esquina cercana es la SUPERIOR — la inferior está al otro
+   lado, y el desplegable se veía salir de abajo en vez de salir del botón.
+   El del port (`transform-origin` del `anchorOrigin`) es el inferior: acá
+   manda la cercanía, que es lo que hace que el papel se vea salir del
+   control que lo abrió. */
+.menu-popover[data-side='bottom'] { --menu-origen: top center; }
+.menu-popover[data-side='bottom'][data-align='start'] { --menu-origen: top left; }
+.menu-popover[data-side='bottom'][data-align='end'] { --menu-origen: top right; }
+.menu-popover[data-side='top'] { --menu-origen: bottom center; }
+.menu-popover[data-side='top'][data-align='start'] { --menu-origen: bottom left; }
+.menu-popover[data-side='top'][data-align='end'] { --menu-origen: bottom right; }
+.menu-popover[data-side='left'] { --menu-origen: center right; }
+.menu-popover[data-side='right'] { --menu-origen: center left; }
+
 .menu-item:disabled,
 .menu-item[aria-disabled="true"] {
   opacity: var(--palette-action-disabledOpacity);
@@ -7952,7 +8057,16 @@ button:active .broom-icon {
 
 .explorer-zona {
   display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  /* El mapa se lleva el resto y la columna de las cards lo que necesitan:
+     688px = las 640 de la card + 24 de aire por lado. Así **no queda hueco
+     muerto** entre el mapa y las cards (el pin↔card de M4 se leen de un
+     vistazo) y el sobrante de la pantalla es mapa, que es lo que un mapa de
+     contexto quiere. El mapa tiene un piso de 420px: por debajo de eso la
+     columna de las cards se encoge (y con ella, el corte de chips).
+     El reparto anterior era 46/54 con la lista capada a 640px y pegada a la
+     izquierda: el sobrante quedaba como un hueco vacío a la derecha que
+     crecía con la ventana (114px a 1440, 397px a 1920). */
+  grid-template-columns: minmax(420px, 1fr) minmax(0, 688px);
   align-items: start;
   background-color: var(--neutral-50);
 }
@@ -7982,14 +8096,15 @@ button:active .broom-icon {
   color: var(--neutral-500);
 }
 
-/* En la zona la lista se ancla a la izquierda de su columna (pegada al mapa)
-   y no se estira: en pantallas anchas el sobrante va al mapa. */
+/* En la zona el bloque de contenido (las cards) va al CENTRO de su columna:
+   la columna mide 688px (640 de card + 24 de aire por lado) y el contenido
+   640; centrado, el aire queda parejo a los dos lados. */
 .explorer-zona .explorer {
   --lista-max: 640px;
 }
 
 .explorer-zona .explorer__lista {
-  margin: 0 auto 0 0;
+  margin: 0 auto;
 }
 
 /* Responsive de la zona: bajo 1024px el mapa va arriba de la lista (una
@@ -8074,6 +8189,113 @@ button:active .broom-icon {
   padding-top: 24px;
 }
 
+/* --- La barra de resultados ------------------------------------------------
+   `Priorizar por` (screens.md §236) como MENÚ DE ELECCIÓN ÚNICA (asset 705
+   del port, `ui/Menu.tsx`): el trigger muestra el valor actual y la lista
+   marca el elegido.
+
+   Es una BARRA, no un control suelto: el total a la izquierda, el control a
+   la derecha (el patrón de las listas de resultados: el orden va arriba a
+   la derecha). **Sin hairline abajo**: la regla la pone el divisor de
+   sección, que está a 32px (el gap de la lista) — dos reglas del mismo
+   alfa a esa distancia eran ruido (decisión del usuario, 2026-11-14). La
+   barra se separa de la primera sección con el aire de la lista. */
+.explorer__orden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* El total: dice cuántos locales hay (el rótulo de la lista, no un adorno). */
+.explorer__orden-total {
+  font-size: 13px;
+  color: var(--neutral-500);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El control: rótulo + trigger, pegados. */
+.explorer__orden-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.explorer__orden-rotulo {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--neutral-600);
+}
+
+/* El trigger: un botón de texto con el valor actual y su chevron. No lleva
+   la salvia sólida del grupo de botones que se retiró: esa es la convención
+   de *selección* del sistema (chip activo, filtro) y acá no se selecciona
+   nada, sólo se ordena. El valor va en salvia (es lo que se puede tocar) y
+   el rótulo en neutro.
+
+   El radio es `--radius-sm` (8px): la familia de los controles del sistema
+   (pastilla o `--radius-sm`), no el del port. */
+.explorer__orden-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sage-600);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color var(--transition-duration-short) var(--transition-easing-easeInOut),
+              color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+.explorer__orden-trigger:hover {
+  background-color: var(--state-hover);
+  color: var(--sage-700);
+}
+
+/* El anillo de foco: `.button-base:focus-visible` lo saca (el port lo
+   reemplaza por el ripple), así que el control lo recupera — mismo patrón
+   que el paso del spinbox (`.spinbox__step:focus-visible`). */
+.explorer__orden-trigger:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* El chevron del select del port (asset 315): el mismo path, 18×18, y gira
+   180° cuando el menú está abierto (`.text-field--select-open`). */
+.explorer__orden-chevron {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--neutral-500);
+  transition: transform var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.explorer__orden-trigger[aria-expanded='true'] .explorer__orden-chevron {
+  transform: rotate(180deg);
+}
+
+/* En mobile la barra se apila: el total arriba, el control abajo (el grupo
+   de 4 no entra en línea con el rótulo a 390px). */
+@media (max-width: 640px) {
+  .explorer__orden {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .explorer__orden-control {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
 .explorer__vacio {
   max-width: 760px;
   margin: 0 auto;
@@ -8099,16 +8321,32 @@ button:active .broom-icon {
   color: var(--neutral-600);
 }
 
-/* --- Divisor de bloque --------------------------------------------------- */
+/* --- Divisor de bloque ---------------------------------------------------
+   El rótulo con su número y, a la derecha, la línea que arranca justo
+   después del texto y corre hasta el borde de la columna (el patrón de la
+   regla que sigue al rótulo: índice, navegación). Antes la línea iba DEBAJO,
+   de ancho completo.
 
+   La línea es decorativa: el nombre real de la sección es el `<h3>` (y el
+   `aria-label` del `<section>`), así que va con `aria-hidden`. */
 .fit-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fit-divider__texto {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding-bottom: 8px;
-  /* Línea de divisor: ALFA de un neutro (no un paso sólido) — el mismo valor
-     funciona sobre cualquier fondo (DESIGN.md §5). */
-  border-bottom: 1px solid var(--line-hairline);
+  flex: 0 0 auto;
+}
+
+/* La regla: crece con el espacio que le deja el rótulo (flex: 1) y se dibuja
+   con la hairline alfa del DESIGN §5 (nunca un paso sólido). */
+.fit-divider__line {
+  flex: 1 1 auto;
+  border-top: 1px solid var(--line-hairline);
 }
 
 .fit-divider__titulo {
@@ -8637,18 +8875,30 @@ button:active .broom-icon {
    en `.estado-promesa` hace el resto — la fila mide lo que la chapa pide. */
 
 .tenant-card__fila--accion {
-  justify-content: space-between;
+  /* El CTA va SIEMPRE a la derecha. `space-between` lo dejaba pegado al
+     borde izquierdo cuando la card no tiene precio: las parciales y las de
+     "Seguir explorando" no lo tienen (el mock sólo puede sumar los servicios
+     elegidos que el local ofrece) y entonces la fila queda con un solo hijo,
+     que `space-between` pegaba al principio. Ahora la fila empuja al final y
+     es el PRECIO el que se separa con `margin-right: auto` (abajo): el botón
+     queda al borde derecho con precio o sin precio. */
+  justify-content: flex-end;
   gap: 8px;
-  /* La fila de acción NO lleva margin extra: va al mismo gap de bloque
-     que todo lo demás. La "escuadra rota" de antes (12 arriba / 16
-     abajo / 16 al costado) era aire inventado, no jerarquía: la decisión
-     se marca con el peso del precio y el CTA, ya posicionados abajo-der. */
+  /* Anclada al fondo de la card: con título envuelto en dos líneas o con
+     filas cortas, el CTA sigue siendo el borde inferior de la pieza (mismo
+     ritmo que los vecinos). `auto` absorbe el aire libre de la fila en vez
+     de agregarlo: cuando el contenido llena la card no cambia nada. */
+  margin-top: auto;
 }
 
 /* El precio en DOS TONOS (NN/g: el precio es el dato más pedido, va primero
    en énfasis): `Desde` apagado a 12px y monto a 16px/600, en tabular-nums.
    Nada más cambia de peso en la fila: ni botón, ni chips, ni chapa. */
 .tenant-card__precio {
+  /* El precio se separa del CTA con un margen automático (no con
+     `space-between`): así el botón queda al borde derecho aunque el precio
+     no exista, y el precio queda al borde izquierdo aunque no exista. */
+  margin-right: auto;
   /* El precio es UN dato (calificador + monto en la misma línea de lectura):
      line-height 1 para que la fila mida lo que el monto pide (16px) y no
      sume el aire del 1.5 heredado. */
@@ -9028,8 +9278,12 @@ button:active .broom-icon {
     }
 
   .tenant-card__fila--accion {
+    /* En mobile la fila se apila: el precio arriba y el CTA abajo, a lo
+       ancho. `flex-start` neutraliza el `flex-end` de escritorio (aquí la
+       dirección es vertical: no hay a qué lado "empujar"). */
     flex-direction: column;
     align-items: stretch;
+    justify-content: flex-start;
   }
 }
 
@@ -9091,26 +9345,77 @@ button:active .broom-icon {
   }
 }
 
+/* El anillo de la card enfocada: **el mismo reloj que el velo**. La curva es
+   la misma (0% → 17% → 75% → 100%) y la duración, la misma: el anillo se
+   enciende y se apaga junto con el velo, así que la ida y la vuelta pasan al
+   milisegundo (antes el anillo se desvanecía 300ms después de que el velo ya
+   se había ido, y el `transition` del box-shadow lo estiraba 250ms más).
+
+   El anillo se **suma** a la sombra de la card en vez de pisarla (antes la
+   card perdía su elevación durante el foco): así la card vuelve a su estado
+   normal sin salto cuando el estado se apaga. */
+@keyframes explorer-foco {
+  0% {
+    box-shadow:
+      var(--elev-card),
+      0 0 0 2px color-mix(in srgb, var(--sage-500) 0%, transparent);
+  }
+  17% {
+    box-shadow:
+      var(--elev-card),
+      0 0 0 2px var(--sage-500);
+  }
+  75% {
+    box-shadow:
+      var(--elev-card),
+      0 0 0 2px var(--sage-500);
+  }
+  100% {
+    box-shadow:
+      var(--elev-card),
+      0 0 0 2px color-mix(in srgb, var(--sage-500) 0%, transparent);
+  }
+}
+
 .tenant-card[data-enfocada='si'] {
   position: relative;
   z-index: 61;
-  box-shadow: 0 0 0 2px var(--sage-500);
+  animation: explorer-foco 1200ms var(--transition-easing-easeOut) both;
 }
 
-/* --- La minicard (la consumirá el mapa en M4) -----------------------------
-   Preview de pin: la mitad superior de la card menos lo interactivo. Entera
-   es un botón (regla 2.a), sin foto (a 180–300px se comería el nombre) y sin
-   rating (no es lo que se compara en un preview).
+/* --- La minicard (la consumirá el mapa en M4) ------------------------------
+   Preview de pin: **identificar + gancho** (`screens.md` §Minicard vs Card).
+   Tres piezas (decisión del usuario, 2026-10-23):
+   - la CABEZA: la cartela del pin — fondo `sage-600` (el verde del pin), el
+     nombre a la izquierda y la DISTANCIA a la derecha, en el MISMO renglón
+     (texto blanco, 6.48:1).
+   - el CUERPO (blanco): la chapa contextual (`Abierto · cierra 20:00`)
+     CENTRADA en su renglón y, debajo, la fila de chips con el mismo corte
+     medido de la card (los que entran + `+N`), también centrada. La
+     distancia NO va en la chapa: vive en la cabeza.
+   - la VIÑETA (cola): el triángulo redondeado de abajo que apunta al pin.
 
-   Es una card en miniatura: sombra de card, radio 12 (a 220px el 16 se ve
-   grande) y **sin borde** (el mismo criterio que la card: la sombra separa). */
+   Sin glifo: el glifo es el PIN — vive sobre el mapa y la minicard sale de
+   él; mostrarlo acá es decir el dato dos veces. Sin favorito: el marcador es
+   la cinta de la card. Sin rating y sin foto (a este ancho se comen el
+   nombre).
+
+   Es una card en miniatura: sombra de card, radio 12 y **sin borde** (el
+   mismo criterio que la card: la sombra separa). */
 .tenant-minicard {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  width: 220px;
-  padding: 12px;
+  /* stretch y no flex-start: la fila de chips con corte MIDE `clientWidth`
+     del contenedor — con flex-start se encogería a su ancho natural y el
+     corte mediría el contenido contra sí mismo (el corte no corta nunca). */
+  align-items: stretch;
+  /* El ancho lo define la MINICARD (inline style, decisión del usuario
+     2026-10-23): mínimo 200px — la chapa manda (`Cerrado · abre mañana
+     08:00` mide ~168px + 20 de padding) — y la fila de chips puede
+     ensancharla: su piso son **dos chips y el `+N`** (se calculan en el
+     hook; aquí sólo recuerda cómo se llega al número). */
+  padding: 0;
   text-align: left;
   background-color: var(--neutral-0);
   border-radius: var(--radius-lg);
@@ -9121,6 +9426,22 @@ button:active .broom-icon {
   transition: background-color 150ms var(--transition-easing-easeOut);
 }
 
+/* La viñeta (cola): el triángulo redondeado abajo que apunta al pin. Es un
+   cuadrado rotado 45° **parte del botón**: `background-color: inherit`
+   copia el fondo del botón (blanco en reposo y en hovered/pressed) — la
+   cola es la misma superficie, no una pieza aparte con color propio. */
+.tenant-minicard::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px;
+  background-color: inherit;
+}
+
 /* Hover: la capa de estado (8% del color de texto de la superficie). Se
    mezcla con el blanco de la card en vez de superponerse: la minicard vive
    sobre el mapa y su fondo tiene que seguir siendo opaco. */
@@ -9128,33 +9449,79 @@ button:active .broom-icon {
   background-color: color-mix(in srgb, var(--neutral-900) 8%, var(--neutral-0));
 }
 
-.tenant-minicard__fila {
+/* Pressed (click): un nivel más de la misma capa de estado — la señalización
+   de Lenguaje §13. Sin movimiento: el brote ya es el gesto del contenedor. */
+.tenant-minicard:active {
+  background-color: color-mix(in srgb, var(--neutral-900) 16%, var(--neutral-0));
+  transition-duration: 60ms;
+}
+
+/* El rótulo: verde del pin, texto blanco. Es la "cartela" del pin — la
+   mancha del pin se dibuja en el barrio de la minicard. Nombre a la
+   izquierda, distancia a la derecha (el mismo gesto justificado del map:
+   identificar DE UNA). 6.48:1 blanco sobre sage-600. */
+.tenant-minicard__cabeza {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background-color: var(--sage-600);
 }
 
 .tenant-minicard__nombre {
+  flex: 1 1 auto;
+  min-width: 0;
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.25;
+  color: var(--neutral-0);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .tenant-minicard__distancia {
+  flex: 0 0 auto;
   font-size: 12px;
-  color: var(--neutral-600);
   font-variant-numeric: tabular-nums;
+  color: var(--neutral-0);
 }
 
+/* El cuerpo: centrado (renglones cortos — el gesto de etiqueta del mapa). */
+.tenant-minicard__cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px 10px;
+  text-align: center;
+}
+
+/* La chapa contextual en cuerpo blanco: sin renglón de distancia al lado,
+   vive sola y centrada. El recorte va con clip (sin ellipsis: la chapa es
+   un contenedor y no hereda el recorte de texto). */
+.tenant-minicard__cuerpo .estado-promesa {
+  font-size: 12px;
+  color: var(--neutral-600);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+  gap: 4px;
+}
+
+/* La fila de chips: el mismo corte medido de la card (`useCorteDeFila`), que
+   esconde con `data-oculto` los que no entran y deja `+N` al final. Ancho
+   completo + centrado: el corte mide `clientWidth` del contenedor, y el
+   cuerpo centrado encogería la fila si no fijáramos el ancho. */
 .tenant-minicard__servicios {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  width: 100%;
+  gap: 8px;
+  justify-content: center;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 .tenant-minicard__chip {
@@ -9162,6 +9529,7 @@ button:active .broom-icon {
   align-items: center;
   gap: 4px;
   padding: 1px 6px;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background-color: var(--sage-100);
   color: var(--sage-800);
@@ -9169,13 +9537,247 @@ button:active .broom-icon {
   white-space: nowrap;
 }
 
+.tenant-minicard__chip-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.tenant-minicard__chip-icon svg {
+  display: block;
+}
+
+/* Los estados del chip (la misma lógica que la card):
+   - `elegido` → chip lleno (fondo salvia suave, texto salvia oscuro).
+   - `falta` → apagado neutro: ausente, no roto. Sin ✗.
+   - `extra` → outlined: el local lo tiene y no lo pediste (sólo se ve sin
+     filtros, la fila de todos).
+   - `mas` → el `+N`: mismo estilo del outlined (el borde es la señal). */
 .tenant-minicard__chip[data-estado='falta'] {
   background-color: var(--neutral-100);
   color: var(--neutral-400);
 }
 
+.tenant-minicard__chip[data-estado='extra'],
+.tenant-minicard__chip[data-estado='mas'] {
+  background-color: var(--neutral-0);
+  border: 1px solid var(--neutral-300);
+  color: var(--neutral-700);
+}
+
 .tenant-minicard__chip[data-estado='elegido'] {
   background-color: var(--sage-100);
   color: var(--sage-800);
+}
+
+.tenant-minicard__chip[data-oculto='si'] {
+  display: none;
+}
+
+/* --- La demo del pin (preview/explorer) ------------------------------------
+   El efecto elegido (usuario, 2026-10-23): 2 · BROTE, con su cierre en
+   espejo. La minicard aparece anclada ABAJO (transform-origin en el pin):
+   nace del pin, nunca de la nada. El pin es el glifo `forma` — la misma
+   plenitud que usamos en la card y en toda la superficie.
+
+   `?fija` deja la minicard abierta para capturar (sólo dev). */
+.pin-demo {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pin-demo__escenario {
+  position: relative;
+  width: 280px;
+  height: 170px;
+  border-radius: var(--radius-lg);
+  background-color: var(--neutral-100);
+  background-image: radial-gradient(circle, rgb(26 31 26 / 4%) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.pin-demo__pin {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: block;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* El pin SE LEVANTA al hover — el gesto universal del pin de mapa (Google/
+     Apple): "esto se agarra", anticipando el brote de la minicard (dos
+     respuestas de distinto tamaño: el pin ofrece con un gesto mínimo, la
+     minicard brota con el grande). La sombra crece con él: el pin así se
+     despega del mapa. La escala se descartó (decisión 2026-10-23): duplica
+     el feedback con el brote y desentona con la metáfora del pin clavado. */
+  transition:
+    transform 150ms var(--transition-easing-easeOut),
+    filter 150ms var(--transition-easing-easeOut);
+}
+
+/* El pasillo: el corredor invisible del glifo hacia la minicard. Parte del
+   botón, NO de la caja — el hover no es de la caja entera (corrección del
+   usuario, 2026-10-23: sólo interactuamos con el glifo). El pasillo existe
+   para que el viaje del puntero del glifo a la minicard no abra ni corte
+   en el hueco: dentro del corredor el pin sigue "en hover" y el traspaso a
+   la minicard mantiene la misma animación. La caja alrededor no hace nada. */
+.pin-demo__pin::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 200px;
+  height: 26px;
+  transform: translateX(-50%);
+}
+
+.pin-demo__pin:hover {
+  transform: translateX(-50%) translateY(-3px);
+}
+
+.pin-demo__pin:hover .glifo__svg {
+  filter: drop-shadow(0 3px 6px rgb(16 20 14 / 50%));
+}
+
+/* Pressed: el pin SE HUNDE ("se clava") un frame antes de que el click
+   lleve destino (el popup de M5). Confirmación, no espectáculo: corto y
+   seco — y sin lift: su transform no lleva translateY, el pin vuelve al
+   piso y se hunde a la vez. */
+.pin-demo__pin:active {
+  transform: translateX(-50%) scale(0.92);
+  transition-duration: 80ms;
+}
+
+.pin-demo__pin:focus-visible {
+  outline: 2px solid var(--neutral-900);
+  outline-offset: 3px;
+}
+
+/* La tarjeta anclada al pin: emerge de su borde inferior, con el cuerpo
+   bien separado del glifo. El glifo es el MISMO tamaño que en la card
+   (`GLIFO_TAMANO_BASE` = 26, compartido — no se adivina): su caja empieza
+   a 38px del piso del escenario (12 del pin + 26 de svg) y el círculo
+   visual arranca ~3px adentro → ~41px reales. Ancla 62px: la punta de la
+   viñeta (que baja ~8px de la caja) queda ~12px sobre el borde visual del
+   glifo — se respira, la cola señala sin tocar, y al hover el pin levanta
+   3px y roza sin morder. NOTA sobre el `translateX(-50%)`: es el centrado
+   horizontal, y los keyframes lo repiten porque una animación pisa el
+   transform — no queda un valor vacío. */
+.pin-demo__tarjeta {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: bottom center;
+}
+
+/* Abierta: el gatillo es el GLIFO (hover del pin, con su pasillo), el foco
+   (teclado; incluye el foco dentro de la minicard, que es botón) o la
+   fija. La minicard bajo el puntero propio también abre: comparte el mismo
+   nombre de animación, así el pasaje del pin a la minicard no re-corre el
+   brote — la animación continúa, no arranca. */
+.pin-demo__pin:hover ~ .pin-demo__tarjeta,
+.pin-demo__tarjeta:hover,
+.pin-demo__escenario:focus-within .pin-demo__tarjeta,
+.pin-demo[data-fija='si'] .pin-demo__tarjeta {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: pin-brote 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* El clickeado (pin "en mano", decisión 2026-10-23): el pin queda alzado y
+   un poco más grande — estado persistente, sin color ni anillos (la forma
+   carga el significado; el hover y el clickeado se distinguen por tamaño y
+   posición). Y la minicard queda FIJA: abierta aunque el hover salga,
+   hasta otro click. El hover no re-corre el brote si ya está fija. */
+.pin-demo[data-pin='clickeado'] .pin-demo__pin {
+  transform: translateX(-50%) translateY(-2px) scale(1.1);
+}
+
+.pin-demo[data-pin='clickeado'] .pin-demo__pin .glifo__svg {
+  filter: drop-shadow(0 4px 7px rgb(16 20 14 / 55%));
+}
+
+/* La minicard fija: visible SIN animación (ya está en cancha — el brote
+   corrió cuando el hover la abrió; el click no la rerevienta). */
+.pin-demo[data-pin='clickeado'] .pin-demo__tarjeta {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Cerrada (ni el glifo ni la minicard están bajo el puntero — o salió el
+   foco): el cierre en espejo del brote — la escala vuelve hacia el pin y
+   se apaga. Requiere `data-abrio`: sin esa marca, la animación de cierre
+   arrancaría en la carga de la página y la minicard titilaría (el
+   Explorador la pone la primera vez que se abre). Excluye a la fija: es la
+   razón del toggle; y al desclickeado, que fuerza su propio cierre. */
+.pin-demo[data-abrio='si']:not([data-fija='si']):not([data-pin='clickeado']):not([data-cierre='si'])
+  .pin-demo__pin:not(:hover)
+  ~ .pin-demo__tarjeta:not(:hover) {
+  animation: pin-cierre 150ms var(--transition-easing-easeIn) both;
+}
+
+/* Desclickeado (decisión del usuario, 2026-10-23): la minicard SE OCULTA —
+   aunque el puntero siga sobre el pin (el hover lo pediría; esta regla
+   gana: va al final). El click dos veces es "cerrá", no "volvé a abrir":
+   queda oculta hasta re-entrar (el mouseleave del pin limpia la marca).
+   La animación de cierre es la misma del hover-out: un solo gesto de
+   salida, ninguna coreografía nueva. */
+.pin-demo[data-cierre='si'] .pin-demo__tarjeta {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  animation: pin-cierre 150ms var(--transition-easing-easeIn) both;
+}
+
+/* BROTE: escala 0.62→1 con SOBREPASO (0.64, 1.56): nace pequeño del pin,
+   rebasa y vuelve. El gesto de brotar — el sobrepaso es propiedad del
+   nacimiento (mismo gesto que la cinta del favorito cuando cae). */
+@keyframes pin-brote {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.62);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* CIERRE: el brote al revés, y más rápido — lo que sale viaja más liviano
+   que lo que entra (150ms, easeIn: acelera hacia el pin y desaparece
+   dentro de él). La escala cierra hasta el mismo 0.62 del nacimiento. */
+@keyframes pin-cierre {
+  from {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-50%) scale(0.62);
+  }
+}
+
+/* Movimiento reducido: la minicard aparece y desaparece en seco, y el pin
+   no levanta ni se hunde — mismos estados finales, sin animación de vuelo. */
+@media (prefers-reduced-motion: reduce) {
+  .pin-demo__tarjeta {
+    animation: none;
+  }
+
+  .pin-demo__pin,
+  .pin-demo__pin .glifo__svg {
+    transition: none;
+  }
 }
 

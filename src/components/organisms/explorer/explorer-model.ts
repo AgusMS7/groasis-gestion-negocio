@@ -24,7 +24,7 @@
 
 import { formatPrecio } from '@/lib/hero-params';
 import type { DayOfWeek } from '@/lib/domain';
-import type { ServicioElegido } from '@/lib/types/search';
+import type { SearchPriority, ServicioElegido } from '@/lib/types/search';
 import type { SearchResultCardDTO, TurnosDisponibles } from '@/lib/validators/search';
 
 /** Días de la semana en el orden del enum del dominio. */
@@ -223,6 +223,37 @@ export interface BloqueLista {
   clave: 'total' | 'parcial' | 'explorando';
   titulo: string;
   cards: SearchResultCardDTO[];
+}
+
+/**
+ * Las opciones del control `Priorizar por:` (`screens.md` §236), en el
+ * mismo orden que la cascada default (`DEFAULT_PRIORITY_ORDER`: Rating /
+ * Precio / Distancia / Favoritos — así se lee el orden en que se combinan).
+ *
+ * **La etiqueta lleva el MÉTODO** (decisión del usuario, 2026-11-14): el
+ * control ordena por una *cascada* (la clave elegida al frente, las otras
+ * desempatan), así que un sustantivo solo ("Distancia") promete más de lo
+ * que hace y no deja ver si va de cerca a lejos o al revés. El patrón es el
+ * de los sistemas que exponen el método del orden (VA.gov `Sort`: "sort
+ * attribute (sort method)").
+ *
+ * "Favoritos (primero)": los favoritos no son una magnitud sino una
+ * pertenencia — no es un orden, es "mis favoritos primero".
+ */
+export const OPCIONES_ORDEN: ReadonlyArray<{ clave: SearchPriority; etiqueta: string }> = [
+  { clave: 'rating', etiqueta: 'Rating (más alto)' },
+  { clave: 'precio', etiqueta: 'Precio (más bajo)' },
+  { clave: 'distancia', etiqueta: 'Distancia (más cerca)' },
+  { clave: 'favoritas', etiqueta: 'Favoritos (primero)' },
+];
+
+/**
+ * La etiqueta del criterio vigente. La usan el trigger del menú (que muestra
+ * el valor) y el `role="status"` de la lista (que anuncia el orden): una sola
+ * fuente, para que no puedan divergir.
+ */
+export function etiquetaOrden(clave: SearchPriority): string {
+  return OPCIONES_ORDEN.find((o) => o.clave === clave)?.etiqueta ?? OPCIONES_ORDEN[0].etiqueta;
 }
 
 /**

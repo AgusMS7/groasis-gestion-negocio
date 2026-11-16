@@ -41,6 +41,16 @@ import type { SearchFit } from '@/lib/validators/search';
 /** Las cinco formas de tratar el glifo (se comparan en `/preview/card`). */
 export type VarianteGlifo = 'forma' | 'seco' | 'gota' | 'gota-forma' | 'gota-corte' | 'gota-punto';
 
+/**
+ * El tamaño base del glifo en TODA la superficie — la card grande no le pasa
+ * `size`, así que comparte este default. Quien necesite el mismo tamaño (el
+ * pin del demo, el mapa) lo importa: no se adivina, se iguala.
+ * 26px (decisión del usuario, 2026-10-23, ajustado desde 30): a 20 el pin
+ * del mapa quedaba chico para el dedo y la mirada; 26 mantiene el filete
+ * legible a esa escala sin comerse la cabeza de la card.
+ */
+export const GLIFO_TAMANO_BASE = 26;
+
 /** El fit también se dice con palabras (no sólo con la forma). */
 const TEXTO_FIT: Record<SearchFit, string> = {
   full: 'Encaja con todo',
@@ -66,7 +76,7 @@ export function GlifoEncaje({
   fit,
   destacada = false,
   variante = 'forma',
-  size = 20,
+  size = GLIFO_TAMANO_BASE,
 }: GlifoEncajeProps): React.JSX.Element {
   const color = destacada ? 'var(--amber-500)' : 'var(--sage-600)';
 
