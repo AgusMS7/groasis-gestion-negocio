@@ -35,6 +35,16 @@ export interface LatLng {
  */
 export const SEARCH_PRIORITIES = ['favoritas', 'rating', 'precio', 'distancia'] as const;
 
+/**
+ * Cuántas cards devuelve una página (para pinear progresivo en el mapa).
+ *
+ * Vive acá (D-4/F-08, 2026-11-16): es una **constante de contrato del dominio**.
+ * Cuando estaba en `validators/search`, el Explorer la importaba como valor y
+ * se llevaba **Zod y todos los schemas** al bundle del cliente para leer un
+ * entero. `validators/search` la importa de acá.
+ */
+export const SEARCH_PAGE_SIZE = 10;
+
 /** Una de las prioridades de `SEARCH_PRIORITIES`. */
 export type SearchPriority = (typeof SEARCH_PRIORITIES)[number];
 

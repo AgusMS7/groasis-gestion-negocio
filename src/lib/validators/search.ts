@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PRIORITY_ORDER, SEARCH_PRIORITIES } from '@/lib/types/search';
+import { DEFAULT_PRIORITY_ORDER, SEARCH_PAGE_SIZE, SEARCH_PRIORITIES } from '@/lib/types/search';
 
 import type { LatLng } from '@/lib/types/search';
 /**
@@ -27,8 +27,12 @@ import type { LatLng } from '@/lib/types/search';
  * solo amplía el cursor que devolvió la respuesta anterior.
  */
 
-/** Máximo de cards que devuelve una página (para pinear progresivo en el mapa). */
-export const SEARCH_PAGE_SIZE = 10;
+/**
+ * `SEARCH_PAGE_SIZE` se **importa** de `@/lib/types/search` (constante del
+ * contrato, D-4): el Explorer la usaba como valor y, al venir de este módulo,
+ * se llevaba Zod y todos los schemas al bundle del cliente para leer un entero
+ * (F-08). Acá sólo se usa para el `limit` del schema.
+ */
 
 /** Priorización VÁLIDA (enum de screens.md, literales en `@/lib/types/search`). */
 export const prioritizationSchema = z.enum(SEARCH_PRIORITIES);
