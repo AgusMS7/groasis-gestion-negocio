@@ -1,4 +1,19 @@
 import { z } from 'zod';
+import { minutosDeHHmm } from '@/lib/dates';
+import { formatFechaCorta } from '@/lib/format';
+
+/**
+ * Los formateadores de PRESENTACIÓN viven en `@/lib/format` (F-21, 2026-11-16)
+ * y se reexportan acá: el contrato público de `hero-params` no cambia y la UI
+ * que formatea (la card, el panel) no depende ya de este módulo del querystring.
+ */
+export {
+  formatDiaCampo,
+  formatFechaCampo,
+  formatFechaCorta,
+  formatHoraCampo,
+  formatPrecio,
+} from '@/lib/format';
 
 /**
  * Groasis — Filtros rápidos del Hero (M1) con URL params como única fuente.
@@ -118,13 +133,14 @@ export interface HeroFilters {
   /** `Hasta $X` sobre la suma de elegidos. `undefined` = sin tope. */
   precioMax: number | undefined;
   /**
-   * El local que se eligió en "Buscar local" (su nombre). Es un **filtro
-   * más** del panel (decisión del usuario, 2026-10-20): se aplica con el mismo
-   * CTA que el resto y NO borra los demás filtros.
+   * El local que se eligió en "Buscar local" (su nombre). Es un
+   * **localizador**, no un filtro (decisión D-2, 2026-11-16): al aplicarlo, la
+   * lista deja ese local a la vista con un velo de ~1,2s y el resultado NO
+   * cambia. Por eso no genera chip ni lo limpia "Limpiar filtros".
    *
    * Va por nombre y no por id porque es lo que el control de sugerencias
-   * maneja (texto) y lo que muestra el chip; el id/slug viajan en el DTO de la
-   * búsqueda, así que en Fase 2 el salto a id es local.
+   * maneja (texto); el id/slug viajan en el DTO de la búsqueda, así que en
+   * Fase 2 el salto a id es local.
    */
   local: string | undefined;
 }
@@ -257,8 +273,6 @@ export function matchSlotPreset(
   return undefined;
 }
 
-const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-
 /**
  * Meses en sigla. **Una sola definición**: la usan el texto de los filtros
  * (`filter-summaries`), el campo Día del panel (que lo usa de afijo y para
@@ -266,12 +280,6 @@ const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
  * archivos y sólo con el mismo propósito.
  */
 export const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-/** `2026-09-24` → `jue 24` (visual, sin año: los filtros viven en semanas). */
-export function formatFechaCorta(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]} ${d}`;
-}
 
 /** Etiqueta del filtro fecha: preset (`Hoy`) o rango (`jue 24 → sáb 26`). */
 export function formatDia(
@@ -307,14 +315,12 @@ export function formatHora(
 // ---------------------------------------------------------------------------
 // Campos editables del panel (formato es-AR; la UI los compone con
 // `tabular-nums` — regla de tipografía de la identidad)
+//
+// Los FORMATEADORES de presentación ya no viven acá: se mudaron a
+// `@/lib/format` (F-21, 2026-11-16) y se reexportan abajo, así el contrato
+// público de este módulo no cambia. Acá quedan los PARSERS, que son parte del
+// contrato de la URL.
 // ---------------------------------------------------------------------------
-
-const PRECIO_FMT = new Intl.NumberFormat('es-AR');
-
-/** `10000` → `10.000` (miles con punto, locale es-AR). */
-export function formatPrecio(precio: number): string {
-  return PRECIO_FMT.format(precio);
-}
 
 /** `10.000` / `10000a` / `` → número (basura se ignora; vacío = sin límite). */
 export function parsePrecioCampo(raw: string): number | undefined {
@@ -334,18 +340,6 @@ export function parseKmCampo(raw: string): number | undefined {
   if (t === '' || t === '.') return undefined;
   const n = Number(t);
   return Number.isFinite(n) ? n : undefined;
-}
-
-/** `2026-09-24` → `24/09/2026` (campo Día; el modelo sigue siendo yyyy-mm-dd). */
-export function formatFechaCampo(iso: string | undefined): string {
-  if (iso === undefined) return '';
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
-
-/** `2026-10-05` → `05` (campo Día: dos cifras, sin mes — ver `parseDiaCampo`). */
-export function formatDiaCampo(iso: string | undefined): string {
-  return iso === undefined ? '' : iso.slice(8, 10);
 }
 
 /** Días entre dos `yyyy-mm-dd` (positivo si `to` es posterior). */
@@ -392,19 +386,13 @@ export function parseFechaCampo(raw: string): string | null | undefined {
   return toISODate(dt);
 }
 
-/** `9` → `09:00`, `14:30` → `14:30` (campo Hora; el modelo es HH:mm). */
-export function formatHoraCampo(hhmm: string | undefined): string {
-  return hhmm ?? '';
-}
-
 /**
  * `HH:mm` → minutos desde las 00:00 (`09:15` ⇎ 555). `undefined` ⇎
  * `undefined`: es la conversión que el paso de `+`/`−` necesita, porque
  * `09:15` no es un número parseable.
  */
 export function hhmmAMin(hhmm: string | undefined): number | undefined {
-  if (hhmm === undefined) return undefined;
-  return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  return hhmm === undefined ? undefined : minutosDeHHmm(hhmm);
 }
 
 /** Minutos desde las 00:00 → `HH:mm` (555 → `09:15`). */

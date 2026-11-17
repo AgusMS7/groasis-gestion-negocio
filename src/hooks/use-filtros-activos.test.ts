@@ -11,7 +11,6 @@ function opsFalsos(): FiltrosActivosOps {
     setRangoHoras: vi.fn(),
     setPrecioMin: vi.fn(),
     setPrecioMax: vi.fn(),
-    setLocal: vi.fn(),
     clearLocation: vi.fn(),
   };
 }
@@ -101,16 +100,10 @@ describe('filtrosActivos', () => {
     expect(ops.setServicios).toHaveBeenCalledWith([2]);
   });
 
-  test('"Buscar local" es un filtro más: chip con el nombre, tacho propio', () => {
-    const ops = opsFalsos();
-    const chips = filtrosActivos(filtros({ donde: 'Palermo', local: 'El Cuchillo' }), ops);
-    expect(chips.map((c) => [c.seccion, c.label])).toEqual([
-      ['ubicacion', 'Palermo'],
-      ['local', 'El Cuchillo'],
-    ]);
-    chips[1]?.clear();
-    expect(ops.setLocal).toHaveBeenCalledWith(undefined);
-    // No toca los demás filtros: es un filtro más, no un reemplazo.
-    expect(ops.setDonde).not.toHaveBeenCalled();
+  test('"Buscar local" NO es un filtro: el local elegido no genera chip', () => {
+    // Decisión D-2 (2026-11-16): es un localizador — deja el local a la vista
+    // y no cambia el resultado, así que no hay nada que "quitar" con un chip.
+    const chips = filtrosActivos(filtros({ donde: 'Palermo', local: 'El Cuchillo' }), opsFalsos());
+    expect(chips.map((c) => [c.seccion, c.label])).toEqual([['ubicacion', 'Palermo']]);
   });
 });

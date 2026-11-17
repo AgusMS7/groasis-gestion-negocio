@@ -48,6 +48,11 @@ export interface FilterPanelProps {
    *  nada que aplicar, pero sí mucho que limpiar). */
   hayFiltros: boolean;
   locationStatus: LocationStatus;
+  /**
+   * Los nombres de los locales que sugiere "Buscar local" (los pasa el
+   * servidor: el panel es cliente y no puede importar el mock).
+   */
+  nombresLocales: readonly string[];
   /** Aplica el borrador (un solo replace) y cierra el panel (foco al sort). */
   onApply: () => void;
   /** Limpia TODOS los filtros (borrador + aplicado) en un solo replace. */
@@ -60,6 +65,7 @@ export default function FilterPanel({
   isDirty,
   hayFiltros,
   locationStatus,
+  nombresLocales,
   onApply,
   onClear,
 }: FilterPanelProps): React.JSX.Element {
@@ -67,7 +73,12 @@ export default function FilterPanel({
     <div className="filter-panel" role="group" aria-label="Filtros específicos">
       <div className="filter-panel__facets">
         {/* DÓNDE */}
-        <UbicacionFacet draft={draft} ops={ops} locationStatus={locationStatus} />
+        <UbicacionFacet
+          draft={draft}
+          ops={ops}
+          locationStatus={locationStatus}
+          nombresLocales={nombresLocales}
+        />
         {/* CUÁNDO */}
         <CuandoFacet draft={draft} ops={ops} />
         {/* QUÉ/CUÁNTO */}

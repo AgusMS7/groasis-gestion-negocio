@@ -390,3 +390,49 @@ describe('campos editables del panel (formato es-AR)', () => {
     expect(parseDiaCampo('31', '2026-10-10')).toBe('2026-10-31');
   });
 });
+
+/**
+ * `local` es el **localizador** de "Buscar local" (decisión D-2, 2026-11-16):
+ * un campo nuevo del contrato de la URL que no tenía test. Fail-soft como
+ * `donde`: trim al leer y al escribir, tope `MAX_DONDE_LENGTH` y vacío = sin
+ * param (una URL a mano con `?local=` no deja un filtro fantasma).
+ */
+describe('local (el localizador de "Buscar local")', () => {
+  test('round-trip parse(serialize(x)) === x', () => {
+    const f: HeroFilters = { ...base(), local: 'El Cuchillo' };
+    const q = serializeHeroFilters(f, new URLSearchParams());
+    expect(q).toBe('?local=El+Cuchillo');
+    expect(parseHeroFilters(new URLSearchParams(q.slice(1))).local).toBe('El Cuchillo');
+  });
+
+  test('con espacios alrededor se guarda recortado', () => {
+    expect(parseHeroFilters(new URLSearchParams('local=%20%20El%20Cuchillo%20%20')).local).toBe(
+      'El Cuchillo',
+    );
+    // Y al escribir también se recorta.
+    const q = serializeHeroFilters({ ...base(), local: '  El Cuchillo  ' }, new URLSearchParams());
+    expect(q).toBe('?local=El+Cuchillo');
+  });
+
+  test('más largo que MAX_DONDE_LENGTH se descarta (el resto de la URL sobrevive)', () => {
+    const largo = 'a'.repeat(MAX_DONDE_LENGTH + 1);
+    const f = parseHeroFilters(new URLSearchParams(`local=${largo}&donde=Palermo`));
+    expect(f.local).toBeUndefined();
+    expect(f.donde).toBe('Palermo');
+  });
+
+  test('en el tope exacto sobrevive', () => {
+    const justo = 'a'.repeat(MAX_DONDE_LENGTH);
+    expect(parseHeroFilters(new URLSearchParams(`local=${justo}`)).local).toBe(justo);
+  });
+
+  test('vacío o con espacios no deja `?local=` en la URL', () => {
+    expect(parseHeroFilters(new URLSearchParams('local=')).local).toBeUndefined();
+    expect(parseHeroFilters(new URLSearchParams('local=%20%20')).local).toBeUndefined();
+    const q = serializeHeroFilters(
+      { ...base(), local: '   ' },
+      new URLSearchParams('local=El+Cuchillo'),
+    );
+    expect(q).toBe('');
+  });
+});

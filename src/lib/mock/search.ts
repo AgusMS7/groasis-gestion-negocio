@@ -15,9 +15,10 @@
  * - Distancia = solo tope (`hastaKm`): es un radio desde un centro, no tiene
  *   piso (decisión 2026-10-19).
  *
- * El nombre de local **ya no es un filtro** (decisión 2026-10-19): la searchbar
- * es un lookup aparte (`findTenantsByName`), así que este adaptador no degrada
- * por texto.
+ * "Buscar local" **no es un filtro** (decisión D-2, 2026-11-16): es un
+ * **localizador** — la lista deja ese local a la vista y el resultado no
+ * cambia. Por eso este adaptador no degrada por texto: `local` ni siquiera
+ * entra en `MockSearchInput`.
  */
 
 import { getAvailability } from '@/lib/mock/availability'
@@ -25,6 +26,7 @@ import { getTenantServiceOptions } from '@/lib/mock/tenantServices'
 import { mockTenants } from '@/lib/mock/tenants'
 import type { MockBusinessHour } from '@/lib/mock/tenants'
 import type { DayOfWeek } from '@/lib/domain'
+import { DIAS_SEMANA, minutosDeHHmm } from '@/lib/dates'
 import type { SearchFit, SearchResultCardDTO, TurnosDisponibles } from '@/lib/validators/search'
 import type { DistanceBounds, LatLng, PriceBounds, SearchPriority } from '@/lib/types/search'
 import { sortWithinBlock } from '@/lib/types/search'
@@ -123,26 +125,17 @@ function baseFit(tenantId: number): SearchFit {
  */
 export { sortWithinBlock } from '@/lib/types/search';
 
-const WEEKDAYS_SUN_FIRST: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-
 /** Weekdays cubiertos por el rango (tope 14 días). */
 function weekdaysInRange(fromOffset: number, toOffset: number | null): Set<DayOfWeek> {
   const days = new Set<DayOfWeek>()
   const end = toOffset ?? 13
   const today = new Date().getDay()
   for (let offset = fromOffset; offset <= Math.min(end, 13); offset += 1) {
-    const weekday = WEEKDAYS_SUN_FIRST[(today + offset) % 7]
+    const weekday = DIAS_SEMANA[(today + offset) % 7]
     if (weekday !== undefined) days.add(weekday)
   }
   return days
 }
-
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number)
-  return (h ?? 0) * 60 + (m ?? 0)
-}
-
-const TODOS_LOS_DIAS: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
 /**
  * Disponibilidad **en el rango que eligió el usuario** (eje temporal, aparte
@@ -164,11 +157,11 @@ function turnosEnRango(
 ): TurnosDisponibles | undefined {
   if (dayRange === undefined && timeRange === undefined) return undefined
   const dias =
-    dayRange !== undefined ? weekdaysInRange(dayRange.fromOffset, dayRange.toOffset) : new Set(TODOS_LOS_DIAS)
+    dayRange !== undefined ? weekdaysInRange(dayRange.fromOffset, dayRange.toOffset) : new Set(DIAS_SEMANA)
   const from = timeRange?.from ?? null
   const to = timeRange?.to ?? null
-  const fromMin = from !== null ? toMinutes(from) : 0
-  const toMin = to !== null ? toMinutes(to) : 24 * 60
+  const fromMin = from !== null ? minutosDeHHmm(from) : 0
+  const toMin = to !== null ? minutosDeHHmm(to) : 24 * 60
 
   let mejor: TurnosDisponibles = 'ninguno'
   for (const dia of dias) {
@@ -178,10 +171,10 @@ function turnosEnRango(
       // Sólo pidió día: con que el local abra ese día, la cobertura es total.
       return 'total'
     }
-    const toca = bloques.some((h) => toMinutes(h.openTime) < toMin && toMinutes(h.closeTime) > fromMin)
+    const toca = bloques.some((h) => minutosDeHHmm(h.openTime) < toMin && minutosDeHHmm(h.closeTime) > fromMin)
     if (!toca) continue
     const cubreTodo = bloques.some(
-      (h) => toMinutes(h.openTime) <= fromMin && toMinutes(h.closeTime) >= toMin,
+      (h) => minutosDeHHmm(h.openTime) <= fromMin && minutosDeHHmm(h.closeTime) >= toMin,
     )
     if (cubreTodo) return 'total'
     mejor = 'parcial'
