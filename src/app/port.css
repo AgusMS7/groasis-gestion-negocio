@@ -10,6 +10,46 @@
    asi que no hay colision posible.
    ========================================================================== */
 
+/* ==========================================================================
+   ÍNDICE — port.css (bloques y rangos de líneas)
+   --------------------------------------------------------------------------
+   Orden físico: SHIM → PORT (arte de showcase-port, se regenera con
+   `export-component.ps1`) → PRODUCTO (piel y estructura de Groasis, al
+   final del archivo). Los rangos son de este archivo.
+
+SHIM · tokens del port hacia Groasis ........ 46-104
+PORT · button-base .......................... 106-268
+PORT · chip ................................. 270-812
+PORT · button ............................... 814-1458
+PORT · button-group ......................... 1460-1814
+PORT · icon-button .......................... 1816-1997
+PORT · text-field ........................... 1999-2845
+PORT · checkbox ............................. 2847-3189
+PORT · radio ................................ 3191-3374
+PORT · autocomplete ......................... 3376-4198
+PORT · tooltip .............................. 4200-4526
+PORT · herencia ............................. 4528-4627
+PORT · menu ................................. 4629-4864
+PORT · dialog ............................... 4866-5048
+PORT · slider ............................... 5050-5245
+PORT · avatar ............................... 5247-5293
+PORT · popover .............................. 5295-5448
+PORT · stepper .............................. 5450-5703
+PRODUCTO · piel y estructura de Groasis ........ 5705-10016
+    · hero ................................... 5713-6108
+   · site header ............................ 6109-6784
+   · panel de filtros ....................... 6785-7950
+   · ancla hero → explorer .................. 7951-7961
+   · auth modal ............................. 7962-8248
+   · explorer ............................... 8249-10016
+   ========================================================================== */
+/* ==========================================================================
+   SHIM — tokens del port (geometría y motion) hacia los de Groasis
+   --------------------------------------------------------------------------
+   El port define su forma con custom properties (`--typography-*`,
+   `--motion-*`, `--shape-*`, `--transition-*`); acá se apuntan a los
+   tokens de la identidad. No es arte de ninguna hoja: es el puente.
+   ========================================================================== */
 /* ── Shim: geometria y motion del port (mismos valores, sin cambios) ────── */
 :root {
   --font-family-base: var(--font-body);
@@ -62,10 +102,15 @@
   --soft-color: var(--sage-800);
   --soft-hover-bg: var(--sage-200);
 }
-
-/* ============================================================
-   SOURCE: button-base.css
-   ============================================================ */
+/* --- fin del bloque SHIM --- */
+/* ==========================================================================
+   PORT — button-base
+   SOURCE: button-base.css, 163 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`button-base.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    BUTTON BASE — Ripple (TouchRipple) + focus-visible + estados disabled
    Extraído de ButtonBase-B4Ksym9Q.js (MUI 5.16.x)
@@ -221,9 +266,15 @@
     transform: scale(1);
   }
 }
-/* ============================================================
-   SOURCE: chip.css
-   ============================================================ */
+/* --- fin del bloque PORT — button-base --- */
+/* ==========================================================================
+   PORT — chip
+   SOURCE: chip.css, 543 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`chip.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    CHIP — Port de MUI Chip (bundle Chip-C7P0bMWK.js + tema core-CYXepEtC.js)
    Fuentes: Chip-C7P0bMWK.js (root, slots, variantes 1-13 del bundle),
@@ -759,9 +810,15 @@
     grid-template-columns: 1fr;
   }
 }
-/* ============================================================
-   SOURCE: button.css
-   ============================================================ */
+/* --- fin del bloque PORT — chip --- */
+/* ==========================================================================
+   PORT — button
+   SOURCE: button.css, 645 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`button.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    BUTTON — Extraído de Button-DHbCrwTJ.js + theme variants del tema Minimal
    (index-DQ7AWn6r.js: Dn/On/kn/An/jn/Mn, mixins Wi/Gi/filledStyles/softStyles)
@@ -1399,9 +1456,15 @@
 .button--soft.button--color-white .button-base__ripple-child {
   background-color: var(--neutral-950);
 }
-/* ============================================================
-   SOURCE: button-group.css
-   ============================================================ */
+/* --- fin del bloque PORT — button --- */
+/* ==========================================================================
+   PORT — button-group
+   SOURCE: button-group.css, 355 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`button-group.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    BUTTON GROUP — MuiButtonGroup. Definido inline en buttons-DW222sr-.js
    (root `L` chars 1518+, impl `R` chars 4400+) + overrides del tema
@@ -1749,9 +1812,15 @@
 .button-group--full-width {
   width: 100%;
 }
-/* ============================================================
-   SOURCE: icon-button.css
-   ============================================================ */
+/* --- fin del bloque PORT — button-group --- */
+/* ==========================================================================
+   PORT — icon-button
+   SOURCE: icon-button.css, 182 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`icon-button.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    ICON BUTTON — Extraído de IconButton-DT3G1pdZ.js
    - Root: styled(ButtonBase) → hereda `.button-base` de button-base.css
@@ -1926,9 +1995,15 @@
 .icon-button--animate {
   will-change: transform;
 }
-/* ============================================================
-   SOURCE: text-field.css
-   ============================================================ */
+/* --- fin del bloque PORT — icon-button --- */
+/* ==========================================================================
+   PORT — text-field
+   SOURCE: text-field.css, 847 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`text-field.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    TEXT FIELD — MuiTextField + variantes Input/OutlinedInput/FilledInput
    Fuentes:
@@ -2768,9 +2843,15 @@
     grid-template-columns: 1fr;
   }
 }
-/* ============================================================
-   SOURCE: checkbox.css
-   ============================================================ */
+/* --- fin del bloque PORT — text-field --- */
+/* ==========================================================================
+   PORT — checkbox
+   SOURCE: checkbox.css, 343 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`checkbox.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    CHECKBOX — Checkbox-8GB6HNHG.js (MUI 5.16.x) + SwitchBase-BOcjLyUD.js
    ==========================================================================
@@ -3106,9 +3187,15 @@
   justify-content: center;
 }
 
-/* ============================================================
-   SOURCE: radio.css
-   ============================================================ */
+/* --- fin del bloque PORT — checkbox --- */
+/* ==========================================================================
+   PORT — radio
+   SOURCE: radio.css, 184 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`radio.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    RADIO — RadioGroup-u_LFIdDc.js (MUI 5.16.x): MuiRadio + MuiRadioButtonIcon
    Alcance: 404-basic (grupo) + 405-sizes (con `form-control-label`). Fuera los
@@ -3285,9 +3372,15 @@
 .form-label--margin-bottom-1 {
   margin-bottom: 8px; /* sx mb: 1 → spacing(1) */
 }
-/* ============================================================
-   SOURCE: autocomplete.css
-   ============================================================ */
+/* --- fin del bloque PORT — radio --- */
+/* ==========================================================================
+   PORT — autocomplete
+    SOURCE: autocomplete.css, 823 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`autocomplete.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    AUTOCOMPLETE — Autocomplete-BY7pZLyC.js (MUI 5.16.x)
    Estilos del root styled de MUI + overrides del tema MuiAutocomplete
@@ -3563,13 +3656,6 @@
 
 .autocomplete__clear-indicator {
   visibility: hidden;
-}
-
-/* La X general visible siempre que haya algo que borrar (2026-09-23): en touch
-   no hay hover, así que cerrada y sin foco desaparecía y no se la encontraba.
-   Con [hidden] (vacío) sigue oculta con lugar reservado (regla posterior). */
-.hero-field .autocomplete__clear-indicator:not([hidden]) {
-  visibility: visible;
 }
 
 /* PopupIndicator: padding 2. La rotación la lleva el svg (`.rotate-icon`,
@@ -4110,393 +4196,15 @@
   color: var(--sage-800);
 }
 
+/* --- fin del bloque PORT — autocomplete --- */
 /* ==========================================================================
-   HERO puntual: tamaños fijos + labels con icono + CTA segmento + fondo foto
-   - Los 3 campos comparten altura fija 64px: la box no salta al elegir
-     chips ni al escribir (Qué con 2 chips + "+N", Cuándo con 2 chips).
-   - Labels con icono: la leyenda invisible repite el MISMO icono y medida
-     (inline-flex, gap 6, 16px) para que la muesca del fieldset calce y no se
-     corte la línea superior.
-   - Opción A de Limpiar: la X de cada campo reserva su espacio siempre
-     ([hidden] pasa a visibility) para no empujar el contenido al aparecer.
-   - CTA Descubrir (4° segmento ámbar 130px): texto + flecha en V con barrido;
-     en hover el texto se transparenta y la flecha crece al centro.
-   - Fondo: foto hero.webp + velo negro en degradado (decisión usuario).
-   - Solo medida puntual del Hero; el port queda intacto.
+   PORT — tooltip
+   SOURCE: tooltip.css, 327 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`tooltip.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
    ========================================================================== */
-.hero-field {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* Altura FIJA: el control nunca crece ni achica (64px siempre, con chips o
-   vacío). Se anula el wrap del multiple del port: una sola línea con recorte
-   y "+N". SIN overflow hidden: el fieldset outlined sobresale 5px por arriba
-   (top:-5px del port) y recortarlo cortaba el borde superior. Los hijos
-   encogen por flex (tags min-width 0 + ellipsis), así que nada desborda. */
-.hero-field .text-field__control {
-  height: 64px;
-  min-height: 64px;
-  max-height: 64px;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-/* Más aire antes de los indicadores/X (el cálculo del port es el mínimo). */
-.hero-field .autocomplete--has-popup-icon.autocomplete--has-clear-icon .text-field__control {
-  padding-right: 64px;
-}
-
-.hero-field .text-field__control--adorned-end {
-  padding-right: 20px;
-}
-
-.hero-field .autocomplete__tag {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  margin: 2px;
-}
-
-.hero-field .autocomplete__chip {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.hero-field .autocomplete__chip-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Fondo de la hero (decisión usuario): foto real hero.webp (salón oscuro)
-   + velo negro en degradado. Título y subtítulo en claro; la caja blanca
-   flota encima. */
-.hero {
-  position: relative;
-  background:
-    url(/images/hero.webp) center 38% / cover no-repeat,
-    var(--sage-950);
-}
-
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(62% 48% at 50% 42%, rgba(0 0 0 / 40%), transparent 72%),
-    linear-gradient(to bottom, rgba(0 0 0 / 80%), rgba(0 0 0 / 35%) 48%, rgba(0 0 0 / 72%));
-}
-
-/* El contenido va sobre el velo. */
-.hero > div {
-  position: relative;
-}
-
-/* Resaltado pincelada del H1 (asset brush.svg del usuario, dibujado en el
-   tono del sistema): barrido de izquierda a derecha al cargar. Clásico estilo
-   marcador: pincel sólido + texto blanco (vale para texto grande) + leve
-   inclinación a mano.
-
-   El pincel va como MÁSCARA, no como fondo: así su color es el token
-   (`--amber-700`) y no un hex congelado dentro del SVG. Cuando el tono de la
-   familia cambia, el pincel cambia con él. */
-.hero-mark {
-  position: relative;
-  display: inline-block;
-  padding: 0 0.12em;
-  font-style: italic;
-  color: #FFFFFF;
-}
-
-.hero-mark__text {
-  position: relative;
-  z-index: 1;
-  /* Excepción puntual (decisión usuario): el H1 es el único momento editorial
-     de la vista y el blanco sobre ámbar vibra en los bordes; sombra mínima
-     solo por legibilidad, no decorativa. El resto de los textos sin sombra.
-     La sombra es el ámbar 950 de la familia: el mismo tono, en su paso más
-     oscuro. */
-  text-shadow: 0 1px 10px rgb(95 41 4 / 30%);
-}
-
-.hero-mark::before {
-  content: "";
-  position: absolute;
-  /* Sin sangrado superior: en mobile el H1 va en 2 líneas y el -18% de arriba
-     invadía "Encontrá tu lugar." (2026-09-23). Laterales/inferior intactos. */
-  inset: 0 -22% -32%;
-  background-color: var(--amber-700);
-  -webkit-mask: url(/images/brush.svg) left center / 100% 100% no-repeat;
-  mask: url(/images/brush.svg) left center / 100% 100% no-repeat;
-  transform: rotate(-1.5deg);
-  animation: hero-mark-wipe 0.7s ease-out 0.25s backwards;
-}
-
-@keyframes hero-mark-wipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-/* La X por campo reserva su lugar: aparece sin mover nada. */
-.hero-field .autocomplete__indicator[hidden] {
-  display: inline-flex !important;
-  visibility: hidden;
-}
-
-/* Las opciones llevan ripple: necesitan posicion para anclar la onda. */
-.hero-field .autocomplete__option {
-  position: relative;
-}
-
-/* Icono descriptivo del chip (22px círculo salvia, dibujo 14px). */
-.hero-field .autocomplete__chip-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background-color: var(--sage-100);
-  color: var(--sage-800);
-}
-
-/* CTA Descubrir como 4° segmento de la barra (decisión usuario): columna
-   Ámbar 700 (#C45308) + texto blanco (4.58:1, AA) + flecha en V abajo.
-   En hover se oscurece y la flecha hace el guiño
-   + barrido. Desktop: remate derecho de la barra; mobile: base full-width
-   (el grid la apila). El grid estira la celda a la altura de la fila. */
-.hero-cta {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  height: 100%;
-  min-height: 110px;
-  padding: 20px 16px;
-  overflow: hidden;
-  /* El ámbar de fondo con texto es siempre el 700 (#C45308): con el 600 el
-     texto blanco daba 3.2:1 (falla AA). Con el 700 da 4.58:1. */
-  background-color: var(--amber-700);
-  color: #FFFFFF;
-  /* EXCEPCIÓN NOMBRADA al radio (§9 DESIGN.md): el CTA del hero es un BLOQUE,
-     no un botón — se apoya contra el borde de la caja del hero y su silueta la
-     define esa caja. Por eso no es 8px ni `--radius-*`: no comparte familia con
-     los botones a propósito. Lapastilla y el radio de superficie no aplican acá.
-     No "corregir" este 20px sin decisión explícita del usuario. */
-  border-radius: 0 0 20px 20px;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  text-decoration: none;
-  /* Un solo tono (decisión usuario): sin cambio de fondo en hover — el
-     feedback vive en texto + flecha + ripple, no en el color. */
-}
-
-@media (min-width: 1024px) {
-  .hero-cta {
-    border-radius: 0 20px 20px 0;
-  }
-}
-
-.hero-cta:hover {
-  text-decoration: none;
-  color: #FFFFFF;
-}
-
-.hero-cta:focus-visible {
-  outline: 2px solid var(--sage-400);
-  outline-offset: -2px;
-}
-
-.hero-cta__text {
-  position: relative;
-  z-index: 1;
-  white-space: nowrap;
-  transition: color var(--transition-duration-short) var(--transition-easing-easeInOut);
-}
-
-/* En hover el texto desaparece y la flecha crece (el texto sigue en el DOM
-   + aria-label, así que lectores y foco no pierden nada). */
-.hero-cta:hover .hero-cta__text,
-.hero-cta:focus-visible .hero-cta__text {
-  color: transparent;
-}
-
-.hero-cta__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Ripple del CTA al tono (excepción pedida por el usuario, solo tono):
-   ámbar profundo sólido (`--amber-800`) en vez del `currentColor` blanco,
-   que sobre ámbar no rinde. La fuerza es la del sistema (raíz 0.3 del
-   port, sin override): consistencia intacta en velocidad y fuerza. */
-.hero-cta .button-base__ripple-child {
-  background-color: var(--amber-800);
-}
-
-/* Flecha en V hacia abajo (asset de 2 barras, rotado 90°): base translúcida
-   + barrido blanco en hover/foco de la celda. */
-.hero-cta__arrow {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  transform: rotate(90deg);
-  transition: transform 0.3s;
-}
-
-.hero-cta:active .hero-cta__arrow {
-  transform: rotate(90deg) scale(1.2);
-}
-
-/* En hover, al ritmo de los assets (0.3s como el botón Uiverse, 0.15s como
-   el barrido de la flecha): primero se desliza suave al centro creciendo y
-   después el guiño hacia abajo. Al salir, vuelve con transición. */
-.hero-cta:hover .hero-cta__arrow,
-.hero-cta:focus-visible .hero-cta__arrow {
-  transform: rotate(90deg) translateX(-14px) scale(1.5);
-  animation: hero-cta-nudge 0.3s ease 0.3s;
-}
-
-@keyframes hero-cta-nudge {
-  0% {
-    transform: rotate(90deg) translateX(-14px) scale(1.5);
-  }
-
-  40% {
-    transform: rotate(90deg) translateX(-8px) scale(1.5);
-  }
-
-  100% {
-    transform: rotate(90deg) translateX(-14px) scale(1.5);
-  }
-}
-
-.hero-cta__arrow-top,
-.hero-cta__arrow-bottom {
-  position: absolute;
-  top: 50%;
-  left: -2px;
-  width: 100%;
-  height: 3px;
-  border-radius: 2px;
-  background-color: rgba(255 255 255 / 45%);
-}
-
-.hero-cta__arrow-top:after,
-.hero-cta__arrow-bottom:after {
-  content: "";
-  position: absolute;
-  top: 0;
-  height: 100%;
-  border-radius: 2px;
-  background-color: #fff;
-  transition: all 0.15s;
-}
-
-.hero-cta__arrow-top {
-  transform: rotate(45deg);
-  transform-origin: bottom right;
-}
-
-.hero-cta__arrow-top:after {
-  left: 100%;
-  right: 0;
-  transition-delay: 0s;
-}
-
-.hero-cta__arrow-bottom {
-  transform: rotate(-45deg);
-  transform-origin: top right;
-}
-
-.hero-cta__arrow-bottom:after {
-  left: 0;
-  right: 100%;
-  transition-delay: 0.15s;
-}
-
-.hero-cta:hover .hero-cta__arrow-top:after,
-.hero-cta:focus-visible .hero-cta__arrow-top:after {
-  left: 0;
-  transition-delay: 0.15s;
-}
-
-.hero-cta:hover .hero-cta__arrow-bottom:after,
-.hero-cta:focus-visible .hero-cta__arrow-bottom:after {
-  right: 0;
-  transition-delay: 0s;
-}
-
-/* CTA en mobile (la barra se apila bajo lg): botón simple en fila, compacto,
-   sin trucos de hover — en touch el hover se queda pegado tras el tap y el
-   texto desaparecía + la flecha quedaba a medio animar (2026-09-23). El
-   feedback táctil queda en ripple + :active, que sí funcionan en touch. */
-@media (max-width: 1023px) {
-  .hero-cta {
-    width: 100%;
-    min-width: 0;
-    flex-direction: row;
-    min-height: 0;
-    padding: 18px 16px;
-    gap: 10px;
-  }
-
-  /* Mobile solo-flecha: el texto sigue en el DOM + aria-label del link, así
-     que lectores y foco no pierden nada (2026-09-23). */
-  .hero-cta__text {
-    display: none;
-  }
-}
-
-/* Sin hover (touch): fondo, texto y flecha quedan en su estado base aunque el
-   navegador pegue el :hover tras el tap. Desktop intacto. */
-@media (hover: none) {
-  .hero-cta:hover {
-    background-color: var(--amber-700);
-  }
-
-  .hero-cta:hover .hero-cta__text,
-  .hero-cta:focus-visible .hero-cta__text {
-    color: #FFFFFF;
-  }
-
-  .hero-cta:hover .hero-cta__arrow,
-  .hero-cta:focus-visible .hero-cta__arrow {
-    transform: rotate(90deg);
-    animation: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-mark::before {
-    animation: none;
-  }
-
-  .hero-cta,
-  .hero-cta__icon,
-  .hero-cta__arrow {
-    transition: none;
-    animation: none;
-  }
-}
-
 /* ==========================================================================
    TOOLTIP (port data-display/tooltip.html, asset 519-523).
 
@@ -4816,6 +4524,14 @@
   bottom: 12px;
 }
 
+/* --- fin del bloque PORT — tooltip --- */
+/* ==========================================================================
+   PORT — herencia
+   --------------------------------------------------------------------------
+   El puente de tokens del port: los `--palette-*` del port resueltos
+   a tokens de Groasis, en la raíz de cada componente. Es el mismo
+   shim del encabezado, acotado a los componentes que traen tokens.
+   ========================================================================== */
 /* ==========================================================================
    M2 — MAPEO DE PIEL port → Groasis (menu, dialog, slider, avatar).
    Los CSS del port son token-driven (`--palette-*`, `--typography-*`): acá
@@ -4909,6 +4625,15 @@
   --typography-subtitle1-lineHeight: 1.5;
 }
 
+/* --- fin del bloque PORT — herencia --- */
+/* ==========================================================================
+   PORT — menu
+   SOURCE: menu.css, 236 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`menu.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    MENU (port navigation/menu.html, 704-simple; posicionamiento/foco/teclado
    los da `@base-ui/react` Menu).
@@ -5137,6 +4862,15 @@
   cursor: pointer;
 }
 
+/* --- fin del bloque PORT — menu --- */
+/* ==========================================================================
+   PORT — dialog
+   SOURCE: dialog.css, 183 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`dialog.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    DIALOG (port feedback/dialog.html, 652-simple + 653-alerts; foco/Escape/
    cierre-afuera los da `@base-ui/react` Dialog; transición Fade del asset).
@@ -5312,6 +5046,15 @@
     transition: none;
   }
 }
+/* --- fin del bloque PORT — dialog --- */
+/* ==========================================================================
+   PORT — slider
+   SOURCE: slider.css, 196 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`slider.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    SLIDER simple horizontal (port inputs/slider.html, 412-volume-slider;
    alcance M2: sin marks/rango/vertical. Halo primary → salvia).
@@ -5500,6 +5243,15 @@
   }
 }
 
+/* --- fin del bloque PORT — slider --- */
+/* ==========================================================================
+   PORT — avatar
+   SOURCE: avatar.css, 47 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`avatar.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
 /* ==========================================================================
    AVATAR letra (port data-display/avatar.html, 452-letter-a-name;
    alcance M2: letra + imagen, sin grupos).
@@ -5539,6 +5291,822 @@
   text-indent: 10000px;
 }
 
+/* --- fin del bloque PORT — avatar --- */
+/* ==========================================================================
+   PORT — popover
+   SOURCE: popover.css, 154 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`popover.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
+/* ==========================================================================
+   POPOVER (port `pages/surfaces/popover.html`, demo 714-custom-topbottom,
+   variante "icon"). Estructura del asset: `popover-root` (positioner) >
+   `popover-paper` > `popover-arrow` + `popover-content`.
+   Demo exportada: 714.
+   ========================================================================== */
+
+/* El positioner es de la primitiva (`@base-ui/react` escribe inline su posición
+   con `anchor`), así que acá NO se le pone `position` ni `inset`: con `inset: 0`
+   la caja se estira a viewport y el transform deja el popover en la esquina — el
+   mismo problema que el de `.menu-popover`. Sólo el z, que la primitiva no
+   escribe, y `pointer-events: none` para que el overlay no robe el click. */
+.popover-root {
+  z-index: var(--z-index-modal);
+  pointer-events: none;
+}
+
+.popover-paper {
+  /* `relative`: es lo que permite que la flecha se posicione contra este borde.
+     El positioner es `fixed`, así que el papel mide contra el viewport — no
+     hace falta `absolute` ni `100%`, que aquí valdrían contra la pantalla. */
+  position: relative;
+  min-width: 16px;
+  min-height: 16px;
+  /* Tope contra el viewport (no con `%`, igual que el menu: ver arriba). */
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  outline: 0;
+  pointer-events: auto;
+  background-color: var(--palette-background-paper);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadows-8);
+  color: var(--palette-text-primary);
+}
+
+.popover-content {
+  padding: 16px;
+}
+
+.popover-content__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--palette-text-primary);
+  margin: 0 0 4px;
+}
+
+.popover-content__body {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--palette-text-secondary);
+}
+
+/* Flecha: rombo de 14px con `clip-path` y borde tenue (asset `tf`). Los radios
+   verbatim del port: abajo-izq. `size/4`, abajo-der. 0. La primitiva la rota
+   según el lado; acá sólo va el corte. */
+.popover-arrow {
+  width: 14px;
+  height: 14px;
+  background-color: var(--palette-background-paper);
+  border: solid 1px rgb(111 121 107 / 12%);
+  border-bottom-left-radius: 3.5px;
+  border-bottom-right-radius: 0;
+  clip-path: polygon(0% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+}
+
+/* Trigger del popover: sin ropa propia, sólo que sea un botón con área de click
+   (el avatar no la trae). El foco visible lo aporta `button-base`. */
+.popover-trigger {
+  display: inline-flex;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+
+/* Lista del desplegable dentro del popover: los items conservan el estilo del
+   `menu-item` del port; la lista sólo remove la marca y el padding por defecto. */
+.popover-menu {
+  list-style: none;
+  margin: 0;
+  padding-block: 8px;
+  min-width: 208px;
+}
+
+/* Encabezado del desplegable de sesión: confirma con qué cuenta estás.
+   Nombre (14px/500) + email (12px, recortado) con hairline debajo. */
+.popover-menu__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 12px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--palette-action-hover);
+}
+.popover-menu__name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--palette-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.popover-menu__email {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--palette-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Items con icono leading: el `menu-item` ya es flex, acá solo el gap y el
+   icono fijo de 18px. Alcance `popover-menu` a propósito: no se toca el
+   `menu-item` de la primitiva de reserva. */
+.popover-menu .menu-item {
+  gap: 12px;
+}
+.menu-item__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--palette-text-secondary);
+}
+.menu-item:disabled .menu-item__icon {
+  opacity: 0.45;
+}
+
+/* Entrada/salida del papel: fade + rise leve anclado al trigger (decisión
+   con usuario: vende el origen mejor que el fade puro). Los estados los
+   escribe la primitiva (`@base-ui/react` Popover): `data-starting-style` al
+   abrir, `data-ending-style` al cerrar. `prefers-reduced-motion` lo apaga
+   solo: el kill-switch global anula `transition`. */
+.popover-paper {
+  transition:
+    opacity 160ms var(--transition-easing-easeOut),
+    transform 160ms var(--transition-easing-easeOut);
+}
+.popover-paper[data-starting-style],
+.popover-paper[data-ending-style] {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+/* --- fin del bloque PORT — popover --- */
+/* ==========================================================================
+   PORT — stepper
+   SOURCE: stepper.css, 254 líneas
+   --------------------------------------------------------------------------
+   Arte exportado de showcase-port (`stepper.css`): lo regenera
+   `export-component.ps1` y las reglas de este bloque no se editan a
+   mano. La piel de esta hoja vive en el bloque PRODUCTO, al final.
+   ========================================================================== */
+/* ==========================================================================
+   STEPPER vertical — port navigation/stepper.html, demo 698-vertical
+   (Stepper-DADSo4CX.js del port: MuiStepper/MuiStep/MuiConnector/MuiStepIcon/
+   MuiStepLabel + el StepContent con Collapse del demo).
+
+   Alcance: **sólo el vertical**. Se descartan el horizontal (696), el
+   alternative-label (697), los custom Qonto/Colorlib (699) y el mobile de
+   dots (700): el único consumidor es el registro del modal, que es una
+   columna. También fuera las cajas del marco del port (`stepper-card`,
+   `stepper-mount`) y los controles del demo (`Continue`/`Back`): la
+   botonera es la del modal (`auth-cta` ámbar + `auth-back`).
+
+   Geometría del port, que es la que hace que el conjunto lea bien:
+   el icono mide 24 y el rail va a `x = 12` (su centro), el texto del rótulo
+   arranca en `x = 32` (24 + `step-label__icon` 8) y el contenido del paso
+   entra con `margin-left: 12` + `padding-left: 20` = **32**: los campos
+   alinean con el rótulo y el rail queda como un hilo continuo por los tres
+   pasos (el de cada paso + los conectores, todos en el mismo `x`).
+
+   Lo que el producto le suma al 698 (decisión del usuario 2026-10-07): el
+   paso **terminado muestra el valor que se puso** (`.step-value`). Sin eso,
+   colapsar el paso esconde lo que el usuario ya hizo y lo obliga a volver a
+   abrirlo para verificarlo.
+   ========================================================================== */
+.stepper {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.stepper--vertical {
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   STEP CONNECTOR — el tramo de hilo entre dos rótulos.
+   En el port el connector toma `--palette-divider` y el rail del contenido
+   `--palette-grey-400`; en Groasis esos dos son neutral-200 y neutral-400, o
+   sea dos pesos distintos, y el hilo se cortaba a mitad de camino. Acá el
+   connector usa el MISMO color que su hermano (el rail), para que la línea
+   se lea una sola.
+   ========================================================================== */
+.step-connector {
+  flex: 1 1 auto;
+}
+
+.stepper--vertical .step-connector {
+  margin-left: 12px;
+  /* Sin márgenes negativos: el conector del asset **se separa** de los círculos
+     (los ~5px del `padding` del rótulo de arriba y ~8px del de abajo), y esa
+     separación es lo que hace que se lea como un punto con una línea y no como
+     un punto atravesado. Se probó al revés —comer ese padding para que la línea
+     entrara 3px en el círculo— y se lee pegada (decisión del usuario
+     2026-10-07, dos veces en la misma dirección: primero "sin llegar arriba",
+     después "quedó pegado").
+
+     Lo que sí tiene que ser continuo es el **riel → conector**, y eso no depende
+     de acá: el riel termina en el borde inferior de la caja y el conector arranca
+     justo ahí, sin aire en el medio. */
+}
+
+.step-connector__line {
+  display: block;
+  border-color: var(--palette-grey-400);
+}
+
+.stepper--vertical .step-connector__line {
+  border-left-style: solid;
+  border-left-width: 1px;
+  min-height: 24px;
+}
+
+/* ==========================================================================
+   STEP ICON — svg 24: círculo con el número, o el check del completado.
+   ========================================================================== */
+.step-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  color: var(--palette-text-disabled);
+  transition: color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.step-icon--active,
+.step-icon--completed {
+  color: var(--palette-primary-main);
+}
+
+.step-icon__text {
+  fill: var(--palette-primary-contrastText);
+  font-size: var(--typography-caption-fontSize);
+  font-family: var(--font-family-base);
+}
+
+/* ==========================================================================
+   STEP LABEL — el renglón del paso, activo o no.
+   El body es flex con wrap (el port lo tiene en bloque) por el segundo uso
+   del slot: la nota del paso activo (`.step-label__optional`) y el valor del
+   paso terminado (`.step-value`) ocupan la misma caja, uno debajo del otro y
+   el otro al final de la línea. Sin wrap, `margin-left: auto` del valor no
+   tendría a dónde empujar.
+   ========================================================================== */
+.step-label {
+  display: flex;
+  align-items: center;
+}
+
+.stepper--vertical .step-label {
+  text-align: left;
+  padding: 8px 0;
+  /* El port centra el icono contra el body (`.step-label` es `align-items:
+     center`), y con el slot `optional` corto —"Last step" en el demo— no se
+     nota. Con la nota real del registro, que parte en dos líneas, el círculo
+     se iba al medio del bloque y quedaba al lado de la segunda línea en vez
+     de al lado de "Sobre vos". Arriba + los -2px de compensación (el ícono
+     mide 24 y la línea de texto 21) alinean el ícono con su rótulo. */
+  align-items: flex-start;
+}
+
+.stepper--vertical .step-label__icon {
+  margin-top: -2px;
+}
+
+.step-label__icon {
+  flex-shrink: 0;
+  display: flex;
+  padding-right: 8px;
+}
+
+.step-label__body {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--palette-text-secondary);
+}
+
+.step-label__text {
+  display: block;
+  font-size: var(--typography-body2-fontSize);
+  font-weight: var(--typography-body2-fontWeight);
+  line-height: var(--typography-body2-lineHeight);
+  transition: color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
+}
+
+.step-label__text--active,
+.step-label__text--completed {
+  color: var(--palette-text-primary);
+  font-weight: 500;
+}
+
+/* La nota del paso activo: baja a su propia línea (`basis: 100%`) y es del
+   tamaño del caption, como el slot `optional` del port. */
+.step-label__optional {
+  display: block;
+  flex-basis: 100%;
+  font-size: var(--typography-caption-fontSize);
+  line-height: 1.5;
+  color: var(--palette-text-secondary);
+}
+
+/* Resumen del paso terminado: rótulo a la izquierda, valor a la derecha.
+   Trunca por el final (`juan.mai…`) porque el ancho lo manda el dialog, y en
+   444px sobra lugar para un correo normal. */
+.step-value {
+  margin-left: auto;
+  min-width: 0;
+  font-size: var(--typography-body2-fontSize);
+  line-height: var(--typography-body2-lineHeight);
+  color: var(--palette-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El mismo slot cuando el paso lo resolvió el proveedor del OAuth: el logo a
+   color adelante y el email atrás (decisión del usuario 2026-10-10). El
+   truncado lo sigue haciendo el `.step-value` de afuera, que recorta por el
+   final porque el ancho lo manda el dialog. */
+.step-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.step-account > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   STEP CONTENT — la caja del paso activo.
+
+   `border-left` = el **riel**: baja del ícono del paso y acompaña todo su
+   contenido hasta el borde inferior de la caja, donde sigue el conector del
+   paso siguiente. Con eso el hilo es continuo en los dos estados: con el paso
+   abierto (riel + conector) y con los pasos plegados (sólo conectores, porque el
+   riel viaja dentro del collapse cerrado).
+
+   La Ronda 9d lo había sacado y quedó un hilo partido en tres trozos; el motivo
+   de que ahora funcione es geométrico, no de gusto: los botones están **dentro**
+   de la caja y alineados con los campos, así que el riel no se corta a mitad de
+   camino ni encima de la botonera — baja por el costado izquierdo y sale por
+   abajo.
+
+   Lo que sí es del port es la geometría de la caja: `margin-left: 12` +
+   `padding-left: 20` = **32**, que es exactamente el `x` del texto del rótulo
+   (el riel queda en 12, el centro del ícono de 24). `padding-right: 0` porque
+   el port deja 8px para sus controles alineados a la derecha y los nuestros son
+   a ancho completo.
+   ========================================================================== */
+.step-content {
+  margin-left: 12px;
+  padding-left: 20px;
+  padding-right: 0;
+  border-left: 1px solid var(--palette-grey-400);
+}
+
+.step-content--last {
+  border-left: none;
+}
+
+/* Collapse del contenido colapsable (ui/Collapse.tsx, port del StepContent del
+   stepper): el alto lo anima el JS (duración automática según la altura que hay
+   que recorrer, fórmula de MUI). El inner lleva los hijos y es lo que se mide;
+   sin él, `offsetHeight` del collapse ya valdría 0. */
+/* NO se llama `.collapse`: Tailwind genera esa utility (`visibility: collapse`)
+   y, como `@layer utilities` pierde contra esta regla sin capa, el contenido
+   quedaba maquetado pero sin pintar (banda del día y pasos del registro,
+   vacío en pantalla). `.collapsible` no es una utility reservada. */
+.collapsible {
+  overflow: hidden;
+  height: 0;
+}
+
+.collapsible--open {
+  height: auto;
+}
+
+/* --- fin del bloque PORT — stepper --- */
+/* ==========================================================================
+   PRODUCTO — piel y estructura de Groasis
+   --------------------------------------------------------------------------
+   Un solo bloque, al final del archivo (D-5, 2026-11-16): acá vive lo que
+   NO es arte de showcase-port — la piel y las piezas del producto. Los
+   bloques `PORT — <hoja>` de arriba quedan intactos: `export-component.ps1`
+   los regenera y no pisa este bloque.
+   ========================================================================== */
+/* --- PRODUCTO · hero --------------------------------------------- */
+/* ==========================================================================
+   HERO puntual: tamaños fijos + labels con icono + CTA segmento + fondo foto
+   - Los 3 campos comparten altura fija 64px: la box no salta al elegir
+     chips ni al escribir (Qué con 2 chips + "+N", Cuándo con 2 chips).
+   - Labels con icono: la leyenda invisible repite el MISMO icono y medida
+     (inline-flex, gap 6, 16px) para que la muesca del fieldset calce y no se
+     corte la línea superior.
+   - Opción A de Limpiar: la X de cada campo reserva su espacio siempre
+     ([hidden] pasa a visibility) para no empujar el contenido al aparecer.
+   - CTA Descubrir (4° segmento ámbar 130px): texto + flecha en V con barrido;
+     en hover el texto se transparenta y la flecha crece al centro.
+   - Fondo: foto hero.webp + velo negro en degradado (decisión usuario).
+   - Solo medida puntual del Hero; el port queda intacto.
+   ========================================================================== */
+.hero-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Altura FIJA: el control nunca crece ni achica (64px siempre, con chips o
+   vacío). Se anula el wrap del multiple del port: una sola línea con recorte
+   y "+N". SIN overflow hidden: el fieldset outlined sobresale 5px por arriba
+   (top:-5px del port) y recortarlo cortaba el borde superior. Los hijos
+   encogen por flex (tags min-width 0 + ellipsis), así que nada desborda. */
+.hero-field .text-field__control {
+  height: 64px;
+  min-height: 64px;
+  max-height: 64px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* Más aire antes de los indicadores/X (el cálculo del port es el mínimo). */
+.hero-field .autocomplete--has-popup-icon.autocomplete--has-clear-icon .text-field__control {
+  padding-right: 64px;
+}
+
+.hero-field .text-field__control--adorned-end {
+  padding-right: 20px;
+}
+
+.hero-field .autocomplete__tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  margin: 2px;
+}
+
+.hero-field .autocomplete__chip {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hero-field .autocomplete__chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fondo de la hero (decisión usuario): foto real hero.webp (salón oscuro)
+   + velo negro en degradado. Título y subtítulo en claro; la caja blanca
+   flota encima. */
+.hero {
+  position: relative;
+  background:
+    url(/images/hero.webp) center 38% / cover no-repeat,
+    var(--sage-950);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 48% at 50% 42%, rgba(0 0 0 / 40%), transparent 72%),
+    linear-gradient(to bottom, rgba(0 0 0 / 80%), rgba(0 0 0 / 35%) 48%, rgba(0 0 0 / 72%));
+}
+
+/* El contenido va sobre el velo. */
+.hero > div {
+  position: relative;
+}
+
+/* Resaltado pincelada del H1 (asset brush.svg del usuario, dibujado en el
+   tono del sistema): barrido de izquierda a derecha al cargar. Clásico estilo
+   marcador: pincel sólido + texto blanco (vale para texto grande) + leve
+   inclinación a mano.
+
+   El pincel va como MÁSCARA, no como fondo: así su color es el token
+   (`--amber-700`) y no un hex congelado dentro del SVG. Cuando el tono de la
+   familia cambia, el pincel cambia con él. */
+.hero-mark {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.12em;
+  font-style: italic;
+  color: var(--neutral-0);
+}
+
+.hero-mark__text {
+  position: relative;
+  z-index: 1;
+  /* Excepción puntual (decisión usuario): el H1 es el único momento editorial
+     de la vista y el blanco sobre ámbar vibra en los bordes; sombra mínima
+     solo por legibilidad, no decorativa. El resto de los textos sin sombra.
+     La sombra es el ámbar 950 de la familia: el mismo tono, en su paso más
+     oscuro. */
+  text-shadow: 0 1px 10px rgb(95 41 4 / 30%);
+}
+
+.hero-mark::before {
+  content: "";
+  position: absolute;
+  /* Sin sangrado superior: en mobile el H1 va en 2 líneas y el -18% de arriba
+     invadía "Encontrá tu lugar." (2026-09-23). Laterales/inferior intactos. */
+  inset: 0 -22% -32%;
+  background-color: var(--amber-700);
+  -webkit-mask: url(/images/brush.svg) left center / 100% 100% no-repeat;
+  mask: url(/images/brush.svg) left center / 100% 100% no-repeat;
+  transform: rotate(-1.5deg);
+  animation: hero-mark-wipe 0.7s ease-out 0.25s backwards;
+}
+
+@keyframes hero-mark-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* La X general visible siempre que haya algo que borrar (2026-09-23): en touch
+   no hay hover, así que cerrada y sin foco desaparecía y no se la encontraba.
+   Con [hidden] (vacío) sigue oculta con lugar reservado (regla posterior). */
+.hero-field .autocomplete__clear-indicator:not([hidden]) {
+  visibility: visible;
+}
+
+/* La X por campo reserva su lugar: aparece sin mover nada. */
+.hero-field .autocomplete__indicator[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
+/* Las opciones llevan ripple: necesitan posicion para anclar la onda. */
+.hero-field .autocomplete__option {
+  position: relative;
+}
+
+/* Icono descriptivo del chip (22px círculo salvia, dibujo 14px). */
+.hero-field .autocomplete__chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--sage-100);
+  color: var(--sage-800);
+}
+
+/* CTA Descubrir como 4° segmento de la barra (decisión usuario): columna
+   Ámbar 700 (#C45308) + texto blanco (4.58:1, AA) + flecha en V abajo.
+   En hover se oscurece y la flecha hace el guiño
+   + barrido. Desktop: remate derecho de la barra; mobile: base full-width
+   (el grid la apila). El grid estira la celda a la altura de la fila. */
+/* Escala mobile-first (F-37): la BASE es el CTA de teléfono —fila compacta,
+   sólo flecha, sin trucos de hover (en touch el hover se queda pegado tras el
+   tap y el texto desaparecía + la flecha quedaba a medio animar, 2026-09-23);
+   `min-width: 1024px` recupera la columna con el texto y el remate derecho. */
+.hero-cta {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 18px 16px;
+  overflow: hidden;
+  /* El ámbar de fondo con texto es siempre el 700 (#C45308): con el 600 el
+     texto blanco daba 3.2:1 (falla AA). Con el 700 da 4.58:1. */
+  background-color: var(--amber-700);
+  color: var(--neutral-0);
+  /* EXCEPCIÓN NOMBRADA al radio (§9 DESIGN.md): el CTA del hero es un BLOQUE,
+     no un botón — se apoya contra el borde de la caja del hero y su silueta la
+     define esa caja. Por eso no es 8px ni `--radius-*`: no comparte familia con
+     los botones a propósito. Lapastilla y el radio de superficie no aplican acá.
+     No "corregir" este 20px sin decisión explícita del usuario. */
+  border-radius: 0 0 20px 20px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  /* Un solo tono (decisión usuario): sin cambio de fondo en hover — el
+     feedback vive en texto + flecha + ripple, no en el color. */
+}
+
+.hero-cta:hover {
+  text-decoration: none;
+  color: var(--neutral-0);
+}
+
+.hero-cta:focus-visible {
+  outline: 2px solid var(--sage-400);
+  outline-offset: -2px;
+}
+
+.hero-cta__text {
+  position: relative;
+  z-index: 1;
+  /* Mobile sólo-flecha: el texto sigue en el DOM + aria-label del link, así
+     que lectores y foco no pierden nada (2026-09-23). */
+  display: none;
+  white-space: nowrap;
+  transition: color var(--transition-duration-short) var(--transition-easing-easeInOut);
+}
+
+/* Desktop: el CTA vuelve a ser columna con texto, del alto de la barra y con
+   el remate derecho (valores del estado de escritorio pre-F-37). */
+@media (min-width: 1024px) {
+  .hero-cta {
+    flex-direction: column;
+    gap: 12px;
+    width: auto;
+    min-width: auto;
+    min-height: 110px;
+    padding: 20px 16px;
+    border-radius: 0 20px 20px 0;
+  }
+
+  .hero-cta__text {
+    display: block;
+  }
+}
+
+/* En hover el texto desaparece y la flecha crece (el texto sigue en el DOM
+   + aria-label, así que lectores y foco no pierden nada). */
+.hero-cta:hover .hero-cta__text,
+.hero-cta:focus-visible .hero-cta__text {
+  color: transparent;
+}
+
+.hero-cta__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Ripple del CTA al tono (excepción pedida por el usuario, solo tono):
+   ámbar profundo sólido (`--amber-800`) en vez del `currentColor` blanco,
+   que sobre ámbar no rinde. La fuerza es la del sistema (raíz 0.3 del
+   port, sin override): consistencia intacta en velocidad y fuerza. */
+.hero-cta .button-base__ripple-child {
+  background-color: var(--amber-800);
+}
+
+/* Flecha en V hacia abajo (asset de 2 barras, rotado 90°): base translúcida
+   + barrido blanco en hover/foco de la celda. */
+.hero-cta__arrow {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  transform: rotate(90deg);
+  transition: transform 0.3s;
+}
+
+.hero-cta:active .hero-cta__arrow {
+  transform: rotate(90deg) scale(1.2);
+}
+
+/* En hover, al ritmo de los assets (0.3s como el botón Uiverse, 0.15s como
+   el barrido de la flecha): primero se desliza suave al centro creciendo y
+   después el guiño hacia abajo. Al salir, vuelve con transición. */
+.hero-cta:hover .hero-cta__arrow,
+.hero-cta:focus-visible .hero-cta__arrow {
+  transform: rotate(90deg) translateX(-14px) scale(1.5);
+  animation: hero-cta-nudge 0.3s ease 0.3s;
+}
+
+@keyframes hero-cta-nudge {
+  0% {
+    transform: rotate(90deg) translateX(-14px) scale(1.5);
+  }
+
+  40% {
+    transform: rotate(90deg) translateX(-8px) scale(1.5);
+  }
+
+  100% {
+    transform: rotate(90deg) translateX(-14px) scale(1.5);
+  }
+}
+
+.hero-cta__arrow-top,
+.hero-cta__arrow-bottom {
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background-color: rgba(255 255 255 / 45%);
+}
+
+.hero-cta__arrow-top:after,
+.hero-cta__arrow-bottom:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--neutral-0);
+  transition: all 0.15s;
+}
+
+.hero-cta__arrow-top {
+  transform: rotate(45deg);
+  transform-origin: bottom right;
+}
+
+.hero-cta__arrow-top:after {
+  left: 100%;
+  right: 0;
+  transition-delay: 0s;
+}
+
+.hero-cta__arrow-bottom {
+  transform: rotate(-45deg);
+  transform-origin: top right;
+}
+
+.hero-cta__arrow-bottom:after {
+  left: 0;
+  right: 100%;
+  transition-delay: 0.15s;
+}
+
+.hero-cta:hover .hero-cta__arrow-top:after,
+.hero-cta:focus-visible .hero-cta__arrow-top:after {
+  left: 0;
+  transition-delay: 0.15s;
+}
+
+.hero-cta:hover .hero-cta__arrow-bottom:after,
+.hero-cta:focus-visible .hero-cta__arrow-bottom:after {
+  right: 0;
+  transition-delay: 0s;
+}
+
+/* Sin hover (touch): fondo, texto y flecha quedan en su estado base aunque el
+   navegador pegue el :hover tras el tap. Desktop intacto. (El CTA de teléfono
+   —fila, compacto, sólo flecha— ya vive en la regla base; F-37.) */
+@media (hover: none) {
+  .hero-cta:hover {
+    background-color: var(--amber-700);
+  }
+
+  .hero-cta:hover .hero-cta__text,
+  .hero-cta:focus-visible .hero-cta__text {
+    color: var(--neutral-0);
+  }
+
+  .hero-cta:hover .hero-cta__arrow,
+  .hero-cta:focus-visible .hero-cta__arrow {
+    transform: rotate(90deg);
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-mark::before {
+    animation: none;
+  }
+
+  .hero-cta,
+  .hero-cta__icon,
+  .hero-cta__arrow {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* --- PRODUCTO · site header --------------------------------------------- */
 /* ==========================================================================
    M2 — SITE HEADER (cáscara custom: la navbar 811–815 del catálogo es
    estática y no cubre header transparente→sólido con quick-access central
@@ -5553,7 +6121,7 @@
   left: 0;
   right: 0;
   z-index: 50;
-  color: #FFFFFF;
+  color: var(--neutral-0);
   /* Aire lateral y superior del **header**: viven acá y no en la caja del panel
      para que la pestaña de arriba pueda usar las mismas medidas que las columnas
      del panel (ver `@media (min-width: 1280px)` de `.site-header__quick`).
@@ -5586,7 +6154,7 @@
    header —su color lo decide una prop del componente— así que hay que
    pasarlo a claro a mano, o queda salvia sobre salvia. */
 .site-header[data-banda] .site-header__login.button--outlined.button--color-primary {
-  color: #FFFFFF;
+  color: var(--neutral-0);
   border-color: rgb(255 255 255 / 48%);
 }
 
@@ -5756,23 +6324,23 @@
 .site-header__row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 64px;
+  gap: 8px;
+  height: 60px;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 12px;
   /* Por encima de la franja (z 42) y del desplegable (z 41): la pestaña y
      sus curvas quedan siempre arriba, así que ninguna arista del panel puede
      cruzar la unión. La fila tiene que ser positioned para que el z aplique. */
   position: relative;
   z-index: 43;
-/* Alto del login (= `--size-medium` del port, el del login). La pestaña se
+/* Alto del login (= `--size-small` del port en mobile, `--size-medium` desde 768px). La pestaña se
      alto hasta donde arranca el botón, para que sus bordes superiores alineen:
      el botón está centrado en la fila, así que su borde superior está a
      `(100% - btn-h)/2` del techo de la fila. Derivar el alto de la pestaña de
      acá y no con un número suelto evita que se desalineen si cambia el botón
      (incluido mobile). */
-  --btn-h: 36px;
+  --btn-h: 30px;
   --tab-top: calc((100% - var(--btn-h)) / 2);
 }
 
@@ -5791,6 +6359,12 @@
 
 .site-header__brand img {
   display: block;
+}
+
+/* La palabra de la marca: en teléfono la fila lleva sólo el isotipo; la fila
+   ancha (`min-width: 768px`) devuelve el wordmark completo. */
+.site-header__wordmark {
+  display: none;
 }
 
 /* Pestaña (2026-09-25; radio 8px desde 2026-10-05). La forma blanca ya no la
@@ -5828,7 +6402,8 @@
   /* De `--tab-top` (donde arranca el login) hasta abajo de la fila: así el
      borde superior de la pestaña y el del botón quedan en la misma línea. */
   height: calc(100% - var(--tab-top));
-  padding: 6px 6px 6px 16px;
+  padding: 6px;
+  justify-content: center;
   color: var(--neutral-900);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
@@ -5850,7 +6425,9 @@
   }
 
 .site-header__pills {
-  display: flex;
+  /* Mobile: sin pestaña (la fila queda en marca + lupita + perfil); la
+     pestaña vuelve con la fila ancha (`min-width: 768px`). */
+  display: none;
   align-items: center;
   gap: 8px;
   flex: 1 1 auto;
@@ -5877,16 +6454,19 @@
   --pills-fade: 28px;
 }
 
+/* Los degradados de recorte usan el token de tinta oscura: una máscara por
+   imagen sólo mira el ALFA, así que el color es indiferente (se usa el token
+   por la regla de D-5, no por el tono). */
 .site-header__pills[data-borde='inicio'] {
-  mask-image: linear-gradient(to right, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to right, var(--neutral-900) 82%, transparent 100%);
 }
 
 .site-header__pills[data-borde='fin'] {
-  mask-image: linear-gradient(to right, transparent 0%, #000 18%);
+  mask-image: linear-gradient(to right, transparent 0%, var(--neutral-900) 18%);
 }
 
 .site-header__pills[data-borde='medio'] {
-  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, var(--neutral-900) 18%, var(--neutral-900) 82%, transparent 100%);
 }
 
 /* Cursor de arrastre: la fila es un scrolleo, y con mouse hay que decirlo.
@@ -6019,7 +6599,15 @@ button:active .broom-icon {
    Ahora la única diferencia sobre la foto es el `color` (white → primary
    cuando la banda se vuelve sólida), y eso lo resuelve `SiteHeader` por prop.
    Acá sólo queda lo que el port no puede saber: que el texto no se parte. */
+/* Tamaño mobile: se escriben las MISMAS variables que usa `.button--size-small`
+   del port (no números propios), así el login sigue siendo el Button del port
+   y no una variante suya. `min-width: 768px` devuelve el tamaño medium. */
 .site-header__login {
+  --button-py: 4px;
+  --button-px: 12px;
+  min-height: 30px;
+  font-size: 13px;
+  line-height: calc(22 / 13);
   white-space: nowrap;
 }
 
@@ -6029,7 +6617,7 @@ button:active .broom-icon {
   inset: 0;
   /* Debajo de la fila: la pestaña (en la fila) sigue interactiva con el
      panel abierto; solo el contenido de la página cierra. */
-  top: 64px;
+  top: 60px;
   z-index: 40;
 }
 
@@ -6090,6 +6678,111 @@ button:active .broom-icon {
   clip-path: inset(0 0 0% 0);
 }
 
+/* Desde 768px: la fila vuelve a su alto de escritorio, la pestaña aparece, el
+   scrim baja, el login vuelve al tamaño medium del port y la marca recupera la
+   palabra. Va ANTES del bloque de 1280px a propósito: aquel reescribe el
+   `padding` de la fila y el ancho de la pestaña, y tiene que seguir ganando. */
+@media (min-width: 768px) {
+  .site-header__row {
+    height: 64px;
+    padding: 0 16px;
+    gap: 12px;
+    /* El login vuelve a 36px; `--btn-h` sube con él o la pestaña se alinea
+       contra una posición que ya no existe. */
+    --btn-h: 36px;
+  }
+
+  .site-header__pills {
+    display: flex;
+  }
+
+  .site-header__quick {
+    padding: 6px 6px 6px 16px;
+    justify-content: normal;
+  }
+
+  .site-header__scrim {
+    top: 64px;
+  }
+
+  /* Tamaño medium del port (`--button-py` / `--button-px` / min-height). */
+  .site-header__login {
+    --button-py: 6px;
+    --button-px: 12px;
+    min-height: 36px;
+    font-size: 14px;
+    line-height: calc(24 / 14);
+  }
+
+  /* La marca completa (isotipo + palabra) necesita la fila ancha. */
+  .site-header__wordmark {
+    display: block;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* Aire lateral a todo el ancho: con 16px la primera columna del panel queda
+     pegada al borde de la ventana. Vive en `.site-header` (y no en la caja del
+     panel) porque la pestaña de arriba calcula su ancho con la misma medida:
+     si la tomara del valor chico, le daría 48px menos de columna. */
+  .site-header {
+    --pad-x: 24px;
+  }
+
+  /* LA PESTAÑA ES LA COLUMNA DEL MEDIO (decisión del usuario 2026-10-08).
+     Con el panel en tres columnas simétricas, la pestaña tiene que caer
+     exactamente sobre la del medio: si no, se ve asimétrica.
+
+     Medido antes: la fila del header está tope en 1280px y la pestaña es un
+     `flex: 1 1 auto` con `margin: 0 auto`, así que se centraba en el aire que
+     dejaban el logo y el login —que no es el centro de la ventana— y con
+     `max-width: 640px` fijo. Resultado: la pestaña arrancaba 108px antes de la
+     columna en 1920, 188px en 1440 y **214px en 1280**, y era más ancha que la
+     columna (de 37 a 251px de más según el ancho).
+
+     error de 0 a 5px por lado. Se posiciona **absoluta al centro del header**,
+     que es el mismo centro que el panel (los dos miden el viewport), con el
+     ancho exacto de una columna: `(viewport − 2·pad-x − 2·separación) / 3`. El
+     `100%` es el del header `fixed` (mide el viewport sin scrollbar), que es
+     exactamente el ancho de contenido del panel. El rect que usa la silueta
+     sigue siendo correcto porque es el mismo elemento medido.
+
+     Para que ese `100%` sea el del header y no el de la fila, la fila **deja de
+     tener tope**: el límite de 1280 no se pierde, se aplica a los hijos con
+     `margin` en vez de a la fila (la marca y las acciones siguen a
+     `(viewport − 1280) / 2 + 16`: medido, 96px en 1440 y 336px en 1920, igual
+     que antes). La fila tiene que seguir `position: relative`: con `static` la
+     fila entera **deja de pintarse** —el logo, los chips y el login desaparecen
+     en captura, comprobado revirtiendo y voltando a capturar—, porque el SVG de
+     la silueta queda por delante. */
+  .site-header__row {
+    max-width: none;
+    padding: 0;
+  }
+
+  .site-header__brand {
+    margin-left: max(16px, calc((100% - 1280px) / 2 + 16px));
+  }
+
+  .site-header__actions {
+    margin-right: max(16px, calc((100% - 1280px) / 2 + 16px));
+  }
+
+  .site-header__quick {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    max-width: none;
+    width: calc((100% - 2 * var(--pad-x) - 2 * var(--facet-gap)) / 3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header {
+    transition: none;
+  }
+}
+/* --- PRODUCTO · panel de filtros --------------------------------------------- */
 /* ==========================================================================
    M2 — PANEL DE FILTROS: registro en 3 facetas + banda del día + footer.
 
@@ -6179,62 +6872,6 @@ button:active .broom-icon {
 }
 
 @media (min-width: 1280px) {
-  /* Aire lateral a todo el ancho: con 16px la primera columna del panel queda
-     pegada al borde de la ventana. Vive en `.site-header` (y no en la caja del
-     panel) porque la pestaña de arriba calcula su ancho con la misma medida:
-     si la tomara del valor chico, le daría 48px menos de columna. */
-  .site-header {
-    --pad-x: 24px;
-  }
-
-  /* LA PESTAÑA ES LA COLUMNA DEL MEDIO (decisión del usuario 2026-10-08).
-     Con el panel en tres columnas simétricas, la pestaña tiene que caer
-     exactamente sobre la del medio: si no, se ve asimétrica.
-
-     Medido antes: la fila del header está tope en 1280px y la pestaña es un
-     `flex: 1 1 auto` con `margin: 0 auto`, así que se centraba en el aire que
-     dejaban el logo y el login —que no es el centro de la ventana— y con
-     `max-width: 640px` fijo. Resultado: la pestaña arrancaba 108px antes de la
-     columna en 1920, 188px en 1440 y **214px en 1280**, y era más ancha que la
-     columna (de 37 a 251px de más según el ancho).
-
-     error de 0 a 5px por lado. Se posiciona **absoluta al centro del header**,
-     que es el mismo centro que el panel (los dos miden el viewport), con el
-     ancho exacto de una columna: `(viewport − 2·pad-x − 2·separación) / 3`. El
-     `100%` es el del header `fixed` (mide el viewport sin scrollbar), que es
-     exactamente el ancho de contenido del panel. El rect que usa la silueta
-     sigue siendo correcto porque es el mismo elemento medido.
-
-     Para que ese `100%` sea el del header y no el de la fila, la fila **deja de
-     tener tope**: el límite de 1280 no se pierde, se aplica a los hijos con
-     `margin` en vez de a la fila (la marca y las acciones siguen a
-     `(viewport − 1280) / 2 + 16`: medido, 96px en 1440 y 336px en 1920, igual
-     que antes). La fila tiene que seguir `position: relative`: con `static` la
-     fila entera **deja de pintarse** —el logo, los chips y el login desaparecen
-     en captura, comprobado revirtiendo y voltando a capturar—, porque el SVG de
-     la silueta queda por delante. */
-  .site-header__row {
-    max-width: none;
-    padding: 0;
-  }
-
-  .site-header__brand {
-    margin-left: max(16px, calc((100% - 1280px) / 2 + 16px));
-  }
-
-  .site-header__actions {
-    margin-right: max(16px, calc((100% - 1280px) / 2 + 16px));
-  }
-
-  .site-header__quick {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    max-width: none;
-    width: calc((100% - 2 * var(--pad-x) - 2 * var(--facet-gap)) / 3);
-  }
-
   .filter-panel__facets {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -6245,7 +6882,6 @@ button:active .broom-icon {
     padding-top: 0;
   }
 }
-
 /* ==========================================================================
    TEXT FIELD EN DENSIDAD DE PANEL.
 
@@ -6340,9 +6976,9 @@ button:active .broom-icon {
   padding-right: 0;
 }
 
-.filter-panel .text-field--outlined .text-field__input,
-.filter-panel .text-field--filled .text-field__input,
-.filter-panel .text-field--standard .text-field__input {
+/* El input sin padding vertical. Sólo `outlined`: es la única variante que
+   aplica el producto (`filled`/`standard` del port nunca llegan acá). */
+.filter-panel .text-field--outlined .text-field__input {
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -6812,39 +7448,52 @@ button:active .broom-icon {
    señal de "hay más". El borde izquierdo nunca se mueve (es el ancla del
    rango), así que el degradado va sólo de un lado.
    ========================================================================== */
+/* Mobile (la BASE, F-37): en teléfono la barra de días no entra de largo entre
+   los dos extremos (a 358px le quedaban 4 celdas y un rango de 7 no se podía
+   ni leer), así que ocupa su propia línea, a todo el ancho de la sección: misma
+   identidad (celdas fijas, arranque del rango al borde izquierdo, degradado
+   derecho), con ventana suficiente. Sólo se mueve la caja: los tres tramos
+   siguen siendo `[desde] · [barra] · [hasta]`. */
 .day-range {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 10px;
+  row-gap: 8px;
 }
 
-/* En teléfono la barra de días no entra de largo entre los dos extremos
-   (a 358px le quedaban 4 celdas y un rango de 7 no se podía ni leer). Pasa a
-   ocupar su propia línea, a todo el ancho de la sección: misma identidad
-   (celdas fijas, arranque del rango al borde izquierdo, degradado derecho),
-   pero con ventana suficiente. Sólo se mueve la caja: los tres tramos siguen
-   siendo `[desde] · [barra] · [hasta]`. */
-@media (max-width: 560px) {
+.day-range > :first-child {
+  grid-area: 1 / 1 / 2 / 2;
+}
+
+.day-range > :nth-child(2) {
+  grid-area: 2 / 1 / 3 / 3;
+}
+
+.day-range > :last-child {
+  grid-area: 1 / 2 / 2 / 3;
+}
+
+.day-range .spinbox {
+  width: 100%;
+}
+
+/* Desde 768px el rango vuelve a una línea: `[desde] · [barra] · [hasta]`, con
+   los extremos a su ancho fijo del port. */
+@media (min-width: 768px) {
   .day-range {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 10px;
   }
 
-  .day-range > :first-child {
-    grid-area: 1 / 1 / 2 / 2;
-  }
-
-  .day-range > :nth-child(2) {
-    grid-area: 2 / 1 / 3 / 3;
-  }
-
+  .day-range > :first-child,
+  .day-range > :nth-child(2),
   .day-range > :last-child {
-    grid-area: 1 / 2 / 2 / 3;
+    grid-area: auto;
   }
 
   .day-range .spinbox {
-    width: 100%;
+    width: var(--control-w);
   }
 }
 
@@ -6935,12 +7584,14 @@ button:active .broom-icon {
   -ms-overflow-style: none;
   /* El corte se lee como "la cinta sigue": los dos bordes se difuminan. Con el
      rango a una celda del borde izquierdo, el izquierdo difumina el día previo
-     y las dos puntas quedan iguales. */
+      y las dos puntas quedan iguales. El color del degradado es indiferente
+      (una máscara por imagen sólo mira el ALFA): va con el token de tinta
+      oscura por la regla de D-5, no por el tono. */
   mask-image: linear-gradient(
     to right,
     transparent 0,
-    #000 var(--day-fade),
-    #000 calc(100% - var(--day-fade)),
+    var(--neutral-900) var(--day-fade),
+    var(--neutral-900) calc(100% - var(--day-fade)),
     transparent 100%
   );
 }
@@ -7018,7 +7669,7 @@ button:active .broom-icon {
 
 .day-tape__cell.is-start .day-tape__day,
 .day-tape__cell.is-end .day-tape__day {
-  color: #FFFFFF;
+  color: var(--neutral-0);
   font-weight: 600;
 }
 
@@ -7095,7 +7746,7 @@ button:active .broom-icon {
    (medido: con un solo `.filter-panel__cta` ganaba el port y el CTA salía
    ámbar 600 con texto oscuro). */
 .button--contained.button--color-amber.filter-panel__cta {
-  --variant-color: #FFFFFF;
+  --variant-color: var(--neutral-0);
   --variant-bg: var(--amber-700);
   --variant-hover-bg: var(--amber-800);
 }
@@ -7257,7 +7908,7 @@ button:active .broom-icon {
 
 .day-cal .rdp-selected .rdp-day_button {
   background-color: var(--sage-600);
-  color: #FFFFFF;
+  color: var(--neutral-0);
   font-weight: 500;
 }
 
@@ -7297,6 +7948,7 @@ button:active .broom-icon {
   color: var(--sage-700);
 }
 
+/* --- PRODUCTO · ancla hero → explorer --------------------------------------------- */
 /* El ancla no queda tapada por el header fijo (64px, pegado: sin aire que
    muestre un resto de la hero entre header y explorer).
    El margen es 0 a propósito: el CTA del hero y el scroll assistido llevan la
@@ -7307,401 +7959,7 @@ button:active .broom-icon {
   scroll-margin-top: 0;
 }
 
-/* ==========================================================================
-   POPOVER (port `pages/surfaces/popover.html`, demo 714-custom-topbottom,
-   variante "icon"). Estructura del asset: `popover-root` (positioner) >
-   `popover-paper` > `popover-arrow` + `popover-content`.
-   Demo exportada: 714.
-   ========================================================================== */
-
-/* El positioner es de la primitiva (`@base-ui/react` escribe inline su posición
-   con `anchor`), así que acá NO se le pone `position` ni `inset`: con `inset: 0`
-   la caja se estira a viewport y el transform deja el popover en la esquina — el
-   mismo problema que el de `.menu-popover`. Sólo el z, que la primitiva no
-   escribe, y `pointer-events: none` para que el overlay no robe el click. */
-.popover-root {
-  z-index: var(--z-index-modal);
-  pointer-events: none;
-}
-
-.popover-paper {
-  /* `relative`: es lo que permite que la flecha se posicione contra este borde.
-     El positioner es `fixed`, así que el papel mide contra el viewport — no
-     hace falta `absolute` ni `100%`, que aquí valdrían contra la pantalla. */
-  position: relative;
-  min-width: 16px;
-  min-height: 16px;
-  /* Tope contra el viewport (no con `%`, igual que el menu: ver arriba). */
-  max-width: min(320px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  outline: 0;
-  pointer-events: auto;
-  background-color: var(--palette-background-paper);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadows-8);
-  color: var(--palette-text-primary);
-}
-
-.popover-content {
-  padding: 16px;
-}
-
-.popover-content__title {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  color: var(--palette-text-primary);
-  margin: 0 0 4px;
-}
-
-.popover-content__body {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--palette-text-secondary);
-}
-
-/* Flecha: rombo de 14px con `clip-path` y borde tenue (asset `tf`). Los radios
-   verbatim del port: abajo-izq. `size/4`, abajo-der. 0. La primitiva la rota
-   según el lado; acá sólo va el corte. */
-.popover-arrow {
-  width: 14px;
-  height: 14px;
-  background-color: var(--palette-background-paper);
-  border: solid 1px rgb(111 121 107 / 12%);
-  border-bottom-left-radius: 3.5px;
-  border-bottom-right-radius: 0;
-  clip-path: polygon(0% 0%, 100% 100%, 0% 100%);
-  pointer-events: none;
-}
-
-/* Trigger del popover: sin ropa propia, sólo que sea un botón con área de click
-   (el avatar no la trae). El foco visible lo aporta `button-base`. */
-.popover-trigger {
-  display: inline-flex;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  border-radius: var(--radius-full);
-}
-
-/* Lista del desplegable dentro del popover: los items conservan el estilo del
-   `menu-item` del port; la lista sólo remove la marca y el padding por defecto. */
-.popover-menu {
-  list-style: none;
-  margin: 0;
-  padding-block: 8px;
-  min-width: 208px;
-}
-
-/* Encabezado del desplegable de sesión: confirma con qué cuenta estás.
-   Nombre (14px/500) + email (12px, recortado) con hairline debajo. */
-.popover-menu__header {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 12px 10px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--palette-action-hover);
-}
-.popover-menu__name {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  color: var(--palette-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.popover-menu__email {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--palette-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Items con icono leading: el `menu-item` ya es flex, acá solo el gap y el
-   icono fijo de 18px. Alcance `popover-menu` a propósito: no se toca el
-   `menu-item` de la primitiva de reserva. */
-.popover-menu .menu-item {
-  gap: 12px;
-}
-.menu-item__icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--palette-text-secondary);
-}
-.menu-item:disabled .menu-item__icon {
-  opacity: 0.45;
-}
-
-/* Entrada/salida del papel: fade + rise leve anclado al trigger (decisión
-   con usuario: vende el origen mejor que el fade puro). Los estados los
-   escribe la primitiva (`@base-ui/react` Popover): `data-starting-style` al
-   abrir, `data-ending-style` al cerrar. `prefers-reduced-motion` lo apaga
-   solo: el kill-switch global anula `transition`. */
-.popover-paper {
-  transition:
-    opacity 160ms var(--transition-easing-easeOut),
-    transform 160ms var(--transition-easing-easeOut);
-}
-.popover-paper[data-starting-style],
-.popover-paper[data-ending-style] {
-  opacity: 0;
-  transform: translateY(4px);
-}
-
-/* ============================================================
-   SOURCE: stepper.css
-   ============================================================ */
-/* ==========================================================================
-   STEPPER vertical — port navigation/stepper.html, demo 698-vertical
-   (Stepper-DADSo4CX.js del port: MuiStepper/MuiStep/MuiConnector/MuiStepIcon/
-   MuiStepLabel + el StepContent con Collapse del demo).
-
-   Alcance: **sólo el vertical**. Se descartan el horizontal (696), el
-   alternative-label (697), los custom Qonto/Colorlib (699) y el mobile de
-   dots (700): el único consumidor es el registro del modal, que es una
-   columna. También fuera las cajas del marco del port (`stepper-card`,
-   `stepper-mount`) y los controles del demo (`Continue`/`Back`): la
-   botonera es la del modal (`auth-cta` ámbar + `auth-back`).
-
-   Geometría del port, que es la que hace que el conjunto lea bien:
-   el icono mide 24 y el rail va a `x = 12` (su centro), el texto del rótulo
-   arranca en `x = 32` (24 + `step-label__icon` 8) y el contenido del paso
-   entra con `margin-left: 12` + `padding-left: 20` = **32**: los campos
-   alinean con el rótulo y el rail queda como un hilo continuo por los tres
-   pasos (el de cada paso + los conectores, todos en el mismo `x`).
-
-   Lo que el producto le suma al 698 (decisión del usuario 2026-10-07): el
-   paso **terminado muestra el valor que se puso** (`.step-value`). Sin eso,
-   colapsar el paso esconde lo que el usuario ya hizo y lo obliga a volver a
-   abrirlo para verificarlo.
-   ========================================================================== */
-.stepper {
-  display: flex;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-
-.stepper--vertical {
-  flex-direction: column;
-}
-
-/* ==========================================================================
-   STEP CONNECTOR — el tramo de hilo entre dos rótulos.
-   En el port el connector toma `--palette-divider` y el rail del contenido
-   `--palette-grey-400`; en Groasis esos dos son neutral-200 y neutral-400, o
-   sea dos pesos distintos, y el hilo se cortaba a mitad de camino. Acá el
-   connector usa el MISMO color que su hermano (el rail), para que la línea
-   se lea una sola.
-   ========================================================================== */
-.step-connector {
-  flex: 1 1 auto;
-}
-
-.stepper--vertical .step-connector {
-  margin-left: 12px;
-  /* Sin márgenes negativos: el conector del asset **se separa** de los círculos
-     (los ~5px del `padding` del rótulo de arriba y ~8px del de abajo), y esa
-     separación es lo que hace que se lea como un punto con una línea y no como
-     un punto atravesado. Se probó al revés —comer ese padding para que la línea
-     entrara 3px en el círculo— y se lee pegada (decisión del usuario
-     2026-10-07, dos veces en la misma dirección: primero "sin llegar arriba",
-     después "quedó pegado").
-
-     Lo que sí tiene que ser continuo es el **riel → conector**, y eso no depende
-     de acá: el riel termina en el borde inferior de la caja y el conector arranca
-     justo ahí, sin aire en el medio. */
-}
-
-.step-connector__line {
-  display: block;
-  border-color: var(--palette-grey-400);
-}
-
-.stepper--vertical .step-connector__line {
-  border-left-style: solid;
-  border-left-width: 1px;
-  min-height: 24px;
-}
-
-/* ==========================================================================
-   STEP ICON — svg 24: círculo con el número, o el check del completado.
-   ========================================================================== */
-.step-icon {
-  display: block;
-  width: 24px;
-  height: 24px;
-  color: var(--palette-text-disabled);
-  transition: color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
-}
-
-.step-icon--active,
-.step-icon--completed {
-  color: var(--palette-primary-main);
-}
-
-.step-icon__text {
-  fill: var(--palette-primary-contrastText);
-  font-size: var(--typography-caption-fontSize);
-  font-family: var(--font-family-base);
-}
-
-/* ==========================================================================
-   STEP LABEL — el renglón del paso, activo o no.
-   El body es flex con wrap (el port lo tiene en bloque) por el segundo uso
-   del slot: la nota del paso activo (`.step-label__optional`) y el valor del
-   paso terminado (`.step-value`) ocupan la misma caja, uno debajo del otro y
-   el otro al final de la línea. Sin wrap, `margin-left: auto` del valor no
-   tendría a dónde empujar.
-   ========================================================================== */
-.step-label {
-  display: flex;
-  align-items: center;
-}
-
-.stepper--vertical .step-label {
-  text-align: left;
-  padding: 8px 0;
-  /* El port centra el icono contra el body (`.step-label` es `align-items:
-     center`), y con el slot `optional` corto —"Last step" en el demo— no se
-     nota. Con la nota real del registro, que parte en dos líneas, el círculo
-     se iba al medio del bloque y quedaba al lado de la segunda línea en vez
-     de al lado de "Sobre vos". Arriba + los -2px de compensación (el ícono
-     mide 24 y la línea de texto 21) alinean el ícono con su rótulo. */
-  align-items: flex-start;
-}
-
-.stepper--vertical .step-label__icon {
-  margin-top: -2px;
-}
-
-.step-label__icon {
-  flex-shrink: 0;
-  display: flex;
-  padding-right: 8px;
-}
-
-.step-label__body {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--palette-text-secondary);
-}
-
-.step-label__text {
-  display: block;
-  font-size: var(--typography-body2-fontSize);
-  font-weight: var(--typography-body2-fontWeight);
-  line-height: var(--typography-body2-lineHeight);
-  transition: color var(--transition-duration-shortest) var(--transition-easing-easeInOut);
-}
-
-.step-label__text--active,
-.step-label__text--completed {
-  color: var(--palette-text-primary);
-  font-weight: 500;
-}
-
-/* La nota del paso activo: baja a su propia línea (`basis: 100%`) y es del
-   tamaño del caption, como el slot `optional` del port. */
-.step-label__optional {
-  display: block;
-  flex-basis: 100%;
-  font-size: var(--typography-caption-fontSize);
-  line-height: 1.5;
-  color: var(--palette-text-secondary);
-}
-
-/* Resumen del paso terminado: rótulo a la izquierda, valor a la derecha.
-   Trunca por el final (`juan.mai…`) porque el ancho lo manda el dialog, y en
-   444px sobra lugar para un correo normal. */
-.step-value {
-  margin-left: auto;
-  min-width: 0;
-  font-size: var(--typography-body2-fontSize);
-  line-height: var(--typography-body2-lineHeight);
-  color: var(--palette-text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* El mismo slot cuando el paso lo resolvió el proveedor del OAuth: el logo a
-   color adelante y el email atrás (decisión del usuario 2026-10-10). El
-   truncado lo sigue haciendo el `.step-value` de afuera, que recorta por el
-   final porque el ancho lo manda el dialog. */
-.step-account {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  vertical-align: middle;
-}
-
-.step-account > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ==========================================================================
-   STEP CONTENT — la caja del paso activo.
-
-   `border-left` = el **riel**: baja del ícono del paso y acompaña todo su
-   contenido hasta el borde inferior de la caja, donde sigue el conector del
-   paso siguiente. Con eso el hilo es continuo en los dos estados: con el paso
-   abierto (riel + conector) y con los pasos plegados (sólo conectores, porque el
-   riel viaja dentro del collapse cerrado).
-
-   La Ronda 9d lo había sacado y quedó un hilo partido en tres trozos; el motivo
-   de que ahora funcione es geométrico, no de gusto: los botones están **dentro**
-   de la caja y alineados con los campos, así que el riel no se corta a mitad de
-   camino ni encima de la botonera — baja por el costado izquierdo y sale por
-   abajo.
-
-   Lo que sí es del port es la geometría de la caja: `margin-left: 12` +
-   `padding-left: 20` = **32**, que es exactamente el `x` del texto del rótulo
-   (el riel queda en 12, el centro del ícono de 24). `padding-right: 0` porque
-   el port deja 8px para sus controles alineados a la derecha y los nuestros son
-   a ancho completo.
-   ========================================================================== */
-.step-content {
-  margin-left: 12px;
-  padding-left: 20px;
-  padding-right: 0;
-  border-left: 1px solid var(--palette-grey-400);
-}
-
-.step-content--last {
-  border-left: none;
-}
-
-/* Collapse del contenido colapsable (ui/Collapse.tsx, port del StepContent del
-   stepper): el alto lo anima el JS (duración automática según la altura que hay
-   que recorrer, fórmula de MUI). El inner lleva los hijos y es lo que se mide;
-   sin él, `offsetHeight` del collapse ya valdría 0. */
-/* NO se llama `.collapse`: Tailwind genera esa utility (`visibility: collapse`)
-   y, como `@layer utilities` pierde contra esta regla sin capa, el contenido
-   quedaba maquetado pero sin pintar (banda del día y pasos del registro,
-   vacío en pantalla). `.collapsible` no es una utility reservada. */
-.collapsible {
-  overflow: hidden;
-  height: 0;
-}
-
-.collapsible--open {
-  height: auto;
-}
-
+/* --- PRODUCTO · auth modal --------------------------------------------- */
 /* ==========================================================================
    AUTH MODAL (contenido; la cáscara es `dialog-*` de arriba).
    Estructura del dialog de formulario del port (asset 655) con el orden que
@@ -7830,7 +8088,7 @@ button:active .broom-icon {
    útil del grupo queda en ~306px y una celda de 2 columnas en ~153px; el
    texto de "Sin especificar" necesita ~105px más el radio y los márgenes del
    `form-control-label` (-11/+16) → no entra y parte la línea. Por eso una
-   sola columna por debajo de 420px. */
+   sola columna por debajo de 768px. */
 .auth-gender {
   display: flex;
   width: 100%;
@@ -7838,13 +8096,15 @@ button:active .broom-icon {
 
 .auth-gender .form-group {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 4px 16px;
 }
 
-@media (max-width: 420px) {
+/* Desde 768px el dialog ya es una caja ancha (no un bottom-sheet a todo el
+   ancho): las dos opciones entran en dos columnas. */
+@media (min-width: 768px) {
   .auth-gender .form-group {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -7986,54 +8246,7 @@ button:active .broom-icon {
   font-weight: 600;
 }
 
-/* Mobile: fila compacta (solo isotipo + lupita/chevron + perfil). */
-@media (max-width: 767px) {
-  .site-header__row {
-    height: 60px;
-    padding: 0 12px;
-    gap: 8px;
-    /* El login baja a 30px más abajo; `--btn-h` tiene que bajar con él o la
-       pestaña se alinea contra una posición que ya no existe. */
-    --btn-h: 30px;
-  }
-
-  .site-header__pills {
-    display: none;
-  }
-
-  .site-header__quick {
-    padding: 6px;
-    justify-content: center;
-  }
-
-  .site-header__scrim {
-    top: 60px;
-  }
-
-  /* Tamaño mobile: se escriben las MISMAS variables que usa
-     `.button--size-*` del port (no números propios), así el login sigue
-     siendo el Button del port y no una variante suya. */
-  .site-header__login {
-    --button-py: 4px;
-    --button-px: 12px;
-    min-height: 30px;
-    font-size: 13px;
-    line-height: calc(22 / 13);
-  }
-}
-
-@media (max-width: 480px) {
-  .site-header__wordmark {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-header {
-    transition: none;
-  }
-}
-
+/* --- PRODUCTO · explorer --------------------------------------------- */
 /* ==========================================================================
    ZONA EXPLORER (M3) — mapa + lista de cards
    --------------------------------------------------------------------------
@@ -8056,7 +8269,7 @@ button:active .broom-icon {
    ========================================================================== */
 
 .explorer-zona {
-  display: grid;
+  display: block;
   /* El mapa se lleva el resto y la columna de las cards lo que necesitan:
      688px = las 640 de la card + 24 de aire por lado. Así **no queda hueco
      muerto** entre el mapa y las cards (el pin↔card de M4 se leen de un
@@ -8066,8 +8279,6 @@ button:active .broom-icon {
      El reparto anterior era 46/54 con la lista capada a 640px y pegada a la
      izquierda: el sobrante quedaba como un hueco vacío a la derecha que
      crecía con la ventana (114px a 1440, 397px a 1920). */
-  grid-template-columns: minmax(420px, 1fr) minmax(0, 688px);
-  align-items: start;
   background-color: var(--neutral-50);
 }
 
@@ -8081,11 +8292,11 @@ button:active .broom-icon {
 .explorer-zona__mapa {
   position: sticky;
   top: 64px;
-  height: calc(100dvh - 64px);
+  height: 40svh;
   display: grid;
   place-items: center;
   background-color: var(--neutral-100);
-  border-right: 1px solid var(--neutral-200);
+  border-bottom: 1px solid var(--neutral-200);
   z-index: 2;
 }
 
@@ -8107,31 +8318,29 @@ button:active .broom-icon {
   margin: 0 auto;
 }
 
-/* Responsive de la zona: bajo 1024px el mapa va arriba de la lista (una
-   columna). En mobile queda **sticky** arriba (40svh), como pide `screens.md`;
-   en tablet es un bloque de 300px que se va con el scroll. */
-@media (max-width: 1023px) {
-  .explorer-zona {
-    display: block;
-  }
-
+/* Responsive de la zona (mobile-first, F-37): la BASE es una columna con el
+   mapa **sticky** arriba (40svh), como pide `screens.md`; desde 768px (tablet)
+   el mapa es un bloque de 300px que se va con el scroll y desde 1024px vuelve
+   a ser la columna izquierda sticky del reparto. */
+@media (min-width: 768px) {
   .explorer-zona__mapa {
     position: static;
     height: 300px;
-    border-right: none;
-    border-bottom: 1px solid var(--neutral-200);
-  }
-
-  .explorer-zona .explorer__lista {
-    margin: 0 auto;
   }
 }
 
-@media (max-width: 767px) {
+@media (min-width: 1024px) {
+  .explorer-zona {
+    display: grid;
+    grid-template-columns: minmax(420px, 1fr) minmax(0, 688px);
+    align-items: start;
+  }
+
   .explorer-zona__mapa {
     position: sticky;
-    top: 64px;
-    height: 40svh;
+    height: calc(100dvh - 64px);
+    border-right: 1px solid var(--neutral-200);
+    border-bottom: 0;
   }
 }
 
@@ -8159,7 +8368,7 @@ button:active .broom-icon {
   /* El aire de arriba tiene dos partes: los **64px del header** (para que el
      primer resultado no quede bajo la banda, que es translúcida) + el aire
      propio de la zona. */
-  padding: 96px 24px 72px;
+  padding: 88px 16px 56px;
   background-color: var(--neutral-50);
 }
 
@@ -8203,9 +8412,13 @@ button:active .broom-icon {
 .explorer__orden {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* Mobile: la barra se apila, el total arriba y el control abajo (el grupo
+     de 4 no entra en línea con el rótulo a 390px); desde 768px vuelve a la
+     fila con el total a la izquierda y el control a la derecha. */
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 12px;
 }
 
 /* El total: dice cuántos locales hay (el rótulo de la lista, no un adorno). */
@@ -8219,7 +8432,8 @@ button:active .broom-icon {
 .explorer__orden-control {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .explorer__orden-rotulo {
@@ -8281,18 +8495,18 @@ button:active .broom-icon {
   transform: rotate(180deg);
 }
 
-/* En mobile la barra se apila: el total arriba, el control abajo (el grupo
-   de 4 no entra en línea con el rótulo a 390px). */
-@media (max-width: 640px) {
+/* Desde 768px la barra vuelve a una fila: el total a la izquierda y el control
+   a la derecha, sin apilar. */
+@media (min-width: 768px) {
   .explorer__orden {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px 16px;
   }
 
   .explorer__orden-control {
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: nowrap;
+    gap: 10px;
   }
 }
 
@@ -8383,7 +8597,7 @@ button:active .broom-icon {
 .tenant-card {
   position: relative;
   display: grid;
-  grid-template-columns: 176px 1fr;
+  grid-template-columns: 112px 1fr;
   background-color: var(--neutral-0);
   border-radius: var(--radius-xl);
   box-shadow: var(--elev-card);
@@ -8409,7 +8623,7 @@ button:active .broom-icon {
   /* El piso sube de 152 a 168: el cuerpo creció (la meta es un renglón más)
      y la foto acompaña. Sigue siendo piso, no flete: la card la define el
      contenido. */
-  min-height: 168px;
+  min-height: 112px;
   background-color: var(--neutral-100);
 }
 
@@ -8426,7 +8640,7 @@ button:active .broom-icon {
   place-items: center;
   height: 100%;
   font-family: var(--font-heading);
-  font-size: 32px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--neutral-400);
   line-height: 1;
@@ -8485,10 +8699,13 @@ button:active .broom-icon {
   align-items: flex-start;
 }
 
+/* Mobile (la BASE): la palabra de la Recomendada no entra en línea con el
+   glifo a 112px de foto, así que se apila (glifo arriba, palabra debajo). */
 .tenant-card__glifo {
   display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -8496,12 +8713,14 @@ button:active .broom-icon {
    2026-10-21: la pastilla "parecía hecha con IA"). Va al lado del glifo
    —que es su marca— en versalitas, con la sombra mínima para leerse sobre
    la foto. 12px: el mínimo del sistema también en desktop (antes 11). */
+/* 12px es el minimo del sistema: con ese tamaño entran las 11 letras en la
+   columna de la foto de 112px. */
 .tenant-card__recomendada {
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--neutral-0);
   text-shadow: 0 1px 4px rgb(16 20 14 / 70%);
   white-space: nowrap;
 }
@@ -8777,7 +8996,7 @@ button:active .broom-icon {
   align-items: baseline;
   gap: 8px;
   padding: 10px 12px;
-  color: #ffffff;
+  color: var(--neutral-0);
   text-shadow: 0 1px 1px rgb(16 20 14 / 45%);
 }
 
@@ -8802,6 +9021,13 @@ button:active .broom-icon {
   line-height: 1;
 }
 
+/* La distancia del pie es SOLO de escritorio (mobile la muestra el cuerpo,
+   junto a la dirección): el pie de la foto a 112px no entra con rating y
+   distancia en una línea. */
+.tenant-card__pie .tenant-card__distancia {
+  display: none;
+}
+
 /* El cuerpo -------------------------------
    Ritmo con PROPOSITO (Material card anatomy + NN/g proximidad): UN solo
    gap de bloque para todos los renglones y un gap suelto menor (8px)
@@ -8813,12 +9039,15 @@ button:active .broom-icon {
    de bloque 12 (de 8). La card baja ~12px en el padding y los sube de vuelta
    en los tres gaps (4×3): el alto se MANTIENE (~166px) — la card apura lo
    de afuera y deja la presencia adentro. */
+/* Mobile (la BASE, F-37): mismo ritmo con propósito que escritorio, con la
+   caja más chica — padding 12 y gap de bloque 10 (la foto a 112px ya es
+   angosta; no se le quita más aire del necesario). */
 .tenant-card__cuerpo {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  padding: 14px;
+  padding: 12px;
 }
 
 .tenant-card__fila {
@@ -8875,14 +9104,12 @@ button:active .broom-icon {
    en `.estado-promesa` hace el resto — la fila mide lo que la chapa pide. */
 
 .tenant-card__fila--accion {
-  /* El CTA va SIEMPRE a la derecha. `space-between` lo dejaba pegado al
-     borde izquierdo cuando la card no tiene precio: las parciales y las de
-     "Seguir explorando" no lo tienen (el mock sólo puede sumar los servicios
-     elegidos que el local ofrece) y entonces la fila queda con un solo hijo,
-     que `space-between` pegaba al principio. Ahora la fila empuja al final y
-     es el PRECIO el que se separa con `margin-right: auto` (abajo): el botón
-     queda al borde derecho con precio o sin precio. */
-  justify-content: flex-end;
+  /* Mobile (la BASE): el renglón se apila — el precio arriba y el CTA abajo, a
+     lo ancho. `flex-start` reemplaza al `flex-end` de escritorio: acá la
+     dirección del contenido es vertical y no hay a qué lado empujar. */
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 8px;
   /* Anclada al fondo de la card: con título envuelto en dos líneas o con
      filas cortas, el CTA sigue siendo el borde inferior de la pieza (mismo
@@ -8913,6 +9140,16 @@ button:active .broom-icon {
   font-size: 12px;
   font-weight: 400;
   color: var(--neutral-600);
+}
+
+/* La nota del CTA deshabilitado (decisión D-3, 2026-11-16): el motivo vive en
+   el renglón de acción, a la izquierda del botón que explica, y la tipografía
+   la da `.text-caption` (12px/neutral-500). El texto se alinea a la DERECHA
+   para que, cuando el renglón es angosto y el motivo se parte en dos líneas,
+   el bloque quede pegado al CTA (y no al precio). La caja de la nota toma el
+   aire que sobra en el renglón: el botón queda siempre en el borde derecho. */
+.tenant-card__nota-reserva {
+  text-align: right;
 }
 
 /* El nombre: comparte renglón con la dirección (2026-10-23 — antes iba
@@ -8960,7 +9197,7 @@ button:active .broom-icon {
    la dirección, no al renglón. */
 .tenant-card__distancia-cuerpo {
   flex: 0 0 auto;
-  display: none;
+  display: inline;
   white-space: nowrap;
   font-size: 12px;
   line-height: 1.35;  /* el mismo aire del descender que la dirección */
@@ -9106,8 +9343,8 @@ button:active .broom-icon {
   -webkit-text-fill-color: transparent;
   background-image: linear-gradient(
     90deg,
-    #ffffff 0%,
-    #ffffff 50%,
+    var(--neutral-0) 0%,
+    var(--neutral-0) 50%,
     var(--neutral-800) 50%,
     var(--neutral-800) 100%
   );
@@ -9152,7 +9389,7 @@ button:active .broom-icon {
   border-color: transparent;
   background-color: transparent;
   box-shadow: none;
-  color: #ffffff;
+  color: var(--neutral-0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9224,66 +9461,62 @@ button:active .broom-icon {
   }
 }
 
-@media (max-width: 767px) {
-    .explorer {
-      /* 64px del header + el aire de la zona */
-      padding: 88px 16px 56px;
-    }
+/* Desde 768px la card vuelve a su forma de escritorio: foto de 176px, cuerpo
+   con el aire de siempre y el pie con rating + distancia en una línea. Los
+   valores son los del estado de escritorio pre-F-37 (la BASE es el mobile). */
+@media (min-width: 768px) {
+  .explorer {
+    /* 64px del header + el aire de la zona */
+    padding: 96px 24px 72px;
+  }
 
-    .tenant-card {
-      grid-template-columns: 112px 1fr;
-    }
+  .tenant-card {
+    grid-template-columns: 176px 1fr;
+  }
 
-    .tenant-card__foto {
-      min-height: 112px;
-    }
+  .tenant-card__foto {
+    min-height: 168px;
+  }
 
-    .tenant-card__cuerpo {
-      padding: 12px;
-      gap: 10px;
-    }
+  .tenant-card__cuerpo {
+    padding: 14px;
+    gap: 12px;
+  }
 
-    /* Mobile (ronda 2026-10-23 "probemos"): mismo principio — un solo gap
-       de bloque, sin margins extra (la foto a 112px ya es angosta; no se
-       le quita más aire del necesario para que los renglones respiren). */
+  .tenant-card__inicial {
+    font-size: 32px;
+  }
 
-    .tenant-card__inicial {
-      font-size: 24px;
-    }
+  /* Con la foto a 176px el pie vuelve a llevar la distancia; el cuerpo deja
+     de mostrarla para no repetir el dato. */
+  .tenant-card__pie .tenant-card__distancia {
+    display: block;
+  }
 
-    /* A 112px de foto el pie no entra en una línea: el rating y la distancia
-       se apilan (la foto es angosta, no el contenido). La distancia mejor
-       fuera: baja al cuerpo, junto a la dirección — el pie se queda con el
-       rating solo y la portada respira. */
-    .tenant-card__pie .tenant-card__distancia {
-      display: none;
-    }
+  .tenant-card__distancia-cuerpo {
+    display: none;
+  }
 
-    .tenant-card__distancia-cuerpo {
-      display: inline;
-    }
+  /* La Recomendada vuelve a una línea con el glifo (palabra al lado). */
+  .tenant-card__glifo {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+  }
 
-    /* La palabra de la Recomendada a 112px no entra en línea con el glifo:
-       se apila (glifo arriba, palabra debajo) y sube a 12px — el mínimo del
-       sistema. Con ese tamaño entran las 11 letras en la columna. */
-    .tenant-card__glifo {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-    }
+  .tenant-card__recomendada {
+    letter-spacing: 0.08em;
+  }
 
-    .tenant-card__recomendada {
-      font-size: 12px;
-      letter-spacing: 0.06em;
-    }
-
+  /* La fila de acción vuelve a la línea de escritorio: el CTA va SIEMPRE a la
+     derecha. `space-between` lo dejaba pegado al borde izquierdo cuando la
+     card no tiene precio (las parciales y las de "Seguir explorando"), así que
+     la fila empuja al final y es el PRECIO el que se separa con
+     `margin-right: auto`: el botón queda al borde derecho con precio o sin él. */
   .tenant-card__fila--accion {
-    /* En mobile la fila se apila: el precio arriba y el CTA abajo, a lo
-       ancho. `flex-start` neutraliza el `flex-end` de escritorio (aquí la
-       dirección es vertical: no hay a qué lado "empujar"). */
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
   }
 }
 
@@ -9781,3 +10014,4 @@ button:active .broom-icon {
   }
 }
 
+/* --- fin del bloque PRODUCTO --- */
