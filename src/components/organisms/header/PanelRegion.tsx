@@ -23,6 +23,8 @@ interface PanelRegionProps {
   isDirty: boolean;
   hayFiltros: boolean;
   locationStatus: LocationStatus;
+  /** Los nombres que sugiere "Buscar local" (los pasa el servidor). */
+  nombresLocales: readonly string[];
   onApply: () => void;
   onClear: () => void;
   onScrimClose: () => void;
@@ -37,6 +39,7 @@ export function PanelRegion({
   isDirty,
   hayFiltros,
   locationStatus,
+  nombresLocales,
   onApply,
   onClear,
   onScrimClose,
@@ -59,6 +62,7 @@ export function PanelRegion({
             isDirty={isDirty}
             hayFiltros={hayFiltros}
             locationStatus={locationStatus}
+            nombresLocales={nombresLocales}
             onApply={onApply}
             onClear={onClear}
           />

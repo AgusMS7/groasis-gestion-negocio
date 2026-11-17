@@ -11,12 +11,13 @@
  * un solo replace). Los filtros del centro son los mismos URL params del Hero
  * (se reflejan en vivo).
  *
- * Composición en `header/`: `PillsRow` (chips + arrastre), `SortToggle`
- * (despliega), `ProfileActions` (login/popover/auth), `ShapeSvg` (la forma
- * blanca única), `PanelRegion` (panel + scrim). La máquina del panel vive en
- * `useHeaderPanel` (montado vs desplegado, reveal por `clip-path`, Escape,
- * cierre al subir al hero). Acá quedan el morph hero → header, la geometría
- * de la silueta y la composición.
+ * Composición en `header/`: `HeaderBrand` (isotipo + wordmark), `HeaderQuick`
+ * (la pestaña: `PillsRow` + `SortToggle`), `ProfileActions`
+ * (login/popover/auth), `ShapeSvg` (la forma blanca única), `PanelRegion`
+ * (panel + scrim) y `useBandaDev` (el conmutador `?banda=` de desarrollo). La
+ * máquina del panel vive en `useHeaderPanel` (montado vs desplegado, reveal por
+ * `clip-path`, Escape, cierre al subir al hero). Acá quedan el morph
+ * hero → header, la geometría de la silueta y la composición.
  *
  * Morph hero → header (variante A acordada): con scroll, la caja central
  * entra (fade+rise) mientras el header pasa de transparente a sólido, con
@@ -31,7 +32,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { motion, useReducedMotion, useScroll } from 'motion/react';
 import type { HeroFilters } from '@/lib/hero-params';
 import { SHAPE_OVERLAP, silhouettePath } from '@/lib/header-silhouette';
@@ -39,38 +39,37 @@ import { useHeroFilters } from '@/hooks/use-hero-filters';
 import { useFiltrosActivos } from '@/hooks/use-filtros-activos';
 import { useIsomorphicLayoutEffect } from '@/hooks/use-isomorphic-layout-effect';
 import { useHeaderPanel } from '@/hooks/use-header-panel';
-import { PANEL_DUR } from '@/lib/ui-constants';import { PillsRow } from './header/PillsRow';
-import { SortToggle } from './header/SortToggle';
+import { PANEL_DUR } from '@/lib/ui-constants';
+import { HeaderBrand } from './header/HeaderBrand';
+import { HeaderQuick } from './header/HeaderQuick';
 import { ProfileActions, type HeaderSession } from './header/ProfileActions';
 import { ShapeSvg } from './header/ShapeSvg';
 import { PanelRegion } from './header/PanelRegion';
+import { useBandaDev } from './header/use-banda-dev';
 import { cn } from '@/lib/utils';
 
 interface SiteHeaderProps {
   id?: string;
   initialFilters: HeroFilters;
   session: HeaderSession | null;
+  /**
+   * Los nombres de los locales que sugiere "Buscar local" (los busca el
+   * servidor: el header es cliente y no puede importar el mock).
+   */
+  nombresLocales: readonly string[];
 }
 
 /**
  * Variantes de la banda del header para el conmutador de desarrollo
- * (`?banda=<clave>`). El color va como triplo RGB porque el CSS lo usa en
- * `rgb(var(--banda-rgb) / …)`.
+ * (`?banda=<clave>`): viven en `header/use-banda-dev` (junto con el efecto
+ * que las aplica), así el header solo compone.
  */
-const BANDAS: Record<string, { rgb: string; a: number; textoClaro: boolean }> = {
-  s50: { rgb: '243 246 241', a: 0.8, textoClaro: false },
-  s100: { rgb: '228 235 225', a: 0.8, textoClaro: false },
-  s200: { rgb: '203 216 198', a: 0.8, textoClaro: false },
-  's200-70': { rgb: '203 216 198', a: 0.7, textoClaro: false },
-  's200-92': { rgb: '203 216 198', a: 0.92, textoClaro: false },
-  blanco: { rgb: '255 255 255', a: 0.8, textoClaro: false },
-  oscuro: { rgb: '32 42 30', a: 0.8, textoClaro: true },
-};
 
 export default function SiteHeader({
   id = 'site-header',
   initialFilters,
   session,
+  nombresLocales,
 }: SiteHeaderProps): React.JSX.Element {
   /* Sólo lo que usa el header. Los setters sobre lo aplicado (los que
      escribían los chips antes) ya no se piden uno por uno acá: los chips salen de
@@ -155,37 +154,18 @@ export default function SiteHeader({
       }
       // La pestaña (la silueta) aparece con la banda.
       const svg = shapeSvgRef.current;
-      if (svg !== null) svg.style.opacity = scrolled ? '1' : '0';    };
+      if (svg !== null) svg.style.opacity = scrolled ? '1' : '0';
+    };
     update(window.scrollY);
     const unsub = scrollY.on('change', update);
     return unsub;
   }, [scrollY, smooth]);
 
   /**
-   * Conmutador de color de la banda — **sólo en desarrollo**.
-   *
-   * `?banda=<clave>` cambia el color y la opacidad de la banda sobre la app
-   * real (no un mock): el preview de `/preview/header` es una simplificación
-   * y las comparaciones hay que hacerlas en el contexto de verdad. Las claves
-   * están en `BANDAS`.
+   * El conmutador de color de la banda (`?banda=<clave>`, sólo desarrollo)
+   * vive en `header/use-banda-dev`: acá sólo se engancha.
    */
-  useEffect(() => {
-    if (process.env.NODE_ENV === 'production') return;
-    const clave = new URLSearchParams(window.location.search).get('banda');
-    const op = clave !== null ? BANDAS[clave] : undefined;
-    if (op === undefined) return;
-    const header = headerRef.current;
-    if (header === null) return;
-    header.style.setProperty('--banda-rgb', op.rgb);
-    header.style.setProperty('--banda-alfa', String(op.a));
-    if (op.textoClaro) {
-      header.style.setProperty('--banda-texto', '#FFFFFF');
-      header.dataset.banda = clave ?? 'oscuro';
-    } else {
-      header.style.removeProperty('--banda-texto');
-      delete header.dataset.banda;
-    }
-  }, []);
+  useBandaDev(headerRef);
 
   /**
    * Pinta la silueta: mide la pestaña real (su ancho es flexible) y escribe el
@@ -273,38 +253,18 @@ export default function SiteHeader({
     >
       <ShapeSvg shapeRef={shapeRef} shapeSvgRef={shapeSvgRef} />
       <div className="site-header__row">
-        <Link className="site-header__brand" href="/" aria-label="Groasis, inicio">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/isotipo.svg" alt="" width={28} height={28} aria-hidden="true" />
-          <span className="site-header__wordmark">Groasis</span>
-        </Link>
+        <HeaderBrand />
 
-        {/* El fondo de la pestaña es SUPERFICIE, no control: no abre nada
-            (decisión del usuario 2026-10-05). Sólo el botón sort despliega el
-            panel. Antes esta caja tenía un `onClick` que además era un
-            problema de accesibilidad — un `div` clickeable sin rol ni
-            teclado—, y `cursor: pointer` prometería una acción que ya no
-            existe. */}
-        <div
-          ref={quickRef}
-          className="site-header__quick"
-          aria-hidden={!solid}
-          inert={!solid}
-        >
-          {/* El reveal del scroll va en un hijo INTERNO a propósito: la caja
-              de afuera es la que se mide para dibujar la silueta, y si
-              llevara el transform, `getBoundingClientRect()` devolvería una
-              caja desplazada y la forma quedaría 8px desfasada del texto
-              (el `ResizeObserver` no se dispara con transforms, así que no
-              se corregía sola). */}
-          <motion.div
-            className="site-header__quick-inner"
-            style={{ opacity: morph, y: (1 - morph) * 8 }}
-          >
-            <PillsRow activos={activos} />
-            <SortToggle expanded={expanded} smooth={smooth} onToggle={togglePanel} buttonRef={sortRef} />
-          </motion.div>
-        </div>
+        <HeaderQuick
+          quickRef={quickRef}
+          morph={morph}
+          solid={solid}
+          activos={activos}
+          expanded={expanded}
+          smooth={smooth}
+          onToggle={togglePanel}
+          sortRef={sortRef}
+        />
 
         <ProfileActions session={session} solid={solid} />
       </div>
@@ -318,6 +278,7 @@ export default function SiteHeader({
         isDirty={isDirty}
         hayFiltros={hayFiltros}
         locationStatus={locationStatus}
+        nombresLocales={nombresLocales}
         onApply={() => {
           // Un solo replace del borrador; el foco vuelve al sort (el
           // panel se pliega con el mismo gesto de siempre).

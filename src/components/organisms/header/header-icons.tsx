@@ -75,19 +75,9 @@ function PillDiaIcon(): React.JSX.Element {
 function PillFranjaIcon(): React.JSX.Element {
   return (
     <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden="true" focusable="false">
-      <g fill="currentColor" fillRule="evenodd" d={ICON_CLOCK_D} />
-    </svg>
-  );
-}
-
-/** eva:search-fill (verbatim del port, demo 638): la lupa de "Buscar local". */
-const ICON_SEARCH_D =
-  'm20.71 19.29l-3.4-3.39A7.92 7.92 0 0 0 19 11a8 8 0 1 0-8 8a7.92 7.92 0 0 0 4.9-1.69l3.39 3.4a1 1 0 0 0 1.42 0a1 1 0 0 0 0-1.42M5 11a6 6 0 1 1 6 6a6 6 0 0 1-6-6';
-
-function PillLocalIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" width={14} height={14} aria-hidden="true" focusable="false">
-      <path fill="currentColor" d={ICON_SEARCH_D} />
+      {/* El `d` va en el `<path>` (el dueño del trazo), no en el `<g>`: un
+          grupo con `d` es inválido y el ícono no se pintaba (regresión de M3). */}
+      <path fill="currentColor" fillRule="evenodd" d={ICON_CLOCK_D} />
     </svg>
   );
 }
@@ -96,11 +86,13 @@ function PillLocalIcon(): React.JSX.Element {
  * El ícono de cada sección. Precio y Distancia van **sin** ícono (los de rango
  * no lo tenían y no hay uno de precio en el set del header): el ícono ordena la
  * lectura de los chips, no tiene que cubrir todos.
+ *
+ * "Buscar local" no está: es un **localizador**, no un filtro (decisión D-2,
+ * 2026-11-16), así que no genera chip y no necesita ícono.
  */
 export const ICONO_POR_SECCION: Record<SeccionFiltro, React.ReactNode | undefined> = {
   servicios: <PillQueIcon />,
   ubicacion: <PillDondeIcon />,
-  local: <PillLocalIcon />,
   dia: <PillDiaIcon />,
   hora: <PillFranjaIcon />,
   precio: undefined,
