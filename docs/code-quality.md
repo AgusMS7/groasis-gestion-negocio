@@ -57,7 +57,7 @@ src/
 
 4. **Evitar carpetas vacías**: No crear carpetas que no vayan a contener archivos inmediatamente.
 
-5. **Nombres en kebab-case**: Para archivos y carpetas, usar kebab-case (ej: `user-tenants.ts`, `extract-tenant-slug.ts`).
+5. **Nombres de archivos y carpetas**: regla completa en §2.1 (fuente única de la convención): kebab-case para archivos y carpetas, con la excepción de componentes React en PascalCase definida allí.
 
 ### 1.3. Excepciones Documentadas
 
@@ -73,7 +73,7 @@ Los siguientes patrones son **exigibles** en todo el código. Su incumplimiento 
 | Grupo | Archivo Barrel | Qué Exporta |
 |-------|----------------|-------------|
 | Iconos SVG inline | `src/components/ui/icons.tsx` | Todos los iconos inline como componentes nombrados (`GpsIcon`, `CheckIcon`, `TrashIcon`, `BroomIcon`, etc.) |
-| Hooks compartidos | `src/hooks/index.ts` | Hooks reutilizables (`useIsomorphicLayoutEffect`, etc.) |
+| Hooks compartidos | `src/hooks/index.ts` (sólo si existe) | Hooks reutilizables. **Hoy no existe**: no se crea para cumplir esta tabla; cuando haya hooks con ≥2 consumidores se crea y se lista acá |
 | Utils compartidas | `src/lib/utils.ts` | Funciones puras reutilizables (`keepFocusOnMouseDown`, `cn`, etc.) |
 | Constantes de UI | `src/lib/ui-constants.ts` | Números mágicos nombrados (`PANEL_DUR`, `PILLS_DRAG_THRESHOLD_PX`, `FEEDBACK_DUR`, etc.) |
 | Mocks | `src/lib/mock/index.ts` | Única importación pública de mocks (`mockTenants`, `runMockSearch`, etc.) |
@@ -84,9 +84,26 @@ Los siguientes patrones son **exigibles** en todo el código. Su incumplimiento 
 
 **Archivo**: `src/lib/types/<dominio>.ts` (ej: `search.ts`, `auth.ts`, `tenant.ts`)
 
-**Regla**: Si un tipo se usa en **≥2 capas** (URL params + mock + API validator, o Server Component + Server Action + Client Component), vive en `src/lib/types/`. No duplicar definiciones.
+**Regla** (decisión D-4, `decisions.md` 2026-11-16): `src/lib/types/` es el **módulo de
+contrato del dominio** — tipos + vocabulario puro, sin dependencias. Admite tres
+categorías y una prohibición:
 
-**Ejemplo actual**: `HeroFilters` (`hero-params.ts`), `MockSearchInput` (`mock/search.ts`), `SearchQueryValidated` (`validators/search.ts`) → deben consolidarse en `src/lib/types/search.ts` con tipos base (`FilterRange`, `LocationFilter`, `ServiceFilter`, `PriceFilter`, `DateTimeFilter`).
+1. **Tipos e interfaces** compartidos por **≥2 capas** (URL params + mock + API validator,
+   o Server Component + Server Action + Client Component).
+2. **Vocabulario cerrado**: constantes `as const` que definen uniones (p. ej.
+   `SEARCH_PRIORITIES` → `SearchPriority`), su default y los mapas de etiquetas.
+3. **Lógica pura sobre ese vocabulario**: derivación y ordenamiento (p. ej.
+   `reordenarPrioridades`, `sortWithinBlock`) y **constantes de contrato del dominio**
+   (p. ej. `SEARCH_PAGE_SIZE`).
+
+**Prohibido cualquier import de runtime** (Zod, mock, React, Next, Prisma, `node:*` u otro
+módulo de `src/lib`): sólo se admiten `import type` (el compilador los borra). Prueba de
+bolsillo: el módulo tiene que poder importarse desde un Server Component **y** desde un
+componente cliente sin arrastrar nada al bundle.
+
+**No es la bolsa de utilidades.** Cada cosa tiene su hogar, y no se mezclan: utilidades
+transversales en `lib/utils.ts`, formateadores de presentación en `lib/format.ts`,
+vocabulario y aritmética de fechas/horas en `lib/dates.ts`. No duplicar definiciones.
 
 #### 1.4.3. Extracción de Organismos Grandes
 
@@ -490,9 +507,10 @@ export async function getTenantServices(tenantId: number): Promise<TenantService
 
 El proyecto usa Vitest (unitarias e integración, lógica pura de `lib/`). Toda lógica
 de aplicación nueva o modificada en `src/lib/` debe llegar con su `.test.ts` adyacente
-(misma carpeta, mismo nombre base): un cambio de contrato sin test adjunto es un hallazgo
-del reviewer por sí mismo. Los tests que dependen de datos fijos del mock declaran esa
-dependencia en su header y se actualizan cuando cambian los datos.
+(misma carpeta, mismo nombre base); lo mismo rige para la lógica pura de componentes en
+`src/components/**/*-model.ts` (ej.: `explorer-model.ts`). Un cambio de contrato sin test
+adjunto es un hallazgo del reviewer por sí mismo. Los tests que dependen de datos fijos
+del mock declaran esa dependencia en su header y se actualizan cuando cambian los datos.
 
 ### 7.1. Tipos de Pruebas
 
@@ -512,6 +530,10 @@ dependencia en su header y se actualizan cuando cambian los datos.
 3. **Mocks apropiados**: Mockear dependencias externas (como servicios de email o SMS) pero no la lógica de negocio.
 4. **Cobertura significativa**: Apuntar a cobertura significativa de líneas críticas, no necesariamente 100%.
 5. **Pruebas de frontera**: Incluir casos límite y valores inválidos.
+6. **Constantes compartidas CSS↔JS = una sola fuente**: un valor que CSS y JS deben conocer
+   (una duración, un breakpoint usado en `matchMedia`) no vive como dos literales que deban
+   coincidir: sale de constante nombrada en `src/lib/ui-constants.ts` (§1.4.5) o del token
+   CSS correspondiente.
 
 ### 7.4. Verificación Continua
 
@@ -571,6 +593,58 @@ type { User } from '@/generated/prisma-client';
 2. **TODOs y FIXMEs**: Usar con moderación y siempre con ticket de issue asociado cuando sea posible.
 3. **Comentarios de documentación**: Usar JSDoc para funciones exportadas y componentes públicos.
 
+### 8.4. CSS y `port.css`
+
+El CSS del producto (`port.css`) se organiza en bloques con frontera explícita. Estas reglas
+son exigibles a todo CSS nuevo y al bloque PRODUCTO; el CSS existente migra cuando cada pieza
+se reescribe (no hay migración automática). Reglas citables por bloque/regla, nunca por
+número de línea (los movimientos internos del archivo no deben invalidar una cita).
+
+**Frontera PORT/PRODUCTO.** Tres clases de bloques, con apertura y cierre marcados en
+comentarios:
+
+| Bloque | Qué contiene | Regla |
+|---|---|---|
+| `SHIM` | Puente de tokens del port (geometría/motion sin equivalente en el design system) | Sólo consume `var(--token)`; nunca define tokens (§1.4.4) |
+| `PORT — <hoja>` | Arte exportado de `showcase-port` (regenerado por `export-component.ps1`) | Hoja intacta; prohibido contenido de producto adentro; literales `#hex`/`rgba` crudos permitidos **sólo** acá |
+| `PRODUCTO` | Piel y estructura de Groasis, escrita a mano; **bloque único**, al final, subdividido por áreas en comentarios internos | Consume tokens (`var(--<token>)`); `#hex`/`rgba` crudos prohibidos; sin clases sin uso |
+
+- **Índice**: al inicio del archivo — lista de bloques en orden físico con su rango de líneas.
+- **`SOURCE: <archivo>, <N> líneas`**: cabecera de cada bloque PORT. **Definición de N
+  (obligatoria, única): N = líneas reales del bloque en `port.css`**, contadas desde la
+  línea del marcador de apertura hasta la línea anterior al marcador de cierre (lo que
+  mide el conteo: `línea de cierre − línea de apertura`), no las de la hoja original: es
+  el único número chequeable en CI por los propios marcadores (`showcase-port/` vive
+  fuera del repo). El conteo de la hoja original va en el `MANIFEST` del export (regla de
+  export en la Skill `groasis-assets`).
+- **Orden físico**: bloques PORT primero, PRODUCTO al final — un re-export agrega a la hoja
+  correspondiente y nunca pisa producto.
+
+**Escala de breakpoints.** Dos cortes, dirección única **mobile-first**:
+`@media (min-width: 768px)` y `(min-width: 1024px)`. Prohibido el estilo off-by-one
+(`max-width: 767px`) y mezclar direcciones para el mismo corte. Excepciones: sólo si están
+registradas (en `decisions.md`) y listadas acá. Registradas: `1280` (quick-bar del
+header, `.site-header__quick`; grilla de facetas del panel, `.filter-panel__facets`).
+No son breakpoints y quedan fuera de la escala las media features de capacidad/estado
+(`print`, `hover:*`, `pointer:*`, `prefers-reduced-motion*`): siempre permitidas. Los
+bloques PORT conservan la escala de su hoja original (el 600/900 del port no se "corrige"
+a mano: regla port-primero, hoja intacta). Un corte usado en `matchMedia` sale de constante
+nombrada (§7.3 regla 6), nunca string literal repetido.
+
+**Colores.** Color nuevo → token en `design-system/groasis/tokens.css` + `globals.css`. El
+bloque PRODUCTO no lleva literales crudos; `#hex`/`rgba` sólo dentro de bloques PORT.
+
+**Clases muertas.** El bloque PRODUCTO no conserva clases sin referencia en `src/`. Las de
+los bloques PORT no se depuran a mano: se actualizan re-exportando o en la tarea de deuda
+correspondiente. El andamiaje de demo del export (`.ac-demo--*`, `.demo-*`) es material del
+port y no vuelve al bloque PRODUCTO. Detector: el guardrail `lint:css` de CI
+(`scripts/check-css.mjs`; su modo y flags viven en el script y en
+`.github/workflows/ci.yml`).
+
+**Estado.** Código nuevo marca estado con atributos `data-*` (`data-state`,
+`data-orientation`, …), no con clases `is-*` nuevas; las existentes migran cuando cada pieza
+se reescribe.
+
 ---
 
 ## 9. Seguridad
@@ -603,7 +677,7 @@ Basado en el análisis del proyecto, aquí están las áreas donde otros agentes
 
 Las tareas de mejora que originaron este documento (globals.css, setup, pruebas Vitest,
 Zod como patrón único, validación en auth actions) están todas HECHAS. El detalle histórico
-vive en `docs/history-2026-09.md`. No agregar acá nuevas tareas: el trabajo futuro va al
+vive en `docs/history/history-2026-09.md`. No agregar acá nuevas tareas: el trabajo futuro va al
 roadmap o a issues, no a este estándar.
 
 ### 10.2. Criterio para futuros agentes
