@@ -678,7 +678,7 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 
 ## Decisión: Iconos externos — excepción SOLAR / CC BY 4.0 (2026-09-22)
 
-**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg` (asset del usuario, no Solar). **Ampliación 2026-09-24 (header/Dónde, a pedido del usuario):** `solar:point-on-map-bold-duotone` (label + lista del Dónde), `solar:map-point-wave-bold-duotone` (chip de ubi + pill del header) e `icon-park-outline:makeups` (Icon Park de ByteDance, Apache 2.0; label del Qué + pills de servicio del header). **Rediseño barra rápida 2026-09-24:** `solar:sort-from-top-to-bottom-bold` (toggle del panel, rota 180°) + `streamline-plump:clean-broom-wipe` (Streamline CC BY 4.0, "Limpiar todo" del panel: barre, no tira). Se inlinean en el componente con comentario de origen + licencia (aplicado en `Hero.tsx`/`SiteHeader.tsx`/`FilterPanel.tsx`). Detalle de faltantes verificados del port: `docs/history-2026-09.md` (sesión Hero 2026-09-23).
+**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg` (asset del usuario, no Solar). **Ampliación 2026-09-24 (header/Dónde, a pedido del usuario):** `solar:point-on-map-bold-duotone` (label + lista del Dónde), `solar:map-point-wave-bold-duotone` (chip de ubi + pill del header) e `icon-park-outline:makeups` (Icon Park de ByteDance, Apache 2.0; label del Qué + pills de servicio del header). **Rediseño barra rápida 2026-09-24:** `solar:sort-from-top-to-bottom-bold` (toggle del panel, rota 180°) + `streamline-plump:clean-broom-wipe` (Streamline CC BY 4.0, "Limpiar todo" del panel: barre, no tira). Se inlinean en el componente con comentario de origen + licencia (aplicado en `Hero.tsx`/`SiteHeader.tsx`/`FilterPanel.tsx`). Detalle de faltantes verificados del port: `docs/history/history-2026-09.md` (sesión Hero 2026-09-23).
 
 **Por qué:** los iconos del port no cubren las necesidades específicas del Hero (GPS, herramientas de estética). SOLAR es open-source con licencia clara (CC BY 4.0 = obligación de atribución, no comercial restrictivo).
 
@@ -1286,7 +1286,7 @@ de datos y consistencia táctil.
 **Supersesión (2026-09-20):** todo lo visual de esta decisión está obsoleto. La identidad
 vigente (Salvia + Ámbar, DM Serif/Manrope/Inter) vive en `docs/design.md`; el procedimiento
 en la Skill `groasis-design`. Se conserva acá solo el registro de que la decisión existió y
-por qué. Detalle histórico en `docs/history-2026-09.md`. Lo que sobrevive de esta época es
+por qué. Detalle histórico en `docs/history/history-2026-09.md`. Lo que sobrevive de esta época es
 únicamente el UX (`docs/screens.md`), no la piel.
 
 ---
@@ -1402,3 +1402,1299 @@ El paso de completado vive en el modal de registro (no en `/completar-registro`)
 - `window.open` vacío va **antes** del `await signIn(..., { redirect: false })` (después pierde el gesto y el navegador lo bloquea).
 - `/oauth/finish` es pública, sin tenant, sin auth; `proxy.ts` sin cambios.
 - La extracción del stepper (`RegisterStepper` reutilizable, modo `solo-lo-que-falta`) sigue en paralelo y además resuelve review #21 en estructura.
+
+## Decisión: la zona del Explorer es mapa a la izquierda + lista vertical (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisión del usuario, ronda M3)
+
+### Qué se decidió
+
+La zona Explorer se compone de **dos columnas en desktop (≥1024px): el mapa a la IZQUIERDA (46%) y la lista de cards a la derecha (54%)**. El mapa es **sticky** (alto de la ventana menos el header fijo, 64px) y la lista scrollea a su lado: el scroll es el de la página, no un scroll interno. La lista vive en una columna de **640px** anclada a la izquierda de su mitad (en pantallas anchas el sobrante va al mapa). La lista de cards es **vertical en todos los tamaños** (la card es horizontal: foto a la izquierda, contenido a la derecha).
+
+Mientras el mapa no exista (M4), su columna es un **placeholder** con la geometría real (sticky + alto de ventana), para que la lista se mida contra la columna que le va a tocar.
+
+### Por qué se eligió
+
+1. **El mapa a la izquierda mantiene la coherencia con mobile**, donde el mapa va arriba y las cards abajo: en los dos tamaños el mapa es lo primero. Con el mapa a la derecha, el modelo mental se da vuelta entre breakpoints.
+2. **La sincronía card↔pin se lee mejor**: el pin queda a la izquierda de la card que lo acompaña y el ojo va pin→card.
+3. **La lista vertical deja ver más locales por pantalla** que el carrusel horizontal que figuraba antes en la tabla de responsive de `screens.md` — y una card horizontal no entra en un carrusel angosto.
+4. El `id="explorer"` (ancla del CTA "Descubrir ↓" y de la acomodada hero→explorer) pasa a la **zona**, no a la lista: en mobile el destino es el mapa.
+
+### Alternativas evaluadas
+
+1. **Cards a la izquierda, mapa a la derecha** (la convención de Airbnb/Google Maps/Yelp): pone la superficie de conversión primero, pero rompe la continuidad con mobile y da la espalda a la decisión previa de "mapa protagonista" (`decisions.md` #3).
+2. **Mapa como fondo full-bleed con las cards flotando encima** (estilo Airbnb): el mapa queda más protagonista, pero no encaja con la identidad de superficies claras ni con el header fijo; queda para M4 si el mapa real lo pide.
+3. **Mapa en una columna de ancho fijo (px)** en vez de porcentaje: no acompaña al resize ni a los distintos anchos de pantalla.
+
+### Consecuencias
+
+- `ExplorerZone` es el componente de la zona (`components/organisms/explorer/`); el `id` vive ahí y el `Explorer` (la lista) queda presentacional.
+- En M4 el placeholder se reemplaza por Leaflet + OSM y se le suma la sincronía hover card↔pin, que necesita **estado compartido entre las dos columnas**.
+- **Pendiente (siguiente ronda):** la densidad de la card — la card actual mide ~199px de alto y la lista 2060px para 9 locales. Se ajusta después de esta ronda, con la columna ya measuring.
+- `screens.md` §Bloque Explorer y su tabla de responsive quedan actualizados con esta composición.
+
+## Decisión: la geometría sale de la referencia, la identidad es nuestra (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisiones del usuario, ronda de sistema de diseño)
+
+### Qué se decidió
+
+El Minimal UI Kit (Material UI 5) — el mismo sistema que porta `showcase-port` — pasa a ser la **referencia geométrica** del producto: de ahí salen, transcritos 1:1, los radios, la escalera de elevación, las líneas, las capas de estado y la anatomía de la card. La **identidad** (color, tipografía, palabras) sigue siendo de Groasis: nunca se toma el azul `#1877F2`, el violeta `#8E33FF` ni DM Sans/Barlow.
+
+Sobre esa base:
+
+1. **La card es una pieza**: radio **16** (`shape.borderRadius × 2`), **sin borde**, sombra de **dos capas** (contacto `0 0 2px 0 /20%` + halo `0 12px 24px -4px /12%`). La minicard, lo mismo en miniatura, con radio 12.
+2. **La sombra = pieza; la línea = lo que vive dentro de un panel.** El input, el chip, el divisor y los controles del panel se separan con una **línea de alfa** (no con sombra).
+3. **Las líneas son alfa de un neutro**, nunca un paso sólido: divisor 20%, superficie 16% (los valores de la referencia). Sobre blanco, `--line-hairline` da lo mismo que el `neutral-200` que se usaba antes; sobre salvia o ámbar, se adapta. El borde de los **controles** conserva el paso sólido del port (`neutral-400`): su peso está medido en el panel.
+4. **La luz**: las cards proyectan **vertical** (son una hoja sobre la mesa); lo que flota (menú, popover, dialog) proyecta **lateral**, como en la referencia (dropdown `-20px`, dialog `-40px`).
+5. **El ámbar de fondo con texto es siempre el 700** (`#B45F05`) con texto blanco (4.6:1), hover `#8F4A06`, presionado `#6B3808`. Los demás pasos quedan para acentos sin texto (estrellas 500, borde de la card destacada 600, badge 100). **Esto arregla un AA roto**: el CTA del hero era blanco sobre `#D97706` (3.2:1).
+6. **La capa de estado es el color de texto de la superficie** (on-surface) al 8 / 16 / 24% (los alphas de la referencia; la base es nuestra). El mismo hover sirve en un chip salvia, uno ámbar o una fila neutra.
+7. **Una sola retroalimentación por acción**: si el control tiene una animación propia, esa manda y el resto se apaga. El **ripple está siempre**. Los controles genéricos del port no se tocan.
+8. **Los iconos no se dibujan ni son emojis**: Iconify `solar` primero, después los sets del port, después internet. Los que ya están, se quedan.
+
+### Por qué se eligió
+
+- El port y esta referencia son **el mismo sistema** (mismo `shape.borderRadius`, mismo `grey-500`, mismos `customShadows`): no había dos sistemas que conciliar, sino uno solo del que se estaba usando la mitad. Adoptar su geometría **evita el choque** en vez de crearlo.
+- La card con sombra en dos capas (referencia) se lee como una hoja de papel: es la diferencia entre una lista de etiquetas pegadas y una lista de piezas. El radio 16 y el halo de 24px son los que la hacen legible.
+- La línea en alfa es la misma línea sobre cualquier fondo, con el mismo valor: un paso sólido obligaba a elegir un color por superficie.
+- El ámbar 700 con texto blanco además de gustar **cumple** AA donde el 600 no cumplía.
+- La capa de estado con la base on-surface hace que el hover sea el mismo en toda la app, sin excepciones por componente.
+- Una sola retroalimentación por acción: dos ideas en un hover (el barrido + el outline expandiéndose) competían entre sí y ninguna se leía.
+
+### Consecuencias
+
+- Tokens nuevos: `--elev-card`, `--elev-overlay` (el menú y el dropdown comparten valor), `--elev-dialog` con luz lateral, `--line-hairline`, `--line-surface`, `--on-surface-rgb`, `--state-hover/selected/focus`. El paquete (`design-system/groasis/tokens.css`) es el canónico y la app los replica en `globals.css`.
+- El botón con barrido invierte el texto **con el mismo barrido** (un degradado `background-clip: text` que se mueve al mismo ritmo): con el texto blanco fijo, en reposo sería invisible sobre el botón blanco, y con un retardo habría un tramo ilegible.
+- `DESIGN.md` gana §0 (fuentes), §12 (estados), §13 (retroalimentación) y §14 (iconografía); §5, §7, §9 y §10 quedan reescritos.
+- **Pendiente (Ronda B):** el header — banda translúcida 80% con `blur(6px)`, elipse de sombra (inset 48px) que sigue la forma visible y hairline alfa en el borde inferior, conservando el morph M2.
+
+## Decisión: la familia del ámbar es "naranja quemado" (tono 24°) (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisión del usuario, después de comparar en pantalla)
+
+### Qué se decidió
+
+El ámbar de la identidad **cambia de familia**: de la canela (tono 31°, `#B45F05`) a la **naranja quemada (tono 24°)**. Es una familia completa, no un hex: cada paso es el mismo tono con otra luz.
+
+| Paso | Antes | Ahora | Uso |
+| --- | --- | --- | --- |
+| 500 | `#E58614` | `#F67B28` | estrellas de rating |
+| 600 | `#D97706` | `#EF660A` | borde de la card destacada |
+| **700** | `#B45F05` | **`#C45308`** | **botón primario** (texto blanco, 4.58:1) |
+| 800 | `#8F4A06` | `#9A4106` | hover |
+| 900 | `#6B3808` | `#743105` | presionado |
+| 950 | `#452406` | `#5F2904` | sombra de legibilidad sobre el pincel |
+
+Los pasos claros (50/100/200/300/400) se derivan del mismo tono. El **pincel del H1** pasa a ser **máscara con token** (`--amber-700`) en vez de un SVG con el hex congelado: así el pincel sigue al color de la identidad.
+
+### Por qué se eligió
+
+1. **El texto blanco obliga al ámbar a oscurecerse, y oscureciéndolo se volvía canela.** Con el 31° y esa saturación, el bloque se leía como madera. A 24° el mismo nivel de luz se ve **naranja**: es el único que sigue siendo una "chispa" (que es lo que la identidad dice del ámbar: *"one amber spark"*).
+2. **La rampa queda en una sola familia de tono.** La anterior derivaba (el 500 era un naranja claro y el 700 ya era madera); la nueva es un tono con cinco luces, y por eso las estrellas, el borde de la card y el botón leen como el mismo color.
+3. **Con la salvia funciona mejor**: el naranja cálido y el verde apagado son complementarios, y la salvia es lo bastante desaturada como para no pelear. Las familias amarillas (mostaza, ocre) se descartaron porque junto a la salvia dejan de ser "ámbar y salvia" y pasan a ser dos verdes.
+4. El lema ("donde la estética crece") pide calor y vitalidad, no ocre.
+
+### Alternativas evaluadas
+
+1. **Mantener la canela 31°** con texto blanco: cumple AA (4.59:1) pero se ve madera.
+2. **Mantener el 600 con texto oscuro**: el ámbar más vivo, pero el texto deja de ser blanco (el 600 con blanco da 3.19:1 y falla AA para texto normal) y el barrido del "Reservar" pierde la inversión de texto.
+3. **Familias amarillas** (miel 38°, mostaza 42°, ocre 46°, aceitunado 52°): más artesanales, pero apagadas y en competencia con la salvia.
+
+### Consecuencias
+
+- El nombre de los tokens **se mantiene** (`--amber-*`): son identificadores, no descripciones, y el tono exacto de la familia está documentado en `DESIGN.md` §2.
+- El pincel del hero deja de traer el color dentro del SVG (usa máscara + token).
+- La regla del ámbar se mantiene: **el 700 lleva texto blanco; los demás pasos son acentos sin texto**.
+
+*(Decisión tomada sobre el preview `/preview/amber`, que queda como herramienta de comparación.)*
+
+## Decisión: el header adopta el tratamiento de la referencia (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisión del usuario, Ronda B)
+
+### Qué se decidió
+
+El header conserva **todo** su mecanismo (el morph de scroll M2, la silueta
+única, el panel que se abre abajo) y le cambian **tres cosas de superficie**:
+
+1. **La banda es translúcida con desenfoque**: `rgb(228 235 225 / 0.8)` +
+   `backdrop-filter: blur(6px)` (antes: salvia 100 opaco).
+2. **La sombra es una elipse**, no una banda difusa: un óvalo chato
+   (`border-radius: 50%`, 24px de alto, con 48px de margen a cada lado) sin
+   fondo, colgado del borde inferior de lo que se ve. La sombra la proyecta
+   su propio `box-shadow` (`--elev-float` al 48% de opacidad, como en la
+   referencia).
+3. **Un hairline de alfa** (20%) en el borde inferior: el de la banda cuando
+   está cerrada y el del panel cuando está abierto (el panel tapa la banda, así
+   que nunca se ven los dos).
+
+El desenfoque **acompaña al morph**: `blur(calc(6px * clamp(0, (--band-a - .5) * 2, 1)))`.
+No puede ser fijo: con la banda transparente sobre la foto del hero, un
+`backdrop-filter` permanente difuminaría el hero detrás del header y el morph
+dejaría de existir. Sube de 0 a 6px en la segunda mitad del morph, cuando la
+banda ya está casi opaca (antes no se nota y no hace falta pagarlo).
+
+La sombra **sigue la forma visible**: su `top` transiciona con `--panel-h`, así
+que baja del borde de la banda al borde del panel cuando el panel se abre, en
+vez de cruzfade entre dos sombras.
+
+### Por qué se eligió
+
+- Es el mismo criterio que el resto de la ronda: **la geometría de la
+  referencia** (barra translúcida con blur, sombra elíptica, borde de alfa) y
+  **el mecanismo propio** (el morph, la silueta, el panel).
+- La elipse se lee como "hoja suspendida" y no como "barra pegada": la sombra
+  no llega a los bordes de la ventana y el centro se levanta.
+- El desenfoque sólo entra cuando la banda ya tapa: el hero se ve entero.
+
+### Consecuencias
+
+- Los tokens `--shadow-soft-*` quedan sin uso (el header era su único
+  consumidor): se quedan en la identidad como la respuesta para el overlay que
+  se recorte con `clip-path`, que es lo que la regla de §10 sigue diciendo.
+- **Bug encontrado y corregido en la zona (no era del header):** en mobile el
+  mapa sticky de la zona del Explorer quedaba *debajo* de los botones de las
+  cards. Los controles del port (`.button-base`, por el ripple) son
+  `position: relative` y se pintan después que un sticky sin `z-index`. El mapa
+  ahora lleva `z-index: 2` (por encima de esos controles, por debajo del
+  header (50) y del velo del foco (60)).
+
+### El color de la banda (2026-10-21, misma ronda)
+
+La banda es lo único del header que **no** viene de la referencia (allá es un
+gris neutro al 80%): es donde más se nota la piel. Se compararon seis
+variantes sobre contenido real (`/preview/header`) y quedó la **salvia 200
+(`#CBD8C6`) al 80%**, con desenfoque.
+
+Por qué esta y no las otras: la identidad ya dice que la salvia es el color
+dominante y que el header es uno de sus lugares (§1); el ámbar —la única
+acción por vista— destaca más contra el verde que contra una barra oscura; y
+el morph sigue siendo **sutil** (aparece un velo verde claro, no una barra
+negra).
+
+Se descartó la variante oscura (salvia 900 al 80%): no es "el mismo header con
+otro color" —el texto tiene que pasar a claro y el anillo de foco deja de
+verse— y le roba protagonismo a la chispa ámbar. **Esa variante queda
+decidida para el modo oscuro**, que sigue diferido: ver `drafts.md` (nota de
+dark mode).
+
+**Efecto colateral corregido:** el anillo de foco global (salvia 400) daba
+2.12:1 sobre la banda salvia-200, y el indicador de foco pide 3:1 (ya daba
+2.57:1 sobre la banda anterior: el problema venía de antes). El header usa
+ahora `neutral-700` (6.52:1 sobre la banda, 14:1 sobre la pestaña blanca).
+
+### El header: dos estados, y el scroll nunca aterriza a medio construir (2026-10-21)
+
+**Qué se decidió.** El header tiene **dos estados**, no una rampa: *sobre la
+hero* (sin banda, texto blanco) y *scrolleado* (banda cristal 80% + blur 6px,
+texto oscuro). El **corte** es el borde inferior de la imagen: el momento en que
+la hero deja de estar detrás del header. Y el autoscroll, el CTA del hero y
+los anclas apuntan **a ese mismo punto**, así que el header **llega siempre
+terminado** — nunca a medio construir.
+
+Además: la banda y el texto cambian **juntos** (el texto de golpe, la banda en
+220ms), y la zona del explorer lleva **64px de aire** (el alto del header) para
+que el primer resultado no quede bajo la banda.
+
+**La construcción tiene reloj propio, no el del scroll.** Cuando cambia el
+estado, la barra, la pestaña y sus pills se materializan en ~220ms. Atar el "de
+a poco" al scroll (que era como se armaba antes) es lo que obliga al usuario a
+scrollear más para que el header termine — y además **es imposible de hacer
+bien**: una banda clara fundiéndose sobre una foto oscura no tiene ningún
+momento legible. Medido, el texto blanco sobre esa banda pasa de 20.7:1 a
+**1.5:1** a medida que la banda llega a opaca, y el texto oscuro falla por el
+otro lado (1.2:1 al principio): no hay ningún punto de la rampa donde un solo
+color sobreviva. Por eso la banda **sólo existe sobre el contenido** y llega
+terminada.
+
+**Por qué (es el patrón estándar, no una solución ad hoc).** Un header
+transparente sobre una hero tiene dos estados, no un degradado: bajarlos
+juntos produce un tramo con texto claro sobre banda clara (ilegible), y bajarlos
+por separado produce un cambio de color a destiempo. Los patrones que lo
+resuelven (YOOtheme, Astra, el port de referencia) lo cortan **en el borde de
+la hero**, y la regla que los separa de una versión naïve es la que estaba
+faltando: **el destino del scroll tiene que caer en un estado completo** — es el
+mismo bug reportado en Mozilla sobre una animación a medio revelar, y acá
+pasaba: el autoscroll aterrizaba 64px antes de que la banda existiera, así que
+el header llegaba sin banda (blanco) y había que seguir scrolleando para que
+terminara de armarse.
+
+**Medido:**
+
+| | antes | ahora |
+| --- | --- | --- |
+| autoscroll | aterrizaba en 836, **sin banda** | aterriza en 900 **con la banda y el texto oscuro** |
+| banda sobre la foto | translúcida → verde turbio | **no existe**: la banda aparece recién con el contenido |
+| primer resultado | tapado por la banda | completo, con 64px de aire |
+
+**Herramienta:** el conmutador `?banda=<clave>` (`s50`, `s100`, `s200`,
+`s200-70`, `s200-92`, `blanco`, `oscuro`) cambia el color de la banda **sobre
+la app real**, sólo en desarrollo. El preview `/preview/header` es un mock y se
+confundió con la app real (daba una sombra encima de la banda); para comparar,
+el conmutador es el que manda.
+
+## Decisión: la card del explorer se rediseña (2026-10-21)
+
+**Fecha:** 2026-10-21 (decisiones del usuario, ronda M3)
+
+### Qué se decidió
+
+1. **La foto es una columna a sangre**: pega al borde izquierdo de la card y
+   ocupa todo el alto. Deja de ser un cuadro de 96px con la inicial (que se
+   leía como avatar) y pasa a ser la **portada** del local. Los indicadores
+   viven **sobre** la foto: el **encaje** (disco de vidrio, arriba a la
+   izquierda), el **favorito** (disco de vidrio, arriba a la derecha) y el
+   **rating con la distancia** (abajo, sobre un velo degradado).
+2. **Los chips de servicio tienen TRES estados**, no dos: *lo elegiste y lo
+   tiene* (lleno salvia), *lo elegiste y no lo tiene* (claro, sin borde) y *lo
+   tiene pero no lo elegiste* (con borde neutro). Se distinguen por **forma**,
+   no sólo por color.
+3. **La Recomendada se marca con un anillo exterior** alrededor del glyph del
+   encaje, **del mismo color que el glyph** (salvia 600), con una animación de
+   *breath* lenta (2,4s). **Se saca el borde superior ámbar de 3px**: con la
+   foto a sangre ese borde cruzaría la imagen, y eran tres marcas para decir
+   una cosa (el anillo + el badge "Mejor para vos" bastan).
+4. **El corazón del favorito es rojo**: `--danger` (`#B3402E`, el ladrillo que
+   ya vive en la paleta), lleno cuando está guardado y en trazo cuando no. Es
+   el color universal del favorito y evita que la card sea sólo salvia y
+   ámbar. **No se abre un tono rosa nuevo**: sería una familia de color entera
+   en la identidad por un solo elemento.
+5. **El hover da vida**: la card levanta 2px y la foto hace un zoom de 1.04.
+   Sólo en punteros finos y apagado con movimiento reducido.
+6. **La foto es un dato, no un adorno**: el DTO de la card lleva
+   `coverImageUrl` (opcional, **provisional**) y el mock lo llena con fotos de
+   prueba (`public/images/mock/`, créditos ahí). Sin foto, la card cae al
+   placeholder de siempre.
+
+### Por qué se eligió
+
+1. La foto de 96px con la inicial no era una foto: era un avatar. Una card de
+   local se lee por la foto (es lo primero que uno escanea) y la portada es lo
+   único que justifica una columna ancha.
+2. Los tres estados de los chips son **tres hechos distintos**, y con dos
+   estados ("encendido/apagado") no se distinguía "lo elegiste y no lo tienen"
+   de "lo tiene pero no lo elegiste". El "apagado" anterior (borde
+   transparente) se veía **roto**, no ausente.
+3. El halo difuso (`box-shadow` salvia 16%) no decía nada; un aro exterior del
+   color del glyph sí. Y el *breath* es lento a propósito: en una lista larga
+   un pulso rápido cansa.
+4. El rojo ya estaba en la paleta (`--danger`): usarlo no agrega un color,
+   usa el que existe. Un rosa nuevo agregaría una familia entera.
+5. El *hover* con levante y zoom es el patrón de Airbnb/Google Maps: la lista
+   se lee viva sin sumar un solo elemento.
+
+### Consecuencias
+
+- `TenantCard` gana las props `favorita` (estado efectivo), `imagen`
+  (`a-sangre` | `encuadrada`) y `onFavorito`. El atributo `data-imagen`
+  permite **comparar las dos composiciones con el mismo componente** en
+  `/preview/explorer`: la perdedora se borra del componente y del CSS cuando
+  el usuario elige (la comparación está abierta).
+- Los favoritos son **estado local, sin lógica**: un mapa de overrides en el
+  `Explorer` (no persiste, no llama a la API). Cuando exista la mutación real,
+  se reemplaza ese mapa.
+- Los servicios elegidos se pasan **con su nombre** (`ServicioElegido`): el
+  chip "lo elegiste y no lo tienen" tiene que poder nombrar el servicio, y ese
+  nombre sale del catálogo global, no de la card.
+- `coverImageUrl` es **provisional** en el DTO: el campo real (`Tenant.coverImageUrl`
+  o una tabla de fotos) llega con su migración (ver `drafts.md`).
+- El ícono del chip va **hermano** del label (como en el port): dentro del
+  label, el `overflow: hidden` del label recortaba el texto (el ícono en línea
+  empujaba la caja y el chip de 24px la cortaba por abajo). Ese era el
+  "los chips se ven mal" del usuario.
+
+## Decisión: la chapa contextual del estado y los cierres de la card (2026-10-22)
+
+**Fecha:** 2026-10-22 (decisiones del usuario, ronda M3, card)
+
+### Qué se decidió
+
+1. **La chapa contextual**, al lado del nombre, reemplaza al punto + palabras:
+   * **Sin rango de día/hora elegido** → la **respuesta del horario**, derivada
+     de `businessHours` reales (patrón Google Maps —"*Open · Closes 6 PM*"):
+     `Abierto · cierra 19:30` mientras está abierta, `Cerrado · abre hoy 14:00`
+     / `abre mañana 09:00` / `abre <día> hh:mm` cuando no.
+   * **Con rango elegido** → la **promesa de turnos**: `Turnos para vos` si el
+     encaje es total, `Explorar turnos` si es parcial o nula (se fusionan: en
+     "seguir explorando" no se promete nada).
+2. **Sin punto de color**: la línea entera toma el color del estado —
+   `sage-600` abierta, `neutral-600` cerrada (**cerrado no lleva rojo**: no es
+   un error, es información). El único punto del renglón es el separador `·`
+   (opacidad .45). La jerarquía interna es **por peso** (respuesta/deuda 500,
+   estado 400), no por color ni por tamaño.
+3. **`Explorar turnos` no se pinta de positivo** (es un "no garantizado"): va
+   en `neutral-700` aunque la card esté abierta. `Turnos para vos` hereda el
+   salvia.
+4. **La card sólo lleva `Reservar`**: fuera el botón `WhatsApp` y fuera la
+   sublabel `con cuenta`. Los dos caminos de reserva (sitio/WhatsApp) viven
+   dentro del popup (M5).
+5. **La foto a sangre queda decidida**: se borra la variante `encuadrada`
+   (prop `imagen`, `data-imagen` y su bloque CSS). La comparación está cerrada.
+6. **Glifo y cinta**: la variante `forma` del glifo queda como la definitiva
+   y la cinta del favorito abraza la esquina superior derecha (asset "folded
+   ribbon" de Temani Afif). Sin halo ni badge: era lo que sobró de la ronda
+   anterior.
+7. **Tipografía y lectura (reglas NN/g de capa)**: la dirección baja a 12px;
+   el divisor del bloque título sube a 18px (título 16, chip 12, estado 12 —
+   tres tamaños máximo por bloque); el nombre lleva `title` para el truncado.
+8. **Responsive estable** (no en flex-wrap por accidente):
+   * `<768px`: la distancia vive **junto a la dirección**, sobre la foto va
+     sólo el rating (sin duplicado), y la marca RECOMENDADA se apila vertical
+     (glifo arriba, palabra debajo a 12px con tracking .06em).
+   * `<648px`: el estado pasa a **renglón propio** (flex-basis 100%), en vez
+     de recortarse mediopalabra.
+
+### Por qué
+
+* El estado conviene **con el horario real** (cuánto queda) o con **la promesa
+  del rango** demandado, nunca con una fila estática `Lu–Sá 9–18` (dato que
+  hay que decodificar). Los competidores (Google Maps, Fresha, Booksy) muestran
+  el estado derivado; el slot concreto, recién adentro del popup (de ahí la
+  retirada de `nextSlot`, decisión 2026-10-19 — hoy retirada de la UI).
+* La línea entera coloreada comunica sin punto extra y a distancia (Google
+  Maps pinta toda la expresión —`--gmp-mat-color-positive`— del mismo modo).
+* `Turnos para vos` / `Explorar turnos` separan **la promesa** de **el estado
+  de apertura**: en la sección "seguir explorando" el estado sigue siendo
+  verdad (abierto/cerrado real), pero lo que vende es si hay turnos en tu
+  franja o si conviene verificarlo adentro.
+* Quitar WhatsApp y el sublabel de la card achica la card una fila entera y
+  deja una sola acción; el popup es el lugar natural para la segunda vía.
+* El divisor 18px sobre nombre 16px es la "capa de pastel" de NN/g: el ojo
+  parte el contenido por capas de tamaño, no por líneas.
+
+### Consecuencias
+
+* Nuevo modelo puro en `explorer-model.ts`: `promesaDeTurnos(turnos)` y
+  `respuestaHorario(estado, businessHours, ahora)` (NOMBRE_DIA en español);
+  `EstadoPromesa` recibe `{ estado, promesa?, respuesta? }` y marca
+  `data-abierto` / `data-explorar`. **Es UI, no motor**: la disponibilidad
+  real se resuelve en Fase 2; la respuesta horaria usa los horarios del mock
+  (contrato vigente).
+* `screens.md` (Minicard + Card) y `DESIGN.md` quedan actualizados con la
+  chapa, la acción única y la foto a sangre; el texto obsoleto del badge
+  `Top Pick` y de `próximo turno` se retira.
+
+---
+
+## Decisión: reorganización del cuerpo de la card, espaciado y contraste camino A (2026-10-23)
+
+**Fecha:** 2026-10-23 (decisiones del usuario, ronda M3, segunda ronda de la card)
+
+### Qué se decidió
+
+1. **El nombre y la dirección comparten el renglón del título** (nombre
+   primero, separador `·`, ambos ellipsis). Si la dirección **no entra**
+   junto al nombre, **cae a renglón propio**: el corte lo **mide** el
+   componente en vivo (`TituloDelLocal`, patrón de la fila de chips), no lo
+   decide un breakpoint — el `@media 648px` que envolvía la meta se jubiló.
+   El separador baja con la dirección y se esconde si bajó. El separador
+   toma el **tono de la dirección** (neutro-600): el punto pertenece a su
+   línea, no rema con el nombre (ajuste del mismo día). En mobile la
+   distancia acompaña a la dirección (su lugar definitivo **sigue abierto**:
+   vive con el rating sobre la foto en desktop, junto a la dirección en
+   mobile — decisión del usuario pendiente).
+2. **La chapa del estado va sola en su renglón**, debajo del título. Resuelve
+   la contradicción abierta de la ronda anterior (`screens.md` decía "al lado
+   del nombre", el código la ponía junto a la dirección): ahora hay una sola
+   verdad. La chapa ya no compite con el nombre.
+3. **Espaciado "probemos"** (el usuario valida en vivo): desktop padding
+   20→14px, gap de bloque 8→12px, chips internos 6→8px; mobile padding
+   16→12px y gap 10px. El alto de la card **se mantiene** (~168px desktop /
+   198px mobile): lo que baja del padding lo sube el gap.
+4. **Contraste sobre la foto, camino A**: el velo inferior ancla al **82%** de
+   opacidad en el borde (scrim garantizado de entrada, técnica
+   Facebook/Google) y el rating remata con **peso 600 + sombra de 1px**
+   (`text-shadow` heredada a todo el pie). La **Recomendada** lleva el velo
+   superior anclado al **65%** (la palabra es texto plano; el glifo tiene su
+   filete blanco y no lo necesita). Sin cápsulas ni box/blur (prohibidos).
+5. **Color de la cinta del favorito (cierre del mismo día): oro `#D4AF37`**
+   (≈46°). El usuario pidió probar la familia amarilla/dorada; se sumaron
+   tres candidatos (oro, dorado `#C9A227`, dorado oscuro `#8F6B0D`) al
+   comparador y **eligió el oro**, el metálico clásico. **Token nuevo
+   `--favorite`** en `tokens.css` + `globals.css` (el ámbar de marca es
+   naranja; un dorado no era un token existente). Decorativo: banda sin
+   texto, 2,1:1 con blanco es válido — la forma y la animación sostienen el
+   significado; el seco `--danger`/ladrillo era interino (caía cerca del
+   rojo de error, hue 11°). El tablero de `/preview/card` queda como
+   registro de la comparación; los overrides `--favorito` del preview no
+   cambian de mecánica.
+
+### Por qué
+
+* La dirección es un metadato del nombre (dónde está el local que se lee);
+  separarla en su propio renglón gastaba una línea entera para 12px. El corte
+  medido reemplaza el adivinaje del breakpoint: cada card decide por sí sola.
+* El contraste worst-case del velo anterior (~2.4:1 sobre fotos claras) no
+  garantizaba el rating: el scrim anclado lo hace independiente de la foto.
+* El espaciado devolvió presencia sin agrandar la card.
+
+### Consecuencias
+
+* `EstadoPromesa` cambia de casa (renglón propio); su comentario de encabezado
+  quedó sincronizado. `screens.md` (composición de la card) actualizada.
+* Abiertos, esperando decisión del usuario: **lugar definitivo de la
+  distancia** (con el rating en la foto vs junto a la dirección), y la
+  inclusión en esta ronda de **H1** (el reloj del servidor en SSR de la
+  chapa), **H6** (el chip `+N` mudo para lectores de pantalla) — H7
+  (contradicción docs) queda **resuelto** con el punto 2.
+* Con el rating viniendo de Google Maps, la **atribución** pasa a ser
+  requisito (textura `Google Maps` al pie del listado, Inter 400 12px
+  `#5E5E5E`, `translate="no"`; logo oficial cuando quepa) y el **rating no
+  puede persistirse en BD** (política de caching de Places: solo `place_id`
+   es almacenable a largo plazo) — flag para Architect en la integración de
+   Fase 2.
+
+## Decisión: la botonera de `Priorizar por` vuelve al ButtonGroup del sistema (2026-10-23)
+
+**Fecha:** 2026-10-23 (decisiones del usuario, ronda M3, orden interna de bloques)
+
+### Qué se decidió
+
+1. **Se retira el camino toggle.** La primera ronda porteó los *toggle buttons*
+   de la referencia (`ui/ToggleButton.tsx` + estilos en `port.css`); vista en
+   la página real, el usuario pidió volver al grupo: la anatomía es el
+   **asset 253** (`button-group.html`, demo *Soft colors inherit*). Se
+   eliminaron `ToggleButton.tsx`, su bloque de estilos y el ícono prestado en
+   `explorer-icons.tsx`; el toggle-button queda registrado en el catálogo del
+   port por si algún día se necesita.
+2. **Reuso del grupo sin tocar.** El estado seleccionado ya lo definió el
+   sistema (*«Solid salvia: selected states»*, `DESIGN.md`): reposo
+   `button--soft` salvia (`#E4EBE1`), seleccionada `button--contained` salvia
+   sólida (`#4E6347`, texto blanco), `size="small"` (30px). Es la misma
+   convención de los 4 usos vivos (campo `Cuándo` ×2, facet ×2): la página
+   gana consistencia en vez de una pieza aparte. La geometría sale de la
+   referencia, el color de Groasis (regla vigente).
+3. **Se cierra la redundancia.** El toggle `Solo favoritas` (recorte duro que
+   escondía bloques) duplicaba al criterio `Favoritas` del grupo. Se mantiene
+   el criterio dentro de la botonera y **se quita el toggle**: si el
+   escenario de «ver solo mis favoritas» aparece, se re-estudia desde
+   `drafts.md` §4 (firma de query, Fase 2).
+4. **Copy y orden cerrados por el usuario.** Rótulo `Priorizar por:` (con dos
+   puntos), etiqueta **`Favoritos`** (alineada con el rótulo de §236, antes
+   decía «Favoritas»), y **Favoritos último también visualmente**:
+   `OPCIONES_ORDEN` quedó `Rating · Precio · Distancia · Favoritos`, espejo
+   de la cascada default (decisión 2026-10-19, favoritas última). El criterio
+   preseleccionado sigue siendo el primero de la cascada (`favoritas`): al
+   abrir el explorador se ve `Favoritos` pintada sólida al final del grupo.
+
+### Por qué
+
+* El grupo ya vivía en producción (Cuándo, facet): portar otro control era
+  sumar una segunda familia de botones para la misma página.
+* El sistema ya definió el estado seleccionado; darle otra piel al toggle
+  creadría una tercera convención de estados.
+* El orden visual espejo de la cascada hace que la botonera se lea como el
+  orden en que se combinan las claves, no como una lista arbitraria.
+
+### Consecuencias
+
+* La repriorización sigue siendo client-side con el mismo comparador
+  (`sortWithinBlock`); el contrato de `search.ts` y sus 2 tests no cambiaron.
+  La firma de query real (con `priorizarPor?`) sigue en `drafts.md` §4.
+* Se retiraron los estados `soloFavoritas`/`bloquesVisibles` de `Explorer.tsx`
+  junto con su estado vacío de favoritas; el criterio del grupo ahora vive
+  con la lista (el DTO ya trae las favoritas marcadas).
+* `screens.md` §236 ya no menciona el toggle: anota anatomía, skin y orden
+  visual.
+* Nota operativa (PS 5.1): reescribir `src/app/port.css` con
+  `Get-Content`/`Set-Content` sin `-Encoding UTF8` **corrompe el archivo**
+  (doble codificación UTF-8→ANSI). Se restauró byte-a-byte sin pérdida
+  (0 × U+FFFD; el único carácter muerto fue el `?` de arranque del archivo,
+  rompe-CSS, que la reversión no podía adivinar) y el archivo quedó en LF
+  uniforme.
+
+## Decisión: la zona se reparte por contenido, la barra de resultados y el foco con un solo reloj (2026-11-13)
+
+**Fecha:** 2026-11-13 (decisiones del usuario, ronda M3, cierre del hito)
+
+### Qué se decidió
+
+1. **La zona: el mapa se lleva el resto y la columna de las cards lo que
+   necesitan.** `grid-template-columns: minmax(420px, 1fr) minmax(0, 688px)`
+   — la columna de las cards mide 688px (las 640 de la card + 24 de aire por
+   lado) y el bloque de contenido va **al centro** de ella. El mapa tiene un
+   piso de 420px; por debajo, la columna de las cards se encoge.
+2. **La botonera deja de flotar: pasa a ser una barra de resultados.** Una
+   fila arriba de la lista con **el total a la izquierda** (`9 locales`) y el
+   control `Priorizar por:` **a la derecha**, cerrada por una hairline abajo
+   que la separa de la primera sección. El control no cambia (sigue siendo el
+   `ButtonGroup` del port, asset 253).
+3. **El divisor de sección: la línea al costado.** El rótulo con su número y,
+   a la derecha, la línea que **arranca justo después del texto** y corre
+   hasta el borde de la columna (antes iba debajo, de ancho completo). Es
+   decorativa (`aria-hidden`): el nombre real lo dan el `<h3>` y el
+   `aria-label` de la sección.
+4. **"No hay más locales" desaparece.** El botón apagado ocupaba espacio y
+   anunciaba algo que no es una acción: `Mostrar más` existe sólo cuando hay
+   más. Un `role="status"` anuncia cuántos locales se están mostrando.
+5. **El foco del anillo y el velo comparten reloj.** El anillo de la card
+   enfocada tenía su propio tiempo (el `transition` del `box-shadow`, 250ms
+   después de que el estado se apagara) y por eso se desvanecía 300–550ms
+   **después** de que el velo ya se había ido. Ahora el anillo tiene su propio
+   keyframe (`explorer-foco`) con la **misma duración (1200ms) y la misma
+   curva** que el velo: se enciende y se apaga al mismo tiempo. El anillo se
+   **suma** a la sombra de la card en vez de pisarla (antes la card perdía su
+   elevación durante el foco).
+6. **El foco se dispara UNA VEZ por búsqueda** (arreglo del 2026-11-13,
+   reportado por el usuario: "la card se queda siempre arriba del todo, no
+   puedo scrollear porque vuelve siempre"). El efecto del foco dependía de
+   `respuesta`, que es un objeto **nuevo en cada render de la page** (el
+   server la corre de nuevo): con el filtro `Buscar local` puesto, **cada**
+   cambio de filtro re-disparaba el efecto → el scroll volvía a la card y el
+   velo se repetía. Ahora el efecto depende del **slug** del local (que se
+   resuelve en el render, con `useMemo`): se dispara cuando el local elegido
+   cambia y no en cada re-render. Verificado en el flujo real (abrir el panel,
+   escribir el local, `Mostrar N locales`): el velo se enciende una vez
+   (1,2s) y el scroll no vuelve; al volver a buscar el mismo local, se
+   vuelve a destacar.
+
+### Por qué
+
+* **El reparto anterior dejaba un hueco muerto.** La zona era 46/54 y la
+  lista se capaba a 640px **pegada a la izquierda** de su columna: el
+  sobrante quedaba vacío a la derecha y crecía con la ventana (114px a 1440,
+  397px a 1920). De ahí la sensación de "las cards alineadas a la izquierda".
+  Con el reparto nuevo no queda hueco entre el mapa y las cards —que es lo que
+  importa para la sincronía pin↔card de M4— y el sobrante es mapa.
+* **Lo que dice la industria** (investigado para esta ronda): el *split view*
+  es el layout óptimo de resultados y el **ancho del mapa se acota** mientras
+  la columna de resultados es la flexible (una implementación real de
+  referencia: `264px | minmax(0,1fr) | minmax(420px,540px)`); Baymard
+  descarta el sidebar vertical de filtros junto al listado + mapa por
+  apretado y recomienda la barra horizontal de filtros/orden; VA.gov
+  (`Sort`) ubica el control de orden **arriba y alineado con el contenido que
+  afecta**, con rótulo visible; el patrón mayoritario de escritorio es
+  listado-izquierda / mapa-derecha, pero el mapa va **pegado** a las cards en
+  todos los casos.
+* **La línea al costado** es el patrón de la regla que sigue al rótulo
+  (índice, navegación) y el `Divider` de MUI con texto; el port no lo tiene
+  (sus divisores son de ancho completo) → queda como faltante en `drafts.md`.
+* **Un solo reloj** evita el desfase y de paso el "rebote" de la sombra: con
+  el anillo como parte de la sombra de la card, al apagarse el estado no hay
+  salto.
+
+### Consecuencias
+
+* La **densidad de la card** sigue pendiente, pero ahora depende de la
+  ventana: por debajo de ~1064px de ancho útil la columna de las cards baja de
+  640px y el corte de chips cambia (3 + `+N` en vez de 4). El mapa tiene el
+  piso en 420px para que no se apriete.
+* En **mobile** el mapa sigue sticky arriba (40svh): la evidencia de NN/g dice
+  que un mapa arriba de la lista hace scrollear mal, pero es decisión de M4.
+* El anillo de la card enfocada conserva ahora la elevación de la card
+  (antes la pisaba): es un cambio de un pelo, y a cambio la ida del foco es
+  limpia.
+* El efecto del foco **no depende de `respuesta`** (sí del slug, resuelto en el
+  render): por eso no hay que marvelse de que una búsqueda no se repita con
+  cada cambio de filtro. Ojo al tocarlo: si vuelve a depender de los datos,
+  vuelve el bug del scroll.
+* Sin componente nuevo: el divisor es el `FitDivider` con un elemento más y
+  la barra es el `Explorer` con dos hijos más.
+
+
+## Decisión: `Priorizar por` deja de ser un grupo de botones y pasa a ser un menú (2026-11-14)
+
+**Fecha:** 2026-11-14 (decisiones del usuario, ronda M3)
+
+### Qué se decidió
+
+1. **El control de orden es un MENÚ DE ELECCIÓN ÚNICA**, no un grupo de 4
+   botones. Asset: **705-selected** del port (`navigation/menu.html`): un
+   trigger que muestra el valor vigente y una lista que marca el elegido.
+   Se implementó como `MenuSelect` en `src/components/ui/Menu.tsx` (el
+   `Menu` de acciones que ya estaba queda como estaba, es la primitiva de
+   reserva de Fase 1).
+2. **Las opciones llevan el MÉTODO**: `Rating (más alto)` · `Precio (más
+   bajo)` · `Distancia (más cerca)` · `Favoritos (primero)`. El patrón es el
+   de los sistemas que exponen el método del orden (VA.gov `Sort`: "sort
+   attribute (sort method)").
+3. **La cascada no se toca.** Sigue mandando la clave elegida con las otras
+   desempatando (`reordenarPrioridades` + `sortWithinBlock`). Lo que cambia
+   es que ahora la UI lo dice: antes el control prometía un orden y entregaba
+   una cascada.
+4. **La barra de resultados pierde la hairline.** La regla la pone el divisor
+   de sección, que está a 32px: dos reglas del mismo alfa a esa distancia
+   eran ruido. La barra se separa de la primera sección con el aire de la
+   lista (el gap de 32px).
+5. **La línea del divisor se queda en el 20%** (`--line-hairline`, el valor
+   del port), y no baja a 16%: al sacar la hairline de la barra ya no hay dos
+   reglas en carrera, así que no hace falta una jerarquía de dos pesos, y el
+   divisor es una línea como cualquier otra.
+6. **El rótulo sigue siendo `Priorizar por:`** (decisión del usuario), aunque
+   la forma del control sea la de un select. No es incoherente: "priorizar"
+   es exactamente lo que hace una cascada.
+
+### Por qué
+
+* **El grupo de 4 botones pesaba más que el contenido.** La salvia sólida es
+  la convención de *selección* del sistema (chip activo, filtro) y el control
+  no selecciona nada: el conjunto de locales no cambia, sólo el orden. Un
+  filtro que no filtra, con la piel de una selección, arriba de la lista
+  compite con la card RECOMENDADA, que es la protagonista.
+* **La forma prometía exclusividad y el motor hacía otra cosa.** Un grupo
+  excluyente lee "elegí uno y ése es el único"; elegir `Precio` no ordenaba
+  por precio sino por precio-desempate-por-rating. El control no decía lo que
+  hacía. El menú con el método en la etiqueta lo dice.
+* **Es el patrón dominante** (Amazon, Google Maps, Booking, VA.gov `va-sort`,
+  Ontario Design System) y el que menos lugar ocupa: un control quieto en vez
+  de una fila de botones. Además abre la puerta a etiquetas largas, que en un
+  grupo de botones no entran.
+* **"Favoritos" no es un criterio de orden**: es pertenencia. No es un error
+  de la cascada (sí lo es de la etiqueta), y por eso su etiqueta dice
+  "(primero)": no es un orden, es "mis favoritos primero".
+* **La decisión anterior (2026-10-23) no se reverses, se corrige**: el
+  `ButtonGroup` del asset 253 ya estaba en el sistema y la cascada ya estaba
+  decidida; lo que estaba mal era la *forma* del control y el *copy* de las
+  opciones.
+
+### Lo que se encontró implementándolo
+
+* **`Menu.RadioItem` no cierra el menú al elegir**: la primitiva lo tiene en
+  `closeOnClick: false`, porque piensa en un grupo de opciones donde se
+  cambia el valor varias veces seguidas. Un control de orden es un select:
+  elegir cierra. `MenuSelect` controla el estado `open` y cierra en el
+  `onValueChange` (y también en el clic, para el caso de elegir la opción que
+  ya estaba elegida, donde el valor no cambia).
+* **El foco abría en el primer item, no en el elegido.** La primitiva no
+  tiene la opción; el port sí (`autoFocusItem (selectedMenu)`). Se enfoca a
+  mano al abrir. Sin esto, abrir con el teclado y tocar Enter elegía la
+  primera opción y pisaba el orden vigente.
+* **La semántica de elección única la da `Menu.RadioGroup`/`Menu.RadioItem`**
+  (`role="menuitemradio"` + `aria-checked`), que el `role="menuitem"` del
+  port no puede llevar. El atributo `data-checked` es el que usa la piel
+  (elige el tinte del elegido).
+* **`Menu.RadioItem` deja el foco en el item** al elegir; el `closeOnClick`
+  del port no aplica a un radio. Es el comportamiento que espera un usuario
+  de un menú de radio: elegir y seguir.
+
+### Segunda vuelta del mismo día: el tamaño, la piel y la animación
+
+**Fecha:** 2026-11-14 (segunda vuelta, mismo día)
+
+1. **Las filas son las del SELECT del port (315), no las del menú (704).** El
+   desplegable de un control de un solo valor en el port es un select, y sus
+   filas miden 14px / 34px de alto con radio 6px (el `--radius-xs` que el
+   sistema reserva para el ítem de menú). Con las del menú (16px / 36px) el
+   desplegable se veía grande y pesado.
+2. **El papel del desplegable también es el del select**: padding 4px y radio
+   `--radius-md` (10px, el radio del select en el port). Antes era el del
+   menú: padding 8px y radio 8px.
+3. **Las filas van pegadas** (sin los 4px de separación del port): con
+   etiquetas largas esos 4px abrían huecos y el desplegable quedaba más alto
+   de lo que la información pide.
+4. **La piel del elegido es salvia, no gris.** El `alpha(primary, 8%)` del
+   port, que en Groasis es salvia: el port marca el elegido con su primary
+   (un gris-azul) al 8% y el peso 500; la transposición de piel lo deja
+   **salvia al 8%** (`--sage-100`) + peso 500. Con el puntero o el teclado
+   encima, se **oscurece** (`--sage-200`) — el port lo aclara, y con eso el
+   "elegido" deja de distinguirse.
+5. **El teclado encima de una fila que no es la elegida usa la capa de foco
+   del sistema** (24% sobre la superficie), no la del puntero: la del puntero
+   (`sage-50`) es demasiado tenue para un indicador de foco (WCAG 2.4.7).
+6. **La animación: el Grow del port (704/705), desde el botón.** El papel
+   entra con `scale(0.75, 0.5625)` y opacidad 0, y el `transform-origin` está
+   en **la esquina del papel más cercana al botón** (decisión del usuario,
+   2026-11-14: "de arriba a la derecha" — el inferior del port lo hacía salir
+   de abajo): con el papel debajo del botón, la esquina cercana es la
+   SUPERIOR. La opacidad dura más que la escala (250ms contra 200ms), como en
+   el port (MUI: la escala dura 2/3 del `autoHeightDuration`). El origen se
+   calcula por la posición (`data-side`/`data-align` los pone la primitiva en
+   el positioner), así que sirve para cualquier anclaje.
+   Con `prefers-reduced-motion` no hay animación: el interruptor global
+   (`globals.css`) mata la transición.
+
+**Por qué el Grow y no un fade pelado:** es lo que pide el port, y el
+`transform-origin` en el botón es lo que hace que el desplegable *salga de
+ahí* en vez de aparecer en el aire. Con un fade sin escala, el papel aparece
+en el medio y no se lo relaciona con el control que lo abrió.
+
+**Segunda parte del mismo día (reclamo del usuario):** el desplegable era
+muy grande y las filas **no tenían el mismo tamaño que el control cerrado**
+(13px en el trigger, 14px en la lista). Las filas pasaron a 13px/20px con
+padding 4px 8px — **las mismas medidas del botón**: al abrir, el texto no
+cambia de tamaño y las filas tienen el alto del control (28px). El
+desplegable quedó en **144×120** (venía de 180×160). Línea:
+`menu-paper--opciones .text-field__menu-item { font-size: 13px;
+line-height: 20px; padding: 4px 8px }`.
+
+**Consecuencias:**
+
+* El desplegable pasó de **180×160 a 153×144** y el texto de 16px a 14px.
+* La animación vive en `.menu-paper`, o sea que también la hereda el `Menu`
+  de acciones (que es la primitiva de reserva de Fase 1): es el mismo Grow
+  del port.
+* Verificado en navegador (Edge/CDP): el papel entra y sale desde el botón
+  (frames capturados), el teclado completo, el ratón completo, y con
+  `prefers-reduced-motion` la transición es 0s.
+
+### Consecuencias
+
+* La barra queda: `9 locales` · `Priorizar por: Rating (más alto) ▾`. El
+  trigger es un botón de texto en salvia (`--sage-600`), 13px/500, radio 8px,
+  con el chevron del select del port (315) que gira al abrir. El anillo de
+  foco se recupera (`.button-base:focus-visible` lo saca: el port lo
+  reemplaza por el ripple) — mismo patrón que el paso del spinbox.
+* El `role="status"` de la lista ahora anuncia **el orden vigente** además
+  de cuántos se muestran: cambiar el orden reordena la lista en el sitio y,
+  sin el anuncio, un lector de pantalla no se entera.
+* `ButtonGroup` sigue en el sistema: lo usan el `Cuándo` (Día y Franja) y los
+  facets. No queda huérfano.
+* Verificado en navegador (Edge/CDP): el menú abre, marca el elegido, cierra
+  al elegir y devuelve el foco al trigger; el teclado (Enter abre, flechas
+  mueven, Enter elige, Escape cierra, Tab sigue) y el anillo de foco; en
+  desktop (1440) y mobile (390).
+
+
+## Decisión: el CTA de la card va siempre al borde derecho (2026-11-16)
+
+**Fecha:** 2026-11-16 (reclamo del usuario, ronda M3)
+
+### Qué se decidió
+
+**El botón `Reservar` está siempre al borde derecho de la card**, con precio o
+sin precio. La regla es del usuario, en respuesta a la captura de las cards de
+*Seguir explorando*, donde el CTA quedaba pegado al borde izquierdo.
+
+### Por qué estaba mal (el diagnóstico)
+
+La fila de acción (`.tenant-card__fila--accion`) usaba `justify-content:
+space-between` con dos hijos: el precio y el CTA. **El precio es opcional**:
+el mock sólo puede sumar los servicios elegidos que el local **ofrece**, así
+que un local que no ofrece ninguno de los elegidos queda sin precio — y es
+exactamente el caso de las cards *Seguir explorando* (y de las parciales sin
+coincidencia). Con un solo hijo, `space-between` no reparte espacio: lo deja
+en el **principio** de la fila. El botón se iba al borde izquierdo.
+
+Medido (Edge/CDP, 1440px, `?servicios=2,4`): con el CSS anterior, las dos
+cards sin precio tenían **352px de hueco** a la derecha del botón (o sea,
+pegadas a la izquierda); las siete con precio, 0.
+
+### El arreglo
+
+* La fila empuja al final (`justify-content: flex-end`).
+* El **precio** es el que se separa con `margin-right: auto`.
+
+Así la posición del CTA no depende de que exista el precio: con precio, el
+precio queda a la izquierda y el CTA a la derecha; sin precio, el CTA sigue a
+la derecha. Es el mismo patrón que el resto de la card (el nombre a la
+izquierda, el estado al lado).
+
+### Consecuencias
+
+* **El precio ausente se deja EN BLANCO** (decisión del usuario, 2026-11-16):
+  se evaluó un microtexto "Precio a consultar" y no se puso — la fila queda
+  con el CTA solo y el espacio vacío. No es un dato que falte: es que el local
+  no ofrece ninguno de los servicios elegidos, y eso **ya lo dicen los chips**
+  (los elegidos salen apagados). Lo que no se hace: inventar un precio o
+  llenarlo con un texto que el usuario iba a leer como si fuera un dato.
+* En **mobile (<768px)** no cambia nada: la fila se apila, el precio arriba y
+  el CTA abajo a lo ancho (medido a 390px: el botón mide 222px, el ancho de la
+  fila, y su borde derecho coincide con el de la fila).
+* El `margin-top: auto` (el CTA anclado al borde inferior de la card) queda
+  como estaba.
+* No hay cambio de copy ni de markup: sólo CSS (`src/app/port.css`).
+
+## Decisión: la densidad de la card se queda como está (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, ronda M3)
+
+### Qué se decidió
+
+**La card no se compacta.** Se queda en **168px** de alto (padding 14, gaps 12
+entre bloques, CTA `medium` de 36px). La lista de 9 locales mide **1830px**: con
+una ventana de 900px entran ~4 cards por pantalla.
+
+### Por qué
+
+* **Medido** (Edge/CDP, 1440px): card 168 × 640 · foto a sangre 176 × 168 ·
+  cuerpo con padding 14 y gap 12 · filas: título 26 · estado 18 · chips 24 ·
+  acción 36 (= el botón). 28 de padding + 36 de gaps + 104 de filas = 168.
+* **Compactar** (gaps 12→8, padding 14→12, CTA `medium`→`small`) daba 146px
+  (-27% de scroll) sin perder un dato, pero la card deja de respirar — y **el
+  aire es lo que la hace una *pieza*** (ronda A: radio 16, sombra de dos capas,
+  sin borde).
+* **Dos niveles** (la RECOMENDADA grande + filas compactas para el resto) daba
+  ~1000px, pero **rompe una regla ya cerrada** ("las cards son consistentes
+  entre sí; lo que las diferencia son variables, no animaciones distintas por
+  card") y la foto a sangre deja de tener sentido en una fila de 96.
+* **El problema real es otro:** la pantalla izquierda está vacía porque el mapa
+  es un placeholder (M4). Con el mapa real, los 9 locales se ven de un vistazo
+  y la densidad deja de molestar sola.
+* El usuario, después de ver las medidas: *"dejémoslo como está, me gusta"*.
+
+### Consecuencias
+
+* La card no se toca en M4 ni en la ronda de densidad: **168px es el estándar**.
+* **Pendiente nuevo (el usuario, 2026-11-16):** ver **cuántas cards/locales se
+  cargan antes de tocar "cargar más"**. Hoy el corte es de 10
+  (`SEARCH_PAGE_SIZE`) pero el mock tiene **9** locales → el botón *nunca*
+  aparece. La decisión de página es de la query real de Fase 2 (`limit` 1-10,
+  cursor). Borrador en `drafts.md` §4.
+* La fila de acción sin precio se deja **en blanco** (decisión del usuario,
+  2026-11-16): sin microtexto "Precio a consultar". Ver la decisión del CTA
+  (2026-11-16) más abajo.
+
+## Decisión: la tanda de la lista es de 10 locales (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, ronda M3)
+
+### Qué se decidió
+
+**Cada tanda de la lista son 10 locales.** El `limit` del contrato de búsqueda
+(`1-10`, default 10) y el corte del cliente (`SEARCH_PAGE_SIZE = 10`) dicen lo
+mismo.
+
+### Lo que hay que saber (el estado real, medido)
+
+**El corte de hoy es POR BLOQUE, no sobre la lista entera.** En el Explorer,
+`b.cards.slice(0, mostradas)` recorta cada bloque por separado: se muestran
+hasta 10 de *cada* nivel de encaje. Consecuencias:
+
+* La barra puede decir "30 locales" y no haber botón: el corte nunca pasa de
+  10 **por bloque**, no de 10 en total.
+* El `role="status"` ("Mostrando N de M") sigue siendo coherente con lo que
+  se ve, porque cuenta las cards de todos los bloques.
+* El mock tiene **9 locales en un balance deliberado 3/3/3** (3 verdes, 3
+  amarillos, 3 grises) → ningún bloque pasa de 10 → **el botón `Mostrar más`
+  nunca aparece**. Ni siquiera creciendo el mock: haría falta un bloque con
+  más de 10 locales del mismo nivel (unos 11 verdes más).
+
+### Lo que falta para que "10" sea verdad
+
+1. **El corte tiene que pasar a ser sobre la lista entera** (10, 20, 30…),
+   que es lo que hará la query real con cursor (Fase 2): el servidor corta la
+   lista, no cada bloque. Los bloques que quedan vacíos no se pintan.
+2. **Datos para verlo**: hacen falta más de 10 locales en un mismo bloque. Es
+   data del mock (el terreno del Developer) y cambia el aspecto de todas las
+   pantallas y los "9 locales" de la documentación.
+
+### Por qué no va en esta rama
+
+El punto 1 encaja mejor con la query real delante (Fase 2): el cursor ya
+corta la lista entera, y el corte del cliente tiene que decir lo mismo —
+hacerlo ahora y volver a hacerlo en Fase 2 es trabajo duplicado. El punto 2
+es un cambio grande de datos que además mueve cada captura de la
+documentación. Esta rama ya está lista para pasar por el reviewer: mezclarle
+paginación ahora la mete con lo que ya se revisó.
+
+---
+
+## Decisión: la hora del producto es la de La Plata, en un solo lugar (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, review `feature/explorer-cards-m3`, D-1)
+
+### Qué se decidió
+
+1. **Zona horaria canónica: `America/Argentina/Buenos_Aires`** (IANA) para
+   todo el producto en Fase 1. Los locales son de La Plata: el estado
+   "Abierto/Cerrado" y la respuesta del horario (`cierra 19:30` /
+   `abre mañana 09:00`) se calculan **siempre** con esa zona, sin importar la
+   del host (en deploy, el server corre en UTC) ni la del visitante. Es la
+   zona **de referencia** del producto, no una afirmación de que todas las
+   piezas ya la usen: lo que sigue leyendo el reloj del host está declarado
+   abajo («Deuda declarada»).
+2. **Una sola proyección de zona, explícita.** `ahoraEnLaPlata(instante?: Date)`
+   vive en `src/lib/dates.ts` (vocabulario de fechas/horas, sin dependencias
+   de runtime, D-4) y devuelve el día del dominio (`DayOfWeek`) y los minutos
+   desde medianoche **en La Plata**. Es el **único lugar que proyecta zona** y
+   el **único reloj del estado y del horario de la card**: `estadoAhora` y
+   `respuestaHorario` lo reciben como argumento y no tienen reloj propio (sin
+   `ahora = new Date()` por defecto). Ningún componente del estado de la card
+   llama `new Date()` en render. **No es el único lector de reloj del
+   producto**: `todayStr` y `weekdaysInRange` siguen leyendo el del host (ver
+   «Deuda declarada»).
+3. **La zona por local no se implementa todavía.** La TZ de cada `location`
+   del tenant queda para Fase 2, cuando el DTO pueda traerla (o el estado ya
+   resuelto). `ahoraEnLaPlata` es el punto de cambio previsto: se reemplaza
+   por la zona del local sin tocar la card ni el contrato de la UI.
+
+### Por qué
+
+* **La hora del visitante no es información del local.** Hoy `estadoAhora`
+  usa el reloj de donde corre el código: en el server, el del host (UTC en
+  Vercel); en cliente, el del visitante. Un local de La Plata cerrado a las
+  19:30 aparece con estado incorrecto durante ~6 h por día en deploy, un
+  visitante de otra zona ve su propia hora aplicada al local, y SSR (UTC) no
+  coincide con la hidratación (la del visitante) → *hydration mismatch* en
+  cada carga. En local no se ve porque todo corre en ART.
+* **`Intl` con zona IANA ya resuelve el problema sin dependencias.** No hace
+  falta una librería de fechas ni guardar offsets: la zona IANA incluye el
+  historial de cambios de huso (incluida cualquier vuelta del DST), que un
+  offset fijo no.
+* **Fase 1 no necesita TZ por local y agregarla ahora sería prematura.** Hoy
+  todos los locales son de La Plata; la TZ por `location` es real pero llega
+  con el multitenancy de datos de Fase 2. La decisión fija el huso y deja el
+  borde preparado, sin construir la generalidad antes de tiempo.
+
+### Consecuencias
+
+* `estadoAhora` y `respuestaHorario` pasan a ser funciones **puras de su
+  entrada** (día/minutos explícitos): se pueden probar con un instante fijo y
+  con cualquier TZ del proceso — es la evidencia que pide F-01 y el terreno de
+  F-16.
+* En el estado y el horario de la card, servidor y cliente calculan con la
+  misma zona: desaparece el *mismatch* de hidratación y el estado deja de
+  depender de dónde está el visitante.
+* Fase 2: el DTO trae la TZ del local (o el estado ya resuelto) y se cambia
+  sólo el helper; la card, la chapa y los textos quedan igual.
+* F-01 (implementación) y F-16 (tests) quedan desbloqueados con esta decisión;
+  **no se escribe código acá** — la implementación es de Frontend. `lib/dates.ts`
+  lo crea la primera implementación que lo necesite (F-01); F-19 le suma el
+  vocabulario de días y la conversión de minutos.
+
+### Deuda declarada (fuera de esta rama)
+
+`todayStr()` (`src/lib/hero-params.ts`) y `weekdaysInRange()`
+(`src/lib/mock/search.ts`) **siguen leyendo el reloj del host**: ya estaban así
+en `main`, no son una regresión de esta rama. En el deploy, con el server en
+UTC, el preset "Hoy", el calendario y el rango de días quedan corridos hasta
+~3 h por día (de 21:00 a 24:00 ART el día UTC ya es el siguiente).
+`search-input.test.ts` arma sus casos con `todayStr()`, así que también hereda
+esa dependencia del entorno. El arreglo es de Fase 2, con `ahoraEnLaPlata()`
+como única fuente: `todayStr` deriva la fecha de `ahoraEnLaPlata()` y
+`weekdaysInRange` usa `ahoraEnLaPlata().dia` (hoy la proyección devuelve día
+de semana y minutos; Fase 2 le suma la fecha `yyyy-mm-dd`, o una variante, para
+que `todayStr` deje de leer el reloj del host). Hasta entonces, el alcance de
+esta decisión es el estado y el horario de la card; el resto del producto tiene
+la zona fijada como regla, pero no migrada.
+
+---
+
+## Decisión: `lib/types/` es el contrato del dominio — tipos + vocabulario puro, sin dependencias (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión de Architect, review `feature/explorer-cards-m3`, D-4)
+
+### Qué se decidió
+
+Se **enmienda §1.4.2** de `docs/code-quality.md` (la redacción la hace
+workflow-architect en F-26, **citando esta decisión**; no con una
+interpretación propia) para que `src/lib/types/<dominio>.ts` deje de definirse
+como "sólo tipos" y pase a ser el **módulo de contrato del dominio**. Admite
+tres categorías y una prohibición:
+
+**Admite:**
+
+1. **Tipos e interfaces** compartidos por ≥2 capas.
+2. **Vocabulario cerrado**: constantes `as const` que definen uniones (p. ej.
+   `SEARCH_PRIORITIES` → `SearchPriority`), su default y los mapas de
+   etiquetas.
+3. **Lógica pura sobre ese vocabulario**: derivación y ordenamiento (p. ej.
+   `reordenarPrioridades`, `sortWithinBlock`, `compareByKey`) y **constantes de
+   contrato del dominio** (p. ej. `SEARCH_PAGE_SIZE`).
+
+**Prohíbe cualquier import de runtime**: Zod, mock, React, Next, Prisma,
+`node:*` u otro módulo de `src/lib`. Sólo se admiten `import type` (el
+compilador los borra). Prueba de bolsillo: el módulo tiene que poder importarse
+desde un Server Component **y** desde un componente cliente sin arrastrar nada
+al bundle.
+
+**No es la bolsa de utilidades.** Cada cosa tiene su hogar, y no se mezclan:
+
+| Qué | Dónde |
+|---|---|
+| Utilidades transversales (`cn`, `keepFocusOnMouseDown`, …) | `lib/utils.ts` |
+| Formateadores de presentación (`formatPrecio`, `formatHora`, …) | `lib/format.ts` |
+| Vocabulario y aritmética de fechas/horas (días de la semana, `hh:mm` → minutos, `ahoraEnLaPlata`) | `lib/dates.ts` |
+
+**Consecuencia de implementación (la hace Frontend, no Architect):**
+
+* **No se crea `lib/search-order.ts`**: el orden de la búsqueda se queda en
+  `lib/types/search.ts`.
+* **F-08:** `SEARCH_PAGE_SIZE` se define en `lib/types/search.ts` y
+  `validators/search.ts` la importa de ahí (Zod deja de viajar al cliente por
+  un entero).
+* **F-19:** los días de la semana y la conversión `hh:mm` → minutos se
+  consolidan en `lib/dates.ts`; `mock/search.ts`, `explorer-model.ts` y
+  `hero-params.ts` importan de ahí. `lib/types/search.ts` **no** hospeda
+  vocabulario de fechas.
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. Enmendar §1.4.2** ("tipos + vocabulario puro sin dependencias") | **Elegida.** Un solo hogar por dominio, cero duplicado, cero movimiento de código. |
+| B. Mover el runtime a `lib/search-order.ts` | Descartada. `SearchPriority` deriva de `SEARCH_PRIORITIES`: con el valor en un módulo y el tipo en otro, hay que elegir entre que `types/` importe un módulo de runtime (invirtiendo la dirección de dependencias) o repetir la unión a mano (el *drift* que §1.4.2 existe para evitar). Además no resuelve F-08 (la página no es "orden") ni F-19 (las fechas no son "orden"). |
+| C. Renombrar el módulo a `lib/search.ts` | Descartada. Mismo contenido con otro nombre, pero obliga a tocar todos los imports y deja dos nombres para el mismo dominio mientras dure la migración. No cambia ninguna garantía. |
+
+### Por qué
+
+* **La regla vieja era la que estaba mal, no el archivo.** La definición
+  "sólo tipos" nunca se cumplió ni se podía cumplir: un vocabulario cerrado
+  necesita runtime para definir su unión (`as const` + `typeof`). Fingir que
+  el archivo viola el estándar enseña a ignorarlo; corregir el estándar deja
+  una regla citable.
+* **La razón de fondo sigue vigente.** `sortWithinBlock` vive ahí para que el
+  Explorer lo importe en cliente **sin** arrastrar el mock (cifra a re-medir al
+  cerrar; ver `drafts.md`, F-05). Moverlo de archivo no cambia eso: sólo agrega
+  un módulo para lo mismo.
+* **Sin la prohibición, "lógica pura" sería una puerta abierta.** Por eso la
+  decisión acota las tres categorías, exige cero imports de runtime y deriva
+  explícitamente utils, format y dates a su propio hogar.
+
+### Consecuencias
+
+* §1.4.2 deja de ser una promesa incumplible; F-26 la redacta con esta regla
+  y el reviewer puede verificar el cumplimiento de forma objetiva (si el
+  módulo importa algo de runtime, no va ahí).
+* F-08 y F-19 quedan **desbloqueados con destino único**; F-24 se cierra con
+  esta decisión (lo único pendiente es la edición del estándar en F-26).
+* Riesgo controlado: la categoría "lógica pura" puede crecer. El freno es la
+  lista cerrada de tres categorías, los hogares alternativos de la tabla y la
+  revisión de cada cambio.
+* No hay cambio de comportamiento: la implementación es de Frontend en F-08 y
+  F-19; Architect sólo decidió y registró.
+
+---
+
+## Decisión: "Buscar local" es un localizador, no un filtro (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, review `feature/explorer-cards-m3`, D-2)
+
+### Qué se decidió
+
+1. **"Buscar local" busca un local por nombre; no filtra la lista.** La sección
+   queda como búsqueda con `soloEleccion`: sólo un nombre real de la lista se
+   acepta (lo tipeado que no está en las sugerencias se descarta). Al
+   aplicarlo, la lista **deja ese local a la vista** —scroll hasta su card y un
+   velo que oscurece el resto de la zona y se va solo a los ~1,2 s— y el
+   **resultado NO cambia**: el local se busca entre los resultados ya
+   filtrados, y si los filtros vigentes lo dejaron afuera, no hay foco (no hay
+   nada que mostrar).
+2. **El localizador no se comporta como filtro.** No genera chip, no lleva
+   escoba y no enciende el punto de estado de la sección (el punto existe,
+   apagado: no hay nada aplicado que limpiar). El "Limpiar filtros" del estado
+   vacío **no lo borra**: limpia los filtros reales y conserva el local, que es
+   lo que mantiene el lookup y el foco.
+3. **Viaja como `local` en la URL.** Es contrato de la UI (parseo y
+   serialización en `hero-params`): sobrevive a un refresh y a la hidratación,
+   y **no entra en la búsqueda** del server (no viaja en `SearchInput`). En
+   Fase 2 el salto pasa a ser por id del local; hoy es por nombre.
+
+### Por qué
+
+* **La lista no se mueve: no hay nada que "aplicar".** El usuario ya ve los
+  resultados de sus filtros; lo que pide el campo es "llevame a ese local", no
+  "escondé el resto". Un control que no cambia el resultado no debe
+  presentarse como filtro: el chip prometía un filtrado que nunca ocurría y la
+  escoba invitaba a "quitar" algo que no estaba aplicado.
+* **El lookup sí sirve y no se pierde.** El salto rápido a un local conocido
+  es la razón de la sección (`screens.md`, panel de filtros), así que se
+  conserva y se le da la semántica correcta en vez de eliminarla.
+* **El velo es feedback, no estado.** Se enciende una vez por búsqueda y se
+  apaga solo con su animación; después la card es una card más. No queda un
+  "local seleccionado" persistente que haya que limpiar.
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. Dejarlo como localizador** (lo que ya hacía y dice `screens.md`) | **Elegida.** Es lo que el control hace de verdad: scroll + velo, resultado intacto. |
+| B. Convertirlo en filtro real (chip, escoba y punto de estado) | Descartada. La lista no se movía y el chip prometía un filtro aplicado que no existía; además un filtro por nombre exacto deja una sola card y no aporta al explorar. |
+| C. Sacar la sección | Descartada. Se pierde el lookup (ir directo a un local conocido), que es lo único que el campo aporta. |
+
+### Consecuencias
+
+* "Buscar local" queda fuera del vocabulario de filtros: no genera chip, no
+  entra en `use-filtros-activos` y no lo toca "Limpiar filtros" (el camino de
+  recuperación del estado vacío lo conserva a propósito).
+* El foco es una animación de una sola vez, no un estado seleccionado: no hay
+  que limpiarlo ni deseleccionarlo, y no se re-dispara con cada re-render de
+  la página.
+* La semántica queda escrita acá y en `screens.md`; el código la sigue en
+  `UbicacionFacet` (búsqueda con `soloEleccion`), `Explorer` (scroll + velo) y
+  `hero-params` (`local` en la URL).
+
+---
+
+## Decisión: el CTA "Reservar" va deshabilitado con el motivo visible hasta M5 (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, review `feature/explorer-cards-m3`, D-3)
+
+### Qué se decidió
+
+1. **`Reservar` va `disabled`** en la card, con el motivo a la
+   vista junto al botón: "La reserva se habilita cuando el local esté
+   conectado". La nota es también la descripción accesible del botón
+   (`aria-describedby`): en un control deshabilitado el `title` no aparece
+   porque no recibe puntero.
+2. **Sin barrido ámbar** mientras no exista el popup de reserva: el feedback
+   de hover/foco del CTA no se pinta en la card hasta M5.
+3. **La prop `onReservar` se retira** hasta entonces. La card no expone una
+   acción de reserva que no puede cumplir; el popup (M5) la vuelve a
+   introducir junto con el handler real.
+
+### Por qué
+
+* **Un CTA habilitado que no hace nada parece roto.** La reserva es la acción
+  central del producto: presentarla activa y no responder hace dudar del
+  sistema, no del estado del local. Deshabilitada con el motivo visible
+  comunica lo mismo ("acá todavía no se puede reservar") sin frustrar.
+* **El motivo tiene que estar a la vista.** Un `disabled` sin explicación deja
+  al usuario adivinando; la nota pegada al botón dice por qué y hasta cuándo.
+* **El barrido promete lo que el botón no puede hacer.** El barrido ámbar es
+  el feedback de un CTA accionable; mantenerlo sobre un botón deshabilitado
+  sugiere que se puede tocar. Se retira hasta que exista la acción.
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. `disabled` con motivo visible** | **Elegida.** Dice la verdad (todavía no hay reserva) y conserva la pieza en su lugar sin prometer una acción inexistente. |
+| B. Placeholder que no hace nada (habilitado, con onClick vacío o un "próximamente") | Descartada. Hace parecer rota la acción central y agrega UI provisoria que después hay que desarmar. |
+| C. Dejarlo habilitado e inerte, sin más | Descartada. Mismo problema que B, sin siquiera una explicación. |
+
+### Consecuencias
+
+* **Hasta M5 la card no tiene ningún CTA habilitado**: el único interactivo es
+  el favorito. Es el estado aceptado de M3, no un pendiente olvidado.
+* `onReservar` no existe en el contrato de la card; M5 la agrega junto con el
+  popup. Hasta entonces no queda código muerto esperando un handler.
+* La descripción de la card en `screens.md` quedó desactualizada por esta
+  decisión y **ya se corrigió en F-31** (2026-11-16), junto con el CSS de la
+  nota.
+
+---
+
+## Decisión: `port.css` tiene frontera PORT/PRODUCTO y una escala única de breakpoints (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión de workflow-architect, review `feature/explorer-cards-m3`, D-5; registro de Architect en F-38)
+
+### Qué se decidió
+
+`src/app/port.css` deja de ser una hoja sin frontera. Mezcla **arte exportado** de
+`showcase-port` con la **piel escrita a mano** del producto, no tenía escala de cortes
+ni criterio para sus clases y su estado. La decisión fija cuatro cosas —la **frontera**
+entre lo portado y lo propio, una **escala única** de breakpoints, la **política de
+clases** y la **convención de estado**— y se registra acá porque el estándar exige que
+sus excepciones vivan en este archivo. El texto normativo citable (tabla de bloques,
+definición de `SOURCE` y lista de excepciones) está en `docs/code-quality.md` §8.4:
+esta entrada es la decisión y su fundamento, no una segunda redacción de la regla.
+
+1. **Frontera PORT/PRODUCTO.** El archivo se organiza en tres clases de bloque, cada
+   una con apertura y cierre marcados: `SHIM` (puente de tokens del port), `PORT —
+   <hoja>` (arte exportado de `showcase-port`, hoja intacta, regenerado por
+   `export-component.ps1`) y `PRODUCTO` (estructura y piel de Groasis, escrita a mano,
+   **bloque único al final** y subdividido por áreas). El archivo abre con un índice de
+   bloques y rangos. El contenido no cruza la frontera en ninguna dirección: nada de
+   producto dentro de un bloque PORT, nada de arte del export dentro de PRODUCTO. El
+   orden físico (PORT primero, PRODUCTO al final) hace que un re-export agregue a su
+   hoja y no pueda pisar producto.
+2. **`SOURCE` mide el bloque, no la hoja (enmienda de F-36).** La cabecera de cada
+   bloque PORT declara `SOURCE: <archivo>, <N> líneas`, con **N = líneas reales del
+   bloque en `port.css`** (del marcador de apertura al de cierre: el mismo rango que
+   publica el índice). Queda derogada la glosa "lo que mide la hoja": el bloque es la
+   única medida chequeable en CI, porque `showcase-port/` vive fuera del repo y el
+   guardrail mide con los propios marcadores. El conteo de la hoja original es metadata
+   del export y va en su `MANIFEST`.
+3. **Escala: dos cortes, `768` y `1024`, mobile-first.** `@media (min-width: 768px)` y
+   `(min-width: 1024px)`; el móvil es la base y el desktop el escalón. Prohibido el
+   estilo off-by-one (`max-width: 767px`) y mezclar direcciones para el mismo corte.
+   Las media features de capacidad/estado (`print`, `hover:*`, `pointer:*`,
+   `prefers-reduced-motion*`) no son breakpoints y siempre se permiten. Los bloques
+   PORT conservan la escala de su hoja original: el 600/900 del port no se "corrige" a
+   mano (regla port-primero). La escala es exigible al CSS nuevo y al bloque PRODUCTO;
+   lo existente migra cuando cada pieza se reescribe, no de golpe.
+4. **Excepción registrada: `1280`.** Es el único corte admitido fuera de la escala y
+   dura mientras dure su fundamento, no por costumbre. No es una tercera franja
+   responsive: es un cambio de **densidad del header y su panel** cuando el contenido
+   llega al tope de 1280px de la fila del header (el `max-width: 1280px` de
+   `.site-header__row`, discutido en la decisión del panel a ancho completo,
+   2026-10-05 — son cosas distintas: aquel es un ancho máximo de contenido, esta
+   excepción es el `@media (min-width: 1280px)` que reorganiza al alcanzarlo). Por
+   encima del tope la fila se suelta a todo el ancho y alinea sus extremos contra él,
+   la quick-bar se centra sobre la columna del medio y la grilla de facetas del panel
+   pasa de 2 a 3 columnas.
+5. **Colores: tokens en PRODUCTO, literales sólo en PORT.** El bloque PRODUCTO consume
+   `var(--…)`; `#hex`/`rgba` crudos son legítimos únicamente dentro de un bloque PORT
+   (arte exportado). Color nuevo → token en `design-system/groasis/tokens.css` +
+   `globals.css` (§1.4.4).
+6. **Clases muertas.** El bloque PRODUCTO no conserva clases sin referencia en `src/`.
+   Las de los bloques PORT no se depuran a mano: son material generado y se actualizan
+   re-exportando o en la tarea de deuda del port. El andamiaje de demo del export
+   (`.ac-demo--*`, `.demo-*`) es material del port y no vuelve al bloque PRODUCTO.
+7. **Estado con `data-*`, no con `is-*` nuevas.** El código nuevo marca estado con
+   atributos (`data-state`, `data-orientation`, …); las clases `is-*` existentes migran
+   cuando cada pieza se reescribe. Un estado no se duplica en una clase.
+8. **Espejo JS de la escala.** Un corte usado en `matchMedia` sale de una constante
+   nombrada (`ui-constants.ts`), nunca de un string literal repetido (§1.4.5): la
+   escala tiene una sola fuente también del lado del JS.
+
+**Registro de excepciones** (§8.4 exige que estén acá y las lista en el estándar):
+
+| Excepción | Selectores del bloque PRODUCTO | Por qué |
+|---|---|---|
+| `1280` | quick-bar del header (`.site-header__quick`) y grilla de facetas del panel (`.filter-panel__facets`) | densidad del header y su panel al alcanzar el tope de contenido de 1280px; no es una franja de layout |
+
+Es la única excepción vigente. Cualquier otro corte fuera de `768`/`1024` necesita su
+`@media` **y** su fila en esta tabla antes de entrar al estándar: la excepción se
+declara, no se deduce del archivo.
+
+### Por qué
+
+* **La hoja no tenía una regla, tenía once.** Medido al resolver (2026-11-16),
+  `port.css` convivía con once anchos —420, 480, 560, 600, 640, 767, 768, 900, 1023,
+  1024 y 1280—, con pares off-by-one (`max-width: 767px` ↔ `min-width: 768px`,
+  `max-width: 1023px` ↔ `min-width: 1024px`) y el 600 usado en las dos direcciones.
+  Sin una escala cerrada, cada pieza nueva elige su ancho y el archivo vuelve a
+  derivar. El plan responsive del producto ya estaba definido en tres franjas
+  (`<768` / `768–1023` / `≥1024`, en la decisión de la pantalla principal): la escala
+  sólo lo vuelve exigible y fija una sola dirección.
+* **La frontera no existía y por eso no se podía verificar.** Arte exportado y piel
+  propia estaban entreverados: al resolver se midieron 15 secciones de producto dentro
+  del bloque PORT de `autocomplete`, y un re-export podía pisar reglas escritas a mano.
+  Con marcadores e índice la frontera deja de ser una convención de lectura y pasa a
+  ser chequeable.
+* **`SOURCE` era el único contrato de la frontera y medía dos cosas.** Declaraba líneas
+  de la hoja y delimitaba el bloque en `port.css`; con la hoja fuera del repo el número
+  no se podía comprobar y el marcador volvía a mentir (F-36). Medir el bloque es la
+  única lectura que el CI puede verificar; el conteo de la hoja tiene su lugar natural
+  en el manifiesto del export.
+* **`1280` no es un breakpoint de layout, es un umbral de densidad.** El contenido del
+  header tiene tope de 1280px; al alcanzarlo cambia la organización interna (quick-bar
+  centrada, facetas en 3 columnas), no la franja. Meterlo en la escala obligaría a todo
+  el producto a un tercer corte y prometería un layout que no existe.
+* **La política de clases separa lo escrito de lo generado.** En PRODUCTO, una clase
+  sin uso es deuda que se puede borrar; en PORT el archivo es una exportación, y
+  editarlo a mano lo separa de su fuente (el próximo export la resucita). El andamiaje
+  de demo es parte del arte exportado, no piel del producto.
+* **El estado como atributo tiene una sola forma.** `data-*` no compite con las clases
+  de piel ni se duplica por variante; una `is-*` nueva habría seguido creciendo en
+  paralelo a los atributos. Las existentes no se renombran de golpe: migran con cada
+  pieza.
+* **Una regla, un hogar.** La regla citable vive en §8.4; acá quedan la decisión, el
+  fundamento y el registro de excepciones. Duplicar la redacción crearía dos verdades
+  que se desincronizan a la primera enmienda (el caso de F-36).
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. Frontera PORT/PRODUCTO con marcadores, índice y `SOURCE` medido sobre el bloque; escala 768/1024 mobile-first con excepciones registradas** | **Elegida.** Es la única forma de hacer chequeable en CI una hoja generada más piel escrita a mano, y la escala coincide con el plan responsive que el producto ya tenía. |
+| B. Sin frontera: seguir agregando al final, sin marcadores ni índice | Descartada. Es el estado que produjo el problema: producto dentro de PORT, re-export que puede pisar piel propia y ningún check posible. |
+| C. Partir el CSS en dos hojas (`port.css` + una de producto) | Descartada. No hace falta un segundo archivo para tener frontera: los marcadores ya la definen y el export apunta a una hoja. Sumaría un orden de importación y una cascada más que explicar. |
+| D. Conservar los once anchos, o corregirlos a mano uno por uno | Descartada. Los off-by-one y las direcciones mezcladas no se arreglan de a un valor: hay que fijar la escala y la dirección. Corregir el port a mano viola port-primero. |
+| E. `1280` como tercer breakpoint de la escala | Descartada. No hay un tercer layout: hay un cambio de densidad en el tope de contenido. Como breakpoint obligaría a todo el producto a un corte que no aporta. |
+| F. `N` = líneas de la hoja original, con check sólo local | Descartada. Deja el guardrail sin diente en CI, que es lo que F-36/F-27 quieren evitar: el conteo de la hoja no es verificable desde el repo. |
+| G. Depurar a mano las clases muertas de los bloques PORT | Descartada. Son material generado: el próximo export las repone y el archivo se separa de su fuente. Se resuelven re-exportando o en la deuda del port. |
+
+### Consecuencias
+
+* `port.css` queda con estructura legible y verificable: índice al inicio, bloques
+  delimitados y `SOURCE` medible. El guardrail `lint:css` (checks `(a)`–`(e)`, en
+  `scripts/check-css.mjs`) deriva 1:1 de estos puntos; su modo (`warn` → `error`) y el
+  estado de la limpieza se siguen en `progress.md` / `drafts.md`, no acá.
+* La regla es exigible **hoy al CSS nuevo y al bloque PRODUCTO**; el CSS existente migra
+  con cada pieza que se reescribe. No hay barrido automático: la deuda vigente del
+  bloque PRODUCTO se paga en su limpieza, no se convierte en excepción tácita.
+* Todo corte fuera de `768`/`1024` exige una fila en el registro de excepciones de esta
+  entrada; todo color nuevo, un token; todo estado nuevo, un atributo `data-*`. El
+  reviewer verifica las tres cosas sin interpretación.
+* Los bloques PORT no se editan para cumplir la escala: su deuda es del port y se paga
+  re-exportando. Así un re-export nunca obliga a una migración masiva del producto.
+* El índice es responsabilidad de revisión: el guardrail mide `SOURCE` y la escala, pero
+  no valida los rangos del índice. Si un bloque se mueve, el índice se actualiza en el
+  mismo cambio (y §8.4 ya prohíbe citar CSS por número de línea).
+* Desbloquea la Tanda B de la deuda CSS: F-25 (los `N` de los `SOURCE`), F-26 (§8.4
+  redactado), F-27 (guardrail), F-29 (clases muertas del PRODUCTO) y F-37 (cumplimiento
+  del bloque PRODUCTO). La implementación es de Frontend y la redacción del estándar de
+  workflow-architect; esta decisión no escribe código.

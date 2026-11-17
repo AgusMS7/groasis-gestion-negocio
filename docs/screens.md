@@ -54,10 +54,12 @@ Estos principios guían el diseño de todas las pantallas:
 │ + barra específica colapsable                   │
 ├─────────────────────────────────────────────────┤
 │ EXPLORER (protagonista)                         │
-│ Mapa (Leaflet+OSM)  │ Cards horizontal          │
-│ pins + minicards    │ Recomendada / Coincid. /  │
-│                     │ Parcial / Seguir explor.  │
-│                     │ + [Mostrar más]           │
+│ Mapa (Leaflet+OSM)  │ Cards (lista vertical)    │
+│ pins + minicards    │ barra: N locales +       │
+│ sticky · el resto   │ [Priorizar por]          │
+│                     │ Coincid. total/parcial/   │
+│                     │ Seguir explor. + [Mostrar │
+│                     │ más]                      │
 ├─────────────────────────────────────────────────┤
 │ B2B (Groasis para tu negocio) + FOOTER          │
 └─────────────────────────────────────────────────┘
@@ -113,7 +115,10 @@ ellas—, **dos secciones cada una**, sin pies de faceta:
   tope `Hasta X km` + slider). La distancia vive acá porque **necesita centro**: el renglón de
   rango está **desactivado hasta que haya una ubicación** (por texto o por GPS, que también
   pone `2 km` de radio si el usuario no eligió piso ni tope); los presets quedan vivos.
-  `Buscar local` = sugerencias por nombre.
+  `Buscar local` = sugerencias por nombre. Al buscar, la card del local queda a la
+  vista con un velo que la destaca ~1,2s y **se destaca una sola vez por
+  búsqueda**: después el uso es normal (el filtro se puede tocar y la lista se
+  puede scrollear; el velo no vuelve).
 - **`Día` + `Hora`** (columna 2): `Día` = presets `Hoy / Mañana / Esta semana / Este mes`
   + campos de dos cifras `Desde · Hasta` + **cinta de días** + calendario flotante,
   tope de 60 días. El de fin espeja el de inicio. `Hora` = presets `Mañana / Tarde / Noche`
@@ -204,28 +209,91 @@ solo replace). Las pills de la pestaña reflejan lo aplicado.
 
 ### Bloque Explorer: mapa + cards
 
+**Composición de la zona (decisión del usuario, 2026-10-21; reparto revisado el
+2026-11-13):** en desktop la zona es de **dos columnas: el mapa a la IZQUIERDA
+y la lista de cards a la derecha**. El mapa es **sticky** (alto de la ventana
+menos el header fijo) y la lista scrollea a su lado: el scroll es el de la
+página, no un scroll interno.
+
+El reparto (2026-11-13): **el mapa se lleva el resto del ancho y la columna de
+las cards lo que necesitan** — 688px = las 640 de la card + 24 de aire por
+lado. Así **no queda hueco muerto** entre el mapa y las cards (el pin↔card de
+M4 se leen de un vistazo) y el sobrante de la pantalla es mapa, que es lo que
+un mapa de contexto quiere. El mapa tiene un **piso de 420px**: por debajo, la
+columna de las cards se encoge (y con ella, el corte de chips). El bloque de
+contenido va **al centro** de su columna (24 de aire a cada lado).
+
+*Por qué el mapa a la izquierda y no a la derecha:* es el orden que ya
+definía este documento y **mantiene la coherencia con mobile**, donde el mapa
+va ARRIBA y las cards abajo — en los dos tamaños el mapa es lo primero. La
+sincronía card↔pin también se lee mejor con el pin a la izquierda de la card.
+*(Lo mayoritario en la industria es al revés —Airbnb, Yelp y Booking listan a
+la izquierda y el mapa a la derecha— pero el mapa va pegado a la columna de
+las cards por el mismo motivo: el pin y su card se leen juntos.)*
+
+**La lista de cards es VERTICAL en todos los tamaños.** La card es horizontal
+(foto a la izquierda, contenido a la derecha); lo que es vertical es la lista.
+Se descarta el carrusel horizontal de cards que figuraba antes en la tabla de
+responsive: una card horizontal no entra en un carrusel angosto y la lista
+vertical deja ver más locales por pantalla.
+
 **Mapa (diferenciador, protagonista):**
 - Stack gratuito: Leaflet + OSM. Google solo para rating en card (con atribución). Sin rating sobre pins.
 - Pins chicos. Hover/click abre minicard. `Mostrar más` carga siguiente página de cards y pinta sus pins (nunca toda la ciudad de golpe).
 - Sincronía: hover card → highlight pin; hover pin → highlight card.
 
-**Cards (horizontal + Mostrar más):**
+**Cards (lista vertical + Mostrar más):**
 - Separadas en 4 secciones con divisorio sutil (el texto aparece 4 veces, no por card):
   1. `Recomendada` (una sola, la primera de Coincidencias —o Parciales si no hay— según Priorizar; visualmente mayor).
   2. `Coincidencias` (encajan en todo).
   3. `Coincidencia parcial` (falta algo).
   4. `Seguir explorando` (alternativas para otro servicio/momento; nunca "No disponible", sin negatividad).
-- **Bloques fijos por disponibilidad, orden dentro del bloque** por `Priorizar por: Favoritos / Rating / Precio / Distancia` (default `Favoritos > Rating alto > Precio bajo > Distancia corta`) + toggle `Solo favoritas`. Ordenar no mezcla bloques: una parcial barata nunca salta sobre una completa.
+- **El divisor de sección** (2026-11-13): el rótulo con su número y, **a la
+  derecha, la línea que arranca justo después del texto** y corre hasta el
+  borde de la columna (antes iba debajo, de ancho completo). Es decorativa: el
+  nombre real de la sección lo dan el `<h3>` y el `aria-label` de la sección.
+- **La barra de resultados** (2026-11-13; **2026-11-14, sin hairline**):
+  arriba de la lista. El **total a la izquierda** (`9 locales`) y el control
+  de orden **a la derecha** (`Priorizar por:` + el menú) — el patrón de las
+  listas de resultados: el orden va arriba a la derecha, y el rótulo visible
+  alineado con el contenido que afecta (VA.gov Design System, Sort). **Sin
+  hairline abajo**: la regla la pone el divisor de sección, que está a 32px
+  (el gap de la lista) — dos reglas del mismo alfa a esa distancia eran ruido.
+  La barra se separa de la primera sección con el aire de la lista.
+- **Bloques fijos por disponibilidad, orden dentro del bloque** por el control
+  `Priorizar por:` (2026-10-23; **2026-11-14, menú de elección única**,
+  `decisions.md`): es un **menú de elección única** (asset 705 del port,
+  `ui/Menu.tsx`): el trigger muestra el valor vigente y la lista marca el
+  elegido. Las filas son las del **select** del port (315) con la medida del
+  botón (13px/20px, padding 4px 8px: al abrir, el texto no cambia de tamaño
+  y las filas tienen su mismo alto); el papel, padding 4px y radio 10px. El
+  elegido va en **salvia** (`alpha(primary, 8%)` del port, transpuesto) + peso
+  500, y se oscurece con el puntero o el teclado encima. El papel **entra y
+  sale creciendo desde el botón** (el Grow del port: `scale(0.75, 0.5625)` con
+  el origen en la esquina del papel más cercana al botón: arriba a la
+  derecha) y con movimiento reducido no hay animación. **Las etiquetas llevan el método** — `Rating (más alto)` ·
+  `Precio (más bajo)` · `Distancia (más cerca)` · `Favoritos (primero)` —: el
+  control ordena por una *cascada* (la clave elegida al frente, las otras
+  desempatan), así que un sustantivo solo promete más de lo que hace. Ordenar
+  no mezcla bloques: una parcial barata nunca salta sobre una completa. El
+  recorte duro `Solo favorita` salió de la UI en la ronda del 2026-10-23 (si
+  vuelve en otra fase, `drafts.md` §4).
+- `Mostrar más` al pie, **centrado en el bloque de las cards**. Sólo existe
+  cuando hay más: el botón apagado con "No hay más locales" ocupaba espacio y
+  anunciaba algo que no es una acción (2026-11-13); el total de la barra dice
+  dónde termina la lista, y un `role="status"` anuncia el **orden vigente** y
+  cuántos se están mostrando (cambiar el orden reordena la lista en el sitio:
+  sin el anuncio, un lector de pantalla no se entera — VA.gov `Sort`).
 - Toda card es accionable (el filtro nunca bloquea). La no ajustada muestra horario real para invitar a cambiar de opinión.
 
 **Indicador de encaje (único, mapa ≡ card):**
 - Principio UX (intocable): el nivel de encaje se comunica con un indicador en posición fija
   (esquina superior izquierda de la card, idéntico al pin del mapa), y la sección Recomendada
-  recibe un tratamiento destacado + badge. El encaje **nunca se comunica solo con color**
+  recibe un tratamiento destacado. El encaje **nunca se comunica solo con color**
   (accesibilidad): siempre hay forma y/o etiqueta además del color.
-- Forma concreta (visual, obsoleta la anterior `●/◐/○` + halo): la define `design.md`
-  (pin salvia normal, pin ámbar recomendado, pill de disponibilidad, badge "Top Pick")
-  y la aplica la Skill `groasis-design`. No se describe acá para no duplicar.
+- Forma concreta (visual, obsoletas la anterior `●/◐/○` + halo y el badge `Top Pick`): la
+  define `design.md` —el glifo del encaje más la palabra RECOMENDADA en la sección
+  Recomendada— y la aplica la Skill `groasis-design`. No se describe acá para no duplicar.
 - Un solo componente en ambos lados (mapa y card). Hover sincronizado card↔pin.
 
 ---
@@ -237,35 +305,71 @@ Regla: **Minicard = identificar + gancho. Card = decidir.** Mismos datos, distin
 ### Minicard (un solo botón, sin botones internos, sin rating)
 
 - Nombre
-- `distancia · próximo turno` (ej: `1,2 km · Hoy 18:30`)
+- `distancia` + la **chapa contextual** (la misma que la card: `Abierto · cierra 19:30`
+  y, con rango elegido, `Turnos para vos` / `Explorar turnos`). Sin `próximo turno`:
+  el `nextSlot` se retiró del contrato (decisión 2026-10-19) y el slot concreto
+  aparece recién en el popup.
 - Solo servicios filtrados (el faltante apagado, sin ✗)
 - ♥ solo display (se marca desde la card; botón-dentro-de-botón inválido)
 - Click en cualquier parte → abre el popup directo (camino rápido del mapa).
 
 ### Card (decisión completa, misma base + indicador)
 
+Composición cerrada en el rediseño M3 (2026-10-21/22, ver `decisions.md`):
+
 ```
-┌─────────────────────────────────────────────────────┐
-│ [indicador] Nombre de la barbería          ♥        │
-│             Abierto · Lu–Sá 9–18 · 1,2 km           │
-│             ★ 4.8 (124) [Top Pick]                  │
-│                                                     │
-│  Servicios del local (destacados los filtrados)     │
-│  Próximo turno + $ total de TUS elegidos            │
-│                                                     │
-│  [   Reservar   ]  (sublabel: con cuenta)           │
-│  [  WhatsApp (ancho completo, sin cuenta)  ]        │
-│  *WhatsApp transmite "más fácil"; layout a validar  │
-│  en diseño. Interino: toast "en desarrollo".        │
-└─────────────────────────────────────────────────────┘
+┌──────────┬──────────────────────────────────────────┐
+│ GLIFO    │ Nombre de la barbería · Dirección        │◄ cinta
+│ RECOMEN- │ Abierto · cierra 19:30                   │  favorita
+│ DADA     │ [Corte] [Barba] [Cejas] [Facial]         │
+│ (foto a  │                                          │
+│ sangre)  │ Desde $8.500            [   Reservar   ] │
+│ ★ 4.8    │                                          │
+│ (124)    │                                          │
+└──────────┴──────────────────────────────────────────┘
 ```
 
-- La forma visual del `[indicador]`, el badge `Top Pick`, colores y tipografías los define
-  `design.md` (no este archivo). La sección se sigue llamando "Recomendada".
-
-- Servicios totales del local, destacados los filtrados; faltante apagado.
-- `Abierto + horarios reales` siempre visibles (sostiene "no descartar").
-- Acciones: `Reservar` (con cuenta, sublabel pequeño fuera/abajo del botón) + `WhatsApp` ancho completo secundario. Interino: WhatsApp muestra aviso "en desarrollo".
+- **Foto a sangre:** columna izquierda (`176px`), alto completo, pega al borde
+  izquierdo de la card. Sobre la foto viven los indicadores: el **glifo del
+  encaje** arriba a la izquierda + la palabra **RECOMENDADA** (solo en la card
+  de la sección Recomendada), el **rating** abajo (solo la barbería puntúa, vía
+  `MapsInfo` — el profesional no tiene rating) y la **distancia** al lado. La
+  **cinta del favorito** abraza la esquina superior derecha.
+- **Renglón del título — nombre + dirección (decisión 2026-10-23):** el nombre
+  primero y la dirección al lado (`·` separador, ambos ellipsis). Si la
+  dirección no entra junto al nombre, **cae a renglón propio** — lo mide el
+  componente en vivo, no lo decide un breakpoint (el `@media 648px` se jubiló).
+  El separador baja con la dirección y se esconde si bajó (nada de un `·`
+  viudo). En mobile la **distancia** acompaña a la dirección en ese renglón.
+- **Chapa contextual, en renglón propio (2026-10-23, antes al lado del
+  nombre):** la línea entera toma el color del estado (patrón Google Maps).
+  Sin rango elegido muestra la **respuesta del horario** derivada de
+  `business_hours` — `Abierto · cierra 19:30` / `Cerrado · abre mañana 09:00`
+  —; con rango elegido, la **promesa**: `Turnos para vos` (cobertura total) o
+  `Explorar turnos` (parcial o nula, en neutro-700). Sin punto de color: el
+  separador interno es un `·` y la jerarquía interna es por peso (respuesta
+  500, estado 400). El slot concreto se ve recién en el popup.
+- **Chips de servicios** con la palabra reservada del encaje: lleno salvia =
+  lo elegiste y lo tiene · claro sin borde = lo elegiste y no lo tiene · con
+  borde = lo tiene pero no lo elegiste.
+- **Precio + CTA:** `Desde $X` a la izquierda y `Reservar` outline a la derecha.
+  **El CTA va `disabled` hasta M5** (decisión D-3, 2026-11-16): la reserva se
+  abre en el popup (M5), así que un botón habilitado sería una acción muerta.
+  Mientras está deshabilitado **no lleva barrido ámbar** y **el motivo se lee a
+  la vista, junto al botón** (`La reserva se habilita cuando el local esté
+  conectado`, en `caption`): el `disabled` sin explicación deja al usuario
+  adivinando. El motivo es además la descripción accesible del botón
+  (`aria-describedby`).
+- **Acción única:** solo `Reservar` (sin `WhatsApp` en la card y sin sublabel
+  `con cuenta`). Los dos caminos viven dentro del popup (M5).
+- **Contraste sobre la foto (camino A, 2026-10-23):** el velo inferior ancla
+  al **82%** de opacidad en el borde (scrim garantizado, técnica
+  Facebook/Google) y el rating remata con **peso 600 + sombra de 1px**; la
+  Recomendada lleva más velo arriba (ancla 65%) porque la palabra es texto
+  plano. Sin cápsulas.
+- **Espaciado (2026-10-23, "probemos"):** desktop padding 14px y gap de
+  bloque 12px (chips internos 8px); mobile padding 12px y gap 10px. El alto
+  de la card se mantiene (~168px desktop / 198 mobile).
 - Toda card abre el mismo popup.
 
 ---
@@ -308,10 +412,10 @@ Trial construido 2026-09-24 (era "EN PRUEBA"): calendario real + slider doble de
 ## Responsive design
 
 | Tamaño | Comportamiento |
-|---|---|
-| Desktop ≥1024px | Mapa sticky ~50% + cards horizontal con scroll-snap + flechas |
-| Tablet 768-1023px | Mapa arriba, cards abajo |
-| Móvil <768px | Mapa sticky top (~40vh) + cards carousel (peek 1.2) + popup bottom-sheet (detalle a cargo de Frontend) |
+|--------|---------------|
+| Desktop ≥1024px | Mapa **a la izquierda** + sticky (alto de ventana − header), se lleva el resto del ancho (piso 420px) │ lista vertical de cards a la derecha (columna de 688px: 640 de card + 24 de aire por lado, contenido al centro) |
+| Tablet 768-1023px | Mapa arriba (bloque de 300px, se va con el scroll) + lista vertical abajo |
+| Móvil <768px | Mapa sticky arriba (40svh) + lista vertical abajo |
 
 1. Sin scroll horizontal. 2. Mapa nunca único camino (a11y: la lista es 100% usable sin mapa). 3. Sliders/timeline táctiles.
 

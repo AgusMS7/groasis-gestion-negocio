@@ -631,3 +631,126 @@ auto-gestión, la lista canónica de 15 documentos, y el registro histórico int
 PowerShell corrompió docs/decisions.md y docs/progress.md (cada s pasó a i); se
 detectó con git diff y se restauró desde Git, y los cambios se re-aplicaron uno por uno
 con coincidencia exacta. La corrupción no llegó a commitearse.
+
+---
+
+## Frontend: MiniMax M3.1 Flash free retirado → Claude Haiku 5.5 pago con trigger 83K (cliff 100K) (2026-10-22, workflow-architect + usuario)
+
+**Causa:** el 2026-10-22 terminó la ventana free de MiniMax M3.1 Flash en las dos
+rutas. Zen devuelve `Model minimax-m3.1-flash-free has been deprecated. Use
+deepseek-v4.1-flash-free instead.` y OpenRouter devuelve `The free launch period for
+MiniMax M3.1 Flash ended on Oct 22, 2026. The :free variant has been retired`. La
+cadena de fallback reintentó el mismo modelo y el agente frontend quedó bloqueado.
+
+**Decisión:** frontend pasa a `openrouter/anthropic/claude-haiku-5.5` (pago, OR) con
+fallback `opencode/glm-5.3-flash-free`. Haiku gana en coding (LLM Stats 40,2 vs 32,5),
+velocidad (175–236 vs 67 t/s) y tiempo por tarea; GLM 5.3 Flash gana en tool use
+(28,3 vs 20,3), diseño (Design Arena 1319 vs 1300) y AutomationBench (60% vs 35%). Los
+índices globales estaban a ~2 puntos; el que supera a Haiku en coding/global es
+GLM-5.3 completo, no el Flash. El fallback free (Flash) cubre tool use, diseño y
+automatización sin costo adicional.
+
+**Cap:** `provider.openrouter.models."anthropic/claude-haiku-5.5".limit` =
+`{ context: 107000, output: 24000 }` (clave V1; `providers` plural se ignora). El límite
+real de Haiku 5.5 en OR es 1M/128K y el escalón 5x arranca en >100K de prompt. OpenCode
+calcula el umbral de compactación como `usable = context - maxOutputTokens`, con
+`maxOutputTokens = min(output, 32K)`; el `buffer` de 20K no entra en esa fórmula salvo
+que el modelo declare `limit.input` (Haiku no lo declara). Con 107K/24K el umbral es 83K
+reales: `isOverflow` compara contra los tokens reportados por el proveedor, no contra el
+estimador `chars/4`. El trigger no se pone en 100K porque la compactación se evalúa
+después de la respuesta y el resumen manda el historial viejo; con `keep.tokens: 25000`
+el resumen queda en ~97K y el prompt real máximo en ~98K (83K + hasta ~15K de tool
+output), con 2–3K de margen bajo el escalón. Un paste manual mayor a ~15K tokens puede
+pasarse; no hay garantía sin bajar más el trigger. Evidencia: la sesión frontend real
+tenía 95% de requests >100K y contexto máximo de 755K; el cap evita esa tarifa. La
+compactación es lossy: conserva los últimos 25K (`keep.tokens` migra a
+`preserve_recent_tokens`), resume el resto en ≤4K (`SUMMARY_OUTPUT_TOKENS = 4096`) y
+trunca tool outputs recientes a 2.000 chars.
+
+**Cambios:**
+- `.opencode/opencode.json` — modelo y fallback de `frontend`; nuevo bloque `provider`
+  (V1, singular).
+- `.opencode/agents/frontend.md` — `model` del frontmatter.
+- `.opencode/research/free-models.md` — BAJA de `minimax-m3.1-flash-free` con causa y
+  reemplazo; notas operativas marcadas.
+- `groasis-gestion-negocio/docs/history-2026-10.md` — este registro.
+
+**Preservado:** el historial anterior de MiniMax y `space-bunny` (describe el pasado); la
+configuración de compactación (`keep.tokens: 25000` activo como
+`preserve_recent_tokens`; `buffer: 20000` migra a `reserved`, pero no aplica sin
+`limit.input`).
+**Descartado:** `minimax-m3.1-flash-free` como modelo de agente y
+`deepseek-v4.1-flash-free` como fallback del frontend.
+
+**Reemplazado el mismo día:** el cap de 83K produjo ~4 compactaciones en un prompt
+de frontend; ver la sección siguiente.
+
+---
+
+## run-groasis.ps1: sin `-Root` siempre clone principal, menú de worktrees eliminado (2026-10-22, workflow-architect + usuario)
+
+**Causa:** la tool ofrecía un menú de worktrees incluso cuando no había ninguno, y
+el flujo normal del proyecto es secuencial en el clone principal. El menú invitaba
+a un modo que ya es excepción.
+
+**Cambios:**
+- `Groasis/run-groasis.ps1` — sin `-Root` resuelve siempre el clone principal; se
+  eliminó el menú de worktrees; `-Root <slug>` queda solo para un worktree
+  registrado. Se agregó `Resolve-ProjectPath`, `Push-Location`/`finally
+  Pop-Location`, validación de `npm` y error claro antes de `npm` si el slug no
+  existe ("No hay worktrees registrados…").
+
+**Preservado:** `-Port`, el soporte de worktrees como excepción, el BOM y el
+funcionamiento de las otras dos tools (`groasis-wt.ps1`, `open-agent.ps1`).
+**Verificado:** parser OK; sin `-Root` opera sobre
+`Groasis/groasis-gestion-negocio/`; `-Root __nope__` falla antes de `npm` con el
+mensaje esperado.
+
+---
+
+## Frontend: Haiku 5.5 descartado por compactación → Muse Spark 1.3 Contributor + GLM 5.3 Flash pago (2026-10-22, workflow-architect + usuario)
+
+**Causa:** Haiku 5.5 con el cap `107K/24K` dejó el trigger de compactación en 83K
+reales. En una sesión de frontend compactó ~4 veces dentro de un mismo prompt: el
+modelo no retenía el hilo y el trabajo se volvía iterativo sobre un historial
+resumido. El límite real de Haiku es 1M/128K, pero el escalón de precio 5x empieza
+en >100K de prompt y descaparlo no era una opción barata.
+
+**Decisión:** frontend pasa a `openrouter/meta/muse-spark-1.3-contributor` (pago,
+OR) con fallback `openrouter/z-ai/glm-5.3-flash` (pago, OR). Sin cap manual en
+`opencode.json`: OpenCode usa el contexto real del modelo (Muse 1M/943K; GLM Flash
+1M/943K) y la compactación automática conserva los últimos 25K.
+
+**Por qué:**
+- Muse Contributor: $0.10/$0.20, cache read $0.002, 1M/943K, 60 req/min; entrena
+  con prompts/completions (el usuario aceptó ese contrato). DeepSWE 75,4, Terminal
+  88,8, SWE-Atlas 59,4, MRCR 98,5/98,1: coder + retriever fuerte y contexto largo.
+- GLM 5.3 Flash pago: $0.0052/$0.1985, cache read $0.0052, 1M/943K. Es el fallback
+  barato y agéntico; su riesgo conocido es tool use (0/100 en el índice OpenCode
+  free por thought-loop), por eso va segundo, no primero.
+- Haiku descapado costaría ~$15,6 en la sesión larga de referencia, contra ~$0,96
+  de Muse y ~$1,42 de GLM Flash. MiniMax pagó ~$35,8 y no tiene caching implícito
+  en OR. La comunidad no confirma a Muse como mejor en diseño/branding y lo reporta
+  inestable; la mitigación es el diseño conversacional obligatorio del frontend,
+  `groasis-design` y la revisión. Si falla en la práctica, los siguientes
+  candidatos son MiniMax pago (mejor señal en diseño por referencia) y Haiku
+  descapado.
+
+**Cambios:**
+- `.opencode/opencode.json` — `frontend.model` → Muse Contributor; fallback → GLM
+  5.3 Flash pago; se elimina el bloque `provider.openrouter.models` de Haiku
+  (quedó sin uso).
+- `.opencode/agents/frontend.md` — `model` del frontmatter.
+- `.opencode/research/free-models.md` — nota de la ruta paga de Muse y del fallback
+  GLM; la BAJA del free se mantiene como historia.
+- `groasis-gestion-negocio/docs/history-2026-10.md` — este registro.
+
+**Preservado:** la configuración de compactación (`keep.tokens: 25000`); el
+historial de Haiku y MiniMax; los demás agentes sin cambios.
+**Descartado:** Haiku 5.5 como modelo del frontend y su cap de 83K; GLM 5.3 Flash
+free como fallback del frontend (sigue siendo el titular del planner).
+
+**Verificado:** `opencode models` lista ambos IDs; `opencode debug config` muestra
+`frontend` con Muse y el fallback GLM; `opencode debug agent frontend` resuelve
+`openrouter/meta/muse-spark-1.3-contributor`; el JSON parsea sin errores y el
+bloque `provider` ya no existe.

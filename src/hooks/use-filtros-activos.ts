@@ -101,8 +101,11 @@ export function filtrosActivos(filters: HeroFilters, ops: FiltrosActivosOps): Fi
       },
     });
   }
-  /* El nombre de local ya no es un filtro (decisión 2026-10-19): la searchbar
-     es un lookup aparte y no genera chip. */
+  /* "Buscar local" NO es un filtro (decisión D-2, 2026-11-16): es un
+     **localizador**. Al elegir un local, la lista lo deja a la vista con un
+     velo de ~1,2s y el resultado NO cambia: no hay nada que limpiar y por eso
+     no hay chip (ni escoba, ni punto de estado). El local elegido viaja en la
+     URL como `local` y lo aplica el Explorer. */
   if (r.dia !== '') {
     chips.push({
       key: 'dia',

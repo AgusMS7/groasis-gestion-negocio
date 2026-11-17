@@ -62,7 +62,11 @@ Se sigue una variante de **GitHub Flow** adaptada para trabajo con agentes.
 **GitHub Flow puro**: no existe `develop`. Todo lo que entra a `main` está listo para producción; la integración previa ocurre en la propia rama de feature.
 
 - **Nombre de rama**: debe comenzar con el tipo (en inglés), seguido del número de Issue (si existe) y una descripción corta en español en kebab-case, sin espacios. Sin Issue, se omite el número (`feature/nuevo-buscador`).
-- Las ramas se crean siempre desde `main` actualizado (`git pull --rebase`) y se hace push al remoto apenas haya un primer commit significativo, para respaldar el trabajo y permitir el PR temprano.
+- Las ramas se crean siempre desde `main` actualizado (`git pull --rebase`).
+- **No se hace push al remoto hasta que la revisión apruebe el trabajo** (ver
+  «Proceso de Pull Request»): el respaldo del trabajo en curso es la rama local,
+  y una rama sin revisar no tiene por qué estar en el remoto. El orden es
+  **commits → revisión → push + PR → CI → merge**.
 - Ningún agente crea ramas por su cuenta: solo con autorización explícita del usuario en esa tarea (ver `Groasis/AGENTS.md`).
 
 ---
@@ -220,9 +224,21 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
 1. **Crear la rama** desde `main` (siempre), **antes de escribir la primera línea de
    código**. Commits en la rama propia no son el gate: el gate es el merge.
 2. **Desarrollar** el cambio, haciendo commits frecuentes y significativos.
-3. **Push** la rama al remoto.
-4. **Abrir un Pull Request** dirigido a `main`.
-5. El PR debe contener:
+3. **Revisión**: el trabajo se revisa **con la rama en local** (nada de push antes).
+   - Al menos **un aprobador** (humano o agente de confianza, como Architect o Planner) debe revisar el código.
+   - La revisión debe verificar:
+     - Cumplimiento de convenciones (commits, estilo, tipos).
+     - Ausencia de errores obvios.
+     - Cobertura de pruebas (si aplica).
+     - Impacto en documentación.
+     - Que no se introduzcan dependencias innecesarias.
+     - Los agentes pueden participar como revisores automatizados (ejecutando linters, pruebas, revisando estilo) pero la aprobación final debe ser humana para cambios que afecten arquitectura o lógica de negocio críticos.
+     - Las correcciones se coordinan en un archivo temporal `.review/<tema>.md` en la raíz del workspace (protocolo completo en `.opencode/agents/reviewer.md`): un responsable por hallazgo, un estado por hallazgo, y nadie commitea su corrección hasta que el reviewer la marque verificada. El archivo se borra al cerrar la revisión.
+4. **Push** la rama al remoto — **sólo cuando la revisión aprobó el trabajo y el
+   usuario lo autorizó** (regla del usuario, 2026-11-16: *el push es la última
+   puerta, no la primera*). Hasta acá, el trabajo vivía en la rama local.
+5. **Abrir un Pull Request** dirigido a `main`.
+6. El PR debe contener:
    - Título que siga la misma convención que los commits (tipo(scope): descripción en español).
    - Descripción que incluya:
      - Resumen del cambio en español.
@@ -231,16 +247,6 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
      - Instrucciones de prueba (si no son obvias).
      - Capturas de pantalla o gif si afecta la UI.
    - Checklist de tareas (opcional pero útil).
-6. **Revisión requerida**:
-   - Al menos **un aprobador** (humano o agente de confianza, como Architect o Planner) debe revisar el código.
-   - La revisión debe verificar:
-     - Cumplimiento de convenciones (commits, estilo, tipos).
-     - Ausencia de errores obvios.
-     - Cobertura de pruebas (si aplica).
-     - Impacto en documentación.
-     - Que no se introduzcan dependencias innecesarias.
-    - Los agentes pueden participar como revisores automatizados (ejecutando linters, pruebas, revisando estilo) pero la aprobación final debe ser humana para cambios que afecten arquitectura o lógica de negocio críticos.
-    - Las correcciones se coordinan en un archivo temporal `.review/<tema>.md` en la raíz del workspace (protocolo completo en `.opencode/agents/reviewer.md`): un responsable por hallazgo, un estado por hallazgo, y nadie commitea su corrección hasta que el reviewer la marque verificada. El archivo se borra al cerrar la revisión.
 7. **CI obligatorio**: El PR no podrá fusionarse hasta que todas las verificaciones de CI pasen (tests, lint, build, type-check, commitlint, y en PRs la validación de BD sobre branch preview de Neon).
 8. **Merge**:
    - **El merge los ejecuta el usuario personalmente.** Los agentes llevan el trabajo
@@ -275,13 +281,14 @@ Cuando el usuario autoriza a un agente a generar commits, este debe seguir esta 
 2. **Preparación**: El agente lee el Issue, revisa la documentación relacionada (`docs/`, `architecture.md`) y comprende los requisitos.
 3. **Rama**: Solo con autorización explícita del usuario, crea una rama siguiendo la convención (`feature/XX-descripción-en-español`). Sin autorización, propone los cambios sin operar Git.
 4. **Desarrollo**: Escribe código, ejecuta pruebas locales (`npm test`, `npm run lint`, etc.) y hace commits frecuentes siguiendo Conventional Commits (type en inglés, descripción en español) — los commits reales solo con autorización.
-5. **Push y PR**: Solo con autorización explícita: sube la rama y abre un PR con la plantilla adecuada. Sin autorización, indica qué rama/PR habría que crear y espera.
-6. **Revisión**: Participa en la revisión (responde a comentarios, ajusta código) hasta obtener la aprobación.
+5. **Revisión**: El trabajo se revisa **en local** (nada de push antes): el agente entrega la rama lista para el reviewer y contesta los hallazgos.
+6. **Push y PR**: **Sólo después de que la revisión aprobó el trabajo** y con autorización explícita del usuario en esa tarea: sube la rama y abre el PR con la plantilla adecuada. Sin autorización, deja los commits en local, indica qué rama/PR habría que crear y espera.
 7. **Cierre**: Tras el merge, elimina la rama local y marca el Issue como completado.
 
 ### Límites de los agentes
 
 - No ejecutan operaciones Git (ramas, commits, push, merges, PRs) sin autorización explícita del usuario en esa tarea. Nunca (ver `Groasis/AGENTS.md`).
+- **El `push` es la última puerta.** El orden es commits → revisión → push + PR → CI → merge. Un agente que preparó los commits **frena ahí**: no pushea "para respaldar" ni "para adelantar el PR", ni abre PR sin que la revisión haya aprobado. Si el usuario pidió sólo "preparar los commits", el push queda pendiente y se avisa (regla del usuario, 2026-11-16).
 - No pueden decidir cambios de **arquitectura mayor** sin consulta previa con el Architect (humano o agente senior).
 - No deben introducir **dependencias nuevas** sin justificación y revisión.
 - No deben romper **APIs públicas** o **contratos** establecidos sin un plan de migración y aprobación explícita.
@@ -330,6 +337,33 @@ Una tarea (Issue) se considera **completa** cuando se cumplen todos los siguient
 - **Comentarios en código**: escribir comentarios que expliquen el *por qué*, no el *qué* (el código ya dice qué hace).
 - **No dejar código comentado** en el repositorio; eliminarlo o moverlo a una rama experimental si se quiere preservar.
 - **Security**: nunca commit secrets, tokens o claves reales; usar variables de entorno y archivos `.example`.
+
+---
+
+## 🗂️ Registro histórico (`docs/history/`)
+
+El registro histórico vive en `docs/history/`, **un archivo por mes** (`history-<AAAA-MM>.md`),
+fuera del conjunto cerrado de documentos de trabajo. La regla estable y la lista canónica
+viven en `Groasis/AGENTS.md` (sección Documentación → Registro histórico); acá, el
+procedimiento:
+
+1. **Creación**: el archivo del mes se crea con la **primera entrada** de ese mes, nunca por
+   adelantado. Nombre exacto: `history-<AAAA-MM>.md` (ej.: `history-2026-11.md`).
+2. **Solo se amplía**: se agregan secciones fechadas con dueño; lo escrito no se reescribe
+   (el historial describe el pasado). La corrección de un hecho va como nota fechada al pie
+   de la entrada, no como reescritura.
+3. **Qué entra**: cierres de intervención de workflow, sesiones resueltas, decisiones de
+   workflow con su rationale, backlog rescatado. Lo vigente vive en los documentos de
+   trabajo; el registro es consultable, no normativo.
+4. **Cómo viaja al repo**: por **commit de manejo de docs** (Conventional Commits, tipo
+   `docs(history)`), nunca mezclado en commits de código. Puede ir directo a `main`, como
+   todo lo que toca únicamente `docs/`.
+5. **Referencias**: los documentos de trabajo lo citan por ruta completa
+   (`docs/history/history-<AAAA-MM>.md`); el registro entre meses se referencia por nombre
+   corto.
+
+> Decisión del usuario (2026-11-16): el registro se reúne en subcarpeta propia (antes los
+> archivos vivían mezclados en `docs/`). Detalle en `docs/history/history-2026-11.md`.
 
 ---
 

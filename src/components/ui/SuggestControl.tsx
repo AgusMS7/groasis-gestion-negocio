@@ -33,6 +33,21 @@ export interface GpsControl {
   onToggle: () => void;
 }
 
+/**
+ * La opción que coincide con lo escrito, comparando sin mayúsculas ni espacios
+ * de más. `undefined` = el texto no es una opción real.
+ *
+ * Con `soloEleccion`, un texto inválido se descarta (correcto), pero un texto
+ * que **coincide con una opción** tiene que aplicarse: si no, escribir el
+ * nombre completo y dar Enter devolvía el campo al valor anterior sin hacer
+ * nada (hallazgo F-22). Es puro para poder probarlo sin DOM.
+ */
+export function opcionExacta(texto: string, options: readonly string[]): string | undefined {
+  const buscado = texto.trim().toLowerCase();
+  if (buscado === '') return undefined;
+  return options.find((opcion) => opcion.trim().toLowerCase() === buscado);
+}
+
 export interface SuggestControlProps {
   id: string;
   label: string;
@@ -49,6 +64,13 @@ export interface SuggestControlProps {
   maxLength: number;
   onPick: (text: string) => void;
   gps?: GpsControl;
+  /**
+   * Sólo se acepta una **sugerencia**: al perder el foco, lo que se escribió y
+   * no es una opción real se descarta y el campo vuelve a su valor anterior.
+   * "Buscar local" elige un local real (decisión del usuario, 2026-10-20);
+   * "Mi ubicación" acepta texto libre.
+   */
+  soloEleccion?: boolean;
 }
 
 export function SuggestControl({
@@ -62,6 +84,7 @@ export function SuggestControl({
   maxLength,
   onPick,
   gps,
+  soloEleccion = false,
 }: SuggestControlProps): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -134,7 +157,17 @@ export function SuggestControl({
   };
 
   const commit = (): void => {
-    if (draft !== null && draft !== value) onPick(draft.slice(0, maxLength));
+    if (draft !== null && draft !== value) {
+      if (soloEleccion !== true) {
+        onPick(draft.slice(0, maxLength));
+      } else {
+        /* Sólo se acepta una opción REAL: lo que se escribió y no es una se
+           descarta, pero lo que COINCIDE con una se aplica (escribir el nombre
+           completo y dar Enter, sin haber hecho clic en la sugerencia). */
+        const opcion = opcionExacta(draft, options);
+        if (opcion !== undefined) onPick(opcion);
+      }
+    }
     setDraft(null);
   };
 

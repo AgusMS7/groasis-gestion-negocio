@@ -11,12 +11,13 @@
  * un solo replace). Los filtros del centro son los mismos URL params del Hero
  * (se reflejan en vivo).
  *
- * Composición en `header/`: `PillsRow` (chips + arrastre), `SortToggle`
- * (despliega), `ProfileActions` (login/popover/auth), `ShapeSvg` (la forma
- * blanca única), `PanelRegion` (panel + scrim). La máquina del panel vive en
- * `useHeaderPanel` (montado vs desplegado, reveal por `clip-path`, Escape,
- * cierre al subir al hero). Acá quedan el morph hero → header, la geometría
- * de la silueta y la composición.
+ * Composición en `header/`: `HeaderBrand` (isotipo + wordmark), `HeaderQuick`
+ * (la pestaña: `PillsRow` + `SortToggle`), `ProfileActions`
+ * (login/popover/auth), `ShapeSvg` (la forma blanca única), `PanelRegion`
+ * (panel + scrim) y `useBandaDev` (el conmutador `?banda=` de desarrollo). La
+ * máquina del panel vive en `useHeaderPanel` (montado vs desplegado, reveal por
+ * `clip-path`, Escape, cierre al subir al hero). Acá quedan el morph
+ * hero → header, la geometría de la silueta y la composición.
  *
  * Morph hero → header (variante A acordada): con scroll, la caja central
  * entra (fade+rise) mientras el header pasa de transparente a sólido, con
@@ -31,7 +32,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { motion, useReducedMotion, useScroll } from 'motion/react';
 import type { HeroFilters } from '@/lib/hero-params';
 import { SHAPE_OVERLAP, silhouettePath } from '@/lib/header-silhouette';
@@ -39,23 +39,37 @@ import { useHeroFilters } from '@/hooks/use-hero-filters';
 import { useFiltrosActivos } from '@/hooks/use-filtros-activos';
 import { useIsomorphicLayoutEffect } from '@/hooks/use-isomorphic-layout-effect';
 import { useHeaderPanel } from '@/hooks/use-header-panel';
-import { PANEL_DUR } from '@/lib/ui-constants';import { PillsRow } from './header/PillsRow';
-import { SortToggle } from './header/SortToggle';
+import { PANEL_DUR } from '@/lib/ui-constants';
+import { HeaderBrand } from './header/HeaderBrand';
+import { HeaderQuick } from './header/HeaderQuick';
 import { ProfileActions, type HeaderSession } from './header/ProfileActions';
 import { ShapeSvg } from './header/ShapeSvg';
 import { PanelRegion } from './header/PanelRegion';
+import { useBandaDev } from './header/use-banda-dev';
 import { cn } from '@/lib/utils';
 
 interface SiteHeaderProps {
   id?: string;
   initialFilters: HeroFilters;
   session: HeaderSession | null;
+  /**
+   * Los nombres de los locales que sugiere "Buscar local" (los busca el
+   * servidor: el header es cliente y no puede importar el mock).
+   */
+  nombresLocales: readonly string[];
 }
+
+/**
+ * Variantes de la banda del header para el conmutador de desarrollo
+ * (`?banda=<clave>`): viven en `header/use-banda-dev` (junto con el efecto
+ * que las aplica), así el header solo compone.
+ */
 
 export default function SiteHeader({
   id = 'site-header',
   initialFilters,
   session,
+  nombresLocales,
 }: SiteHeaderProps): React.JSX.Element {
   /* Sólo lo que usa el header. Los setters sobre lo aplicado (los que
      escribían los chips antes) ya no se piden uno por uno acá: los chips salen de
@@ -71,58 +85,87 @@ export default function SiteHeader({
   const [coarse, setCoarse] = useState(false);
   const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
-  const rangeRef = useRef(600);
+  /** El borde inferior de la foto (la hero): cuándo el header deja de tenerla detrás. */
+  const bordeFotoRef = useRef(900);
+  /** Cuándo se arma el header (banda + texto oscuro). */
   const sortRef = useRef<HTMLButtonElement | null>(null);
   const quickRef = useRef<HTMLDivElement | null>(null);
   const shapeRef = useRef<SVGPathElement | null>(null);
   const shapeSvgRef = useRef<SVGSVGElement | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
 
-  // Rango del morph: el header queda 100% sólido ~56px antes del aterrizaje
-  // del CTA/destino (fases separadas: primero aparece el header, después se
-  // aterriza — no todo junto). Medido sobre la hero real (responsive).
+  // **El borde inferior de la hero** es la única referencia del header: desde
+  // ahí (y no antes) el header existe. Antes se medía contra el aterrizaje
+  // del CTA, lo que dejaba la banda encendiéndose encima de la foto (verde
+  // turbio) y al autoscroll aterrizando con el header sin armar.
   useEffect(() => {
     const measure = (): void => {
       const hero = document.getElementById('hero');
       const h = hero !== null ? hero.offsetHeight : window.innerHeight;
-      rangeRef.current = Math.max(200, h - 120);
+      bordeFotoRef.current = h;
       if (typeof window !== 'undefined' && 'matchMedia' in window) {
         setCoarse(window.matchMedia('(hover: none)').matches);
       }
     };
     measure();
+    // La hero se mide **en vivo**: el `ResizeObserver` la re-mide cuando
+    // cambia (contenido, fuentes, viewport), no sólo en el `resize`. Con una
+    // sola medida al montar, el morph corría contra una hero que todavía no
+    // estaba laid out.
+    const hero = document.getElementById('hero');
+    const ro = hero !== null ? new ResizeObserver(measure) : null;
+    if (hero !== null) ro?.observe(hero);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
 
   const smooth = !coarse && reduceMotion !== true;
 
   useEffect(() => {
     const update = (y: number): void => {
-      const range = rangeRef.current;
-      setSolid(y >= range);
-      let m = 0;
-      if (smooth) {
-        const span = 200;
-        m = Math.min(1, Math.max(0, (y - (range - span)) / span));
-      } else {
-        m = y >= range ? 1 : 0;
-      }
-      setMorph(m);
-      // La banda (`.site-header::before`) y la forma se apagan con la misma
-      // señal, y se escriben por DOM y no por `style` de React: `motion` acepta
-      // la custom property en el primer render pero no la actualiza después
-      // (medido: con `prefers-reduced-motion` la banda quedaba invisible —
-      // `is-solid` puesto y `--band-a` clavado en 0).
+      const borde = bordeFotoRef.current;
+      // **El header tiene dos estados y el cambio es un estado, no una rampa**
+      // (el patrón estándar de un header transparente sobre una hero):
+      //  · sobre la hero: sin banda, texto **blanco**;
+      //  · desde el final de la imagen: banda **cristal** (80% + blur) y texto
+      //    **oscuro**.
+      //
+      // El corte es el **borde inferior de la imagen**: en ese instante la
+      // foto deja de estar detrás del header, así que la banda puede ser
+      // cristal (abajo ya hay contenido liso) y el texto puede ser oscuro.
+      //
+      // Y ese mismo punto es adonde landing el autoscroll y el CTA del hero
+      // (`explorer.top`), así que **el header llega siempre terminado** —
+      // nunca a medio construir. La zona del explorer lleva 64px de aire arriba
+      // para que el primer resultado no quede bajo la banda.
+      //
+      // El texto cambia **de golpe** (si bajara junto con la banda habría un
+      // tramo con texto claro sobre banda clara); la banda entra con 150ms.
+      const scrolled = y >= borde;
+      setSolid(scrolled);
+      // La pestaña (la silueta) y su contenido aparecen con la banda.
+      setMorph(scrolled ? 1 : 0);
       const header = headerRef.current;
-      if (header !== null) header.style.setProperty('--band-a', m.toFixed(3));
+      if (header !== null) {
+        header.style.setProperty('--band-a', scrolled ? '1' : '0');
+      }
+      // La pestaña (la silueta) aparece con la banda.
       const svg = shapeSvgRef.current;
-      if (svg !== null) svg.style.opacity = m.toFixed(3);
+      if (svg !== null) svg.style.opacity = scrolled ? '1' : '0';
     };
     update(window.scrollY);
     const unsub = scrollY.on('change', update);
     return unsub;
   }, [scrollY, smooth]);
+
+  /**
+   * El conmutador de color de la banda (`?banda=<clave>`, sólo desarrollo)
+   * vive en `header/use-banda-dev`: acá sólo se engancha.
+   */
+  useBandaDev(headerRef);
 
   /**
    * Pinta la silueta: mide la pestaña real (su ancho es flexible) y escribe el
@@ -210,38 +253,18 @@ export default function SiteHeader({
     >
       <ShapeSvg shapeRef={shapeRef} shapeSvgRef={shapeSvgRef} />
       <div className="site-header__row">
-        <Link className="site-header__brand" href="/" aria-label="Groasis, inicio">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/isotipo.svg" alt="" width={28} height={28} aria-hidden="true" />
-          <span className="site-header__wordmark">Groasis</span>
-        </Link>
+        <HeaderBrand />
 
-        {/* El fondo de la pestaña es SUPERFICIE, no control: no abre nada
-            (decisión del usuario 2026-10-05). Sólo el botón sort despliega el
-            panel. Antes esta caja tenía un `onClick` que además era un
-            problema de accesibilidad — un `div` clickeable sin rol ni
-            teclado—, y `cursor: pointer` prometería una acción que ya no
-            existe. */}
-        <div
-          ref={quickRef}
-          className="site-header__quick"
-          aria-hidden={!solid}
-          inert={!solid}
-        >
-          {/* El reveal del scroll va en un hijo INTERNO a propósito: la caja
-              de afuera es la que se mide para dibujar la silueta, y si
-              llevara el transform, `getBoundingClientRect()` devolvería una
-              caja desplazada y la forma quedaría 8px desfasada del texto
-              (el `ResizeObserver` no se dispara con transforms, así que no
-              se corregía sola). */}
-          <motion.div
-            className="site-header__quick-inner"
-            style={{ opacity: morph, y: (1 - morph) * 8 }}
-          >
-            <PillsRow activos={activos} />
-            <SortToggle expanded={expanded} smooth={smooth} onToggle={togglePanel} buttonRef={sortRef} />
-          </motion.div>
-        </div>
+        <HeaderQuick
+          quickRef={quickRef}
+          morph={morph}
+          solid={solid}
+          activos={activos}
+          expanded={expanded}
+          smooth={smooth}
+          onToggle={togglePanel}
+          sortRef={sortRef}
+        />
 
         <ProfileActions session={session} solid={solid} />
       </div>
@@ -255,6 +278,7 @@ export default function SiteHeader({
         isDirty={isDirty}
         hayFiltros={hayFiltros}
         locationStatus={locationStatus}
+        nombresLocales={nombresLocales}
         onApply={() => {
           // Un solo replace del borrador; el foco vuelve al sort (el
           // panel se pliega con el mismo gesto de siempre).

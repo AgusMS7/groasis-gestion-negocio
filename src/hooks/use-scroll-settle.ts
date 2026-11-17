@@ -31,8 +31,13 @@ const SETTLE_DEBOUNCE_MS = 150;
  */
 const TOP_ALWAYS_UP_RATIO = 0.25;
 const BOTTOM_ALWAYS_DOWN_RATIO = 0.75;
-/** Header fijo: el destino queda pegado debajo (igual que `#explorer.scroll-margin-top`). */
-const EXPLORER_MARGIN_TOP = 64;
+/**
+ * El destino del autoscroll es **el final de la imagen** (decisión del
+ * usuario, 2026-10-21): la pantalla queda con el borde inferior de la hero
+ * justo arriba, y ahí es donde el header aparece (desde el final de la
+ * imagen). Antes el destino era "el explorer pegado debajo del header"
+ * (`explorer.top - 64`), que dejaba al header sin armar al aterrizar.
+ */
 /** Movimiento neto mínimo desde el último reposo; debajo, va al más cercano. */
 const DIRECTION_DEAD_ZONE_PX = 8;
 /** Duración máxima de la acomodada (elegante, sin dormirse). */
@@ -166,9 +171,10 @@ export function useScrollSettle(): void {
         restY = y;
         return;
       }
-      // Destino "explorer con header sólido": tope del explorer menos el
-      // margen del header fijo (el mismo aterrizaje del CTA).
-      const destY = explorer.getBoundingClientRect().top + y - EXPLORER_MARGIN_TOP;
+      // Destino: el **tope del explorer** (= el final de la imagen). Es el
+      // mismo aterrizaje del CTA y el punto donde el header termina de armarse;
+      // no lleva margen: el explorer ya trae su aire arriba.
+      const destY = explorer.getBoundingClientRect().top + y;
       if (destY <= 0) return;
       const heroRect = hero.getBoundingClientRect();
       const heroBottom = heroRect.bottom + y;

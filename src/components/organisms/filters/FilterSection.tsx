@@ -50,9 +50,13 @@ export interface FilterSectionProps {
   label: string;
   /**
    * ¿La sección tiene valor? Sin valor la escoba queda oculta y el punto gris.
+   *
+   * **Opcional**: una sección que NO es un filtro (como "Buscar local", que
+   * es un localizador) no tiene escoba ni punto de estado: se deja sin valor.
    */
-  hasValue: boolean;
-  onClear: () => void;
+  hasValue?: boolean;
+  /** Qué limpia la escoba (sólo se usa si la sección tiene valor). */
+  onClear?: () => void;
   /** aria-label de la escoba (default: `Limpiar ` + rótulo en minúscula). */
   clearLabel?: string;
   /**
@@ -70,7 +74,7 @@ export interface FilterSectionProps {
 export function FilterSection({
   controlId,
   label,
-  hasValue,
+  hasValue = false,
   onClear,
   clearLabel,
   value,
@@ -113,7 +117,7 @@ export function FilterSection({
                 // (misma razón que la X del Dónde y la del Autocomplete).
                 if (e.pointerType === 'mouse') e.preventDefault();
               }}
-              onClick={onClear}
+              onClick={() => onClear?.()}
             >
               <BroomIcon size={18} />
             </IconButton>

@@ -99,4 +99,11 @@ describe('filtrosActivos', () => {
     chips[0]?.clear();
     expect(ops.setServicios).toHaveBeenCalledWith([2]);
   });
+
+  test('"Buscar local" NO es un filtro: el local elegido no genera chip', () => {
+    // Decisión D-2 (2026-11-16): es un localizador — deja el local a la vista
+    // y no cambia el resultado, así que no hay nada que "quitar" con un chip.
+    const chips = filtrosActivos(filtros({ donde: 'Palermo', local: 'El Cuchillo' }), opsFalsos());
+    expect(chips.map((c) => [c.seccion, c.label])).toEqual([['ubicacion', 'Palermo']]);
+  });
 });

@@ -105,6 +105,12 @@ Firma `GET /api/search` que alimenta los 4 bloques del Explorer + mapa + `Mostra
 elegidos), `desdePrecio?`, `priorizarPor?` (default favoritas/rating/precio/distancia),
 `soloFavoritas?`, `cursor?` opaco, `limit?` (1–10, default 10).
 
+> **Nota (2026-10-23):** la UI retiró el toggle `Solo favoritas` (recorte
+> duro que escondía bloques): el criterio favoritas vive dentro de
+> `priorizarPor` y el preseleccionado es la cabeza de la cascada.
+> `soloFavoritas?` queda en este borrador por si el recorte vuelve en otra
+> fase (decisión 2026-10-23 en `decisions.md`).
+
 **Pisos (`desdeKm`/`desdePrecio`, 2026-10-07):** el panel de filtros pasó a tener piso y
 techo por rango, así que la distancia y el precio se piden de a pares. Reglas ya
 implementadas (parseo en `hero-params.ts`, mock en `mock/search.ts`, Zod en
@@ -129,6 +135,15 @@ infinito puro (el mapa necesita cargas finitas).
 
 **Pendientes:** sugerencias del buscador (últimas/cercanas además de favoritas);
 exactitud de `total`.
+
+> **CERRADA (2026-11-16).** El usuario dice **10**: cada tanda de la lista son 10
+> locales, y `SEARCH_PAGE_SIZE` (10) ya dice lo mismo que el `limit` del contrato
+> (1-10, default 10). Decisión en `decisions.md` (2026-11-16), con el matiz que
+> sigue. Lo que queda para otra rama (Fase 2, query real): que el corte pase a
+> ser sobre la lista entera (hoy es **por bloque**: `slice(0, 10)` de cada
+> bloque, así que la barra puede mostrar 30 sin que exista un botón) y que el
+> mock tenga más de 10 locales en un bloque para que el botón sea observable
+> (hoy son 9 en un balance 3/3/3 y ningún bloque pasa de 10).
 
 ---
 
@@ -175,7 +190,7 @@ formulario web previo a WhatsApp (decisión 2026-09-05: que pida el bot).
 por teléfono? ¿`chat_context` recién en Fase 5?
 
 > §7 (iconos Solar) cerrada 2026-09-23: la excepción aprobada vive en `decisions.md`
-> (§ Iconos externos); el detalle de faltantes del port, en `history-2026-09.md`.
+> (§ Iconos externos); el detalle de faltantes del port, en `docs/history/history-2026-09.md`.
 
 ---
 
@@ -1783,6 +1798,129 @@ distinto · `0`: panel (a sangre).
 
 ## Faltantes del catálogo (implementados sin asset, a la espera de decisión)
 
+### Mapa de la zona Explorer (2026-10-21)
+
+- **Necesidad:** la columna izquierda de la zona Explorer (el mapa se lleva el
+  resto del ancho en desktop desde el 2026-11-13) es el **mapa** — el
+  diferenciador del producto (`decisions.md` #3):
+  pins chicos, minicard al hacer click y sincronía hover card↔pin. Hoy esa
+  columna es un **placeholder** con la geometría real (sticky + alto de
+  ventana) para que la lista de cards se mida contra la columna que le va a
+  tocar.
+- **IDs del catálogo revisados:** el `README.md` de `showcase-port` dice
+  explícitamente *"No porteados: plantillas de páginas completas (dashboards,
+  mail, kanban), **Map**, Markdown y otros extras que requieren red"*. No hay
+  demo, clase ni asset de mapa en las 814 demos. Como referencia de layout
+  se pudieron mirar `foundation/grid.html` (626-627) y `data-display/list.html`
+  (508-513), pero ninguno aporta el mapa.
+- **Por qué no sirve:** el port es un kit de componentes sin red; un mapa
+  necesita tiles, panes y estado de interacción propios.
+- **Propuesta aplicada (placeholder):** `.explorer-zona__mapa` con la caja real
+  (sticky, `100dvh - 64px`, fondo `neutral-100`, hairline a la derecha) y una
+  nota chica "Mapa · M4". **Sin asset, sin export.**
+- **Decisión pendiente del usuario (M4):**Leaflet + OSM con el pin de la
+  identidad (`DESIGN.md` §5: pin salvia normal, pin ámbar recomendado) y la
+  minicard que ya existe (`TenantMinicard`). Queda abierta la interacción del
+  pin: si se hace click sobre el pin o sobre la minicard, y si el mapa se
+  puede arrastrar fuera del área de resultados ("buscar en esta zona").
+
+### La cinta del favorito (banda con pliegue) (2026-10-21)
+
+- **Necesidad:** el favorito de la card es **una banda de cinta** pegada al
+  borde superior derecho de la card que **sobresale por fuera** (como una
+  cinta de tela sobre el papel), con el **pliegue** abajo a la derecha —el
+  triángulo más oscuro es el reverso de la cinta, que se ve porque está
+  doblada—. Sin texto: es el botón, no una etiqueta.
+- **IDs del catálogo revisados:** las 814 demos del port y `assets/icons/`. Lo
+  único cercano es el `Label` de MUI (`extra/label.html`, 803-807: filled /
+  outlined / soft / invertida / con ícono), que es **un contenedor con
+  fondo** — justo lo que la card dejó de usar ("parecía hecha con IA"). En los
+  iconos hay un `solar/flag-bold.svg` suelto, pero es un ícono, no una cinta.
+  **No hay ninguna cinta, banderín ni marcapáginas en el port.**
+- **Por qué no sirve:** el port es un kit de controles; una cinta física (una
+  pieza pegada que sobresale y se dobla) no es un control del catálogo.
+- **Propuesta aplicada (construcción propia, en CSS):** la banda es un
+  `clip-path` (la esquina inferior derecha cortada) + el pliegue (un triángulo
+  más oscuro que ocupa esa esquina) + la sombra. Sin asset, sin export. Se
+  registra como **faltante del catálogo** y no como aproximación silenciosa.
+- **Referencias para mirar (fuera del port)** — la familia "marcapáginas
+  colgando del borde superior", que es la que buscamos:
+  - **CodeFronts** (MIT, 20 cintas, con el código y un playground):
+    - **#11 Hanging Ribbon Bookmark** — la que cae + balanceo de péndula
+      (portada): <https://codefronts.com/snippets/css-ribbons/hanging-ribbon-bookmark/>
+    - **#17 Hover Unfold Animated Ribbon** — la **forma** se anima (un
+      `@property` registrado dentro del `clip-path`):
+      <https://codefronts.com/snippets/css-ribbons/hover-unfold-animated-ribbon/>
+    - **#10 Bookmark Flag Tag with Notched Edge** — el marcapáginas "en una
+      baranda" + una etiqueta con agujero perforado (`mask-composite`):
+      <https://codefronts.com/snippets/css-ribbons/bookmark-flag-tag-with-notched-edge/>
+    - **#20 Clip-Path Polygon Ribbon** — el playground de referencia: tres
+      arquetipos (banner, corner, **bookmark**) con coordenadas registradas en
+      `@property` y sliders para ver la forma exacta:
+      <https://codefronts.com/snippets/css-ribbons/clip-path-polygon-ribbon/>
+    - **Ribbon & Banner Folds** (pricing tables) — el bookmark que **cae** con
+      el easing de overshoot:
+      <https://codefronts.com/components/css-pricing-tables/ribbon-banner-folds/>
+  - **Bookmark Strap (s11a)** — un marcapáginas de **satín dibujado entero en
+    SVG** (cola en horquilla, brillo longitudinal, bordes plegados, sombra de
+    papel). Es un componente instalable: `npx s11a`:
+    <https://ui.shreshtharora.com/components/bookmark-strap>
+  - **Animorio · The bookmark tabs (GSAP)** — la física más lograda: la cinta
+    se enrolla, se desliza y cae con `back.out` + `elastic.out`:
+    <https://animorio.com/en/animations/bookmark-tabs/>
+  - **Frontend Horse · Buttons that Spark Joy** — el botón de marcapáginas con
+    el *flip* (MorphSVG), sobre un diseño de Dribbble:
+    <https://frontend.horse/articles/buttons-that-spark-joy/>
+  - **taimurtools · 05 Vertical Bookmark Ribbon** — el más simple, con las
+    proporciones ya resueltas (46×64, `top: -4px`, `right: 18px`):
+    <https://taimurtools.com/css/ribbons/>
+  - **CodeShack · Interactive Bookmark Ribbon** — el mismo `clip-path` con la
+    muesca + un `scaleY` con resorte:
+    <https://codeshack.io/interactive-bookmark-ribbon-animation-js/>
+  - **CodePen (kellishaver) · CSS Bookmark Ribbon**:
+    <https://codepen.io/kellishaver/pen/ndWzKE>
+  - Colección general (las diagonales, las de esquina, las 3D, las de coupon):
+    <https://freefrontend.com/css-ribbons/> · <https://codefronts.com/snippets/css-ribbons/>
+  - Generador con los tres arquetipos (incluido el bookmark) y la muesca
+    regulable: <https://nrtechstudio.com/tools/css-ribbon/>
+- **Decisión tomada (2026-10-21):** la forma es el asset "folded ribbon to
+  the corner" (Temani Afif) y los valores quedaron en **24px de ancho, 16px de
+  alto en reposo y 28px guardada, el pliegue de 4px de alto por 6px de ancho
+  (desacoplado: el asset ata las dos cosas) y el corte de 6px**. En reposo
+  gris, al guardar ladrillo; la caída **baja, se pasa 4px y vuelve** (keyframes
+  con tres tramos, 340ms) y al desguardar hace el camino inverso; con menos
+  movimiento salta al estado final. Las partículas salen con el **clic** (no con
+  el estado) y el tooltip ("Agregar a favoritos" / "Quitar de favoritos",
+  `top` con la viñeta) es **sólo al pasar el mouse**. Vive en el producto
+  (`port.css`, `.cinta`).
+
+### La foto del local: `coverImageUrl` (2026-10-21)
+
+- **Necesidad:** la card del explorer muestra la **portada** del local (columna a
+  sangre, 176px). Hoy no hay fotos: el mock las presta (`public/images/mock/`,
+  10 fotos de prueba con créditos) y el DTO de la card lleva `coverImageUrl`
+  **opcional y provisional**. En la base no existe ningún campo de foto: hace
+  falta una migración.
+- **Qué habría que decidir (Developer + Architect):**
+  1. **Dónde vive la foto**: un `coverImageUrl` (string) en `Tenant`, o una
+     tabla `TenantPhoto` (orden, varias fotos, la miniatura que se usa en la
+     card y en el mapa). La card y el pin del mapa (M4) necesitan **la misma
+     imagen**: con una tabla de fotos hay que definir cuál es la de portada.
+  2. **Dónde se guarda el archivo**: hoy las fotos del mock son locales
+     (`/public`). En producción, ¿subida a un bucket (S3/R2/Neon) con la URL en
+     la base, o el binario en la base? Eso define el tipo del campo y quién lo
+     sube (¿el barbero desde el panel?).
+  3. **El fallback**: sin foto, la card cae al placeholder con la inicial (ya
+     implementado). Hay que decidir si se genera una portada automática (por
+     ejemplo, la primera foto de la galería de Instagram) o si la sube el
+     local.
+- **Por qué no se decide acá:** es un cambio de esquema de datos (migración +
+  RLS) y de almacenamiento: es del Developer y del Architect, no del Frontend.
+  El Frontend ya consume el dato (`coverImageUrl`) y no depende de cómo se
+  guarde.
+- **Mientras tanto:** las fotos de prueba (`public/images/mock/`) son material
+  de diseño, no contenido: se sustituyen solas cuando el campo real exista.
+
 ### Campo `readOnly` en el `TextField` (2026-10-10)
 
 - **Necesidad:** el alta por OAuth muestra el paso "Tu nombre" con el nombre **ya
@@ -1804,7 +1942,141 @@ distinto · `0`: panel (a sangre).
   opción de hoy es la más discreta porque el dato bloqueado es *información*, no
   una acción.
 
+### El divisor de sección con la línea al costado (2026-11-13)
+
+- **Necesidad:** el divisor de los bloques de la lista (`Coincidencia total` ·
+  `Coincidencia parcial` · `Seguir explorando`) tiene que ser el rótulo con su
+  número y, **a la derecha, la línea que arranca justo después del texto** y
+  corre hasta el borde de la columna (decisión del usuario, 2026-11-13: antes
+  la línea iba debajo, de ancho completo). Es el patrón de la regla que sigue
+  al rótulo (índice, navegación).
+- **IDs del catálogo revisados:** las 814 demos del port. Los divisores que
+  hay son **todos de ancho completo**: el `Divider` de MUI sin texto dentro
+  del `List` (`data-display/list.html`, 508-513: `.list-divider`), el del menú
+  (`navigation/mega-menu.html`, 808-810: `.mm-divider`) y el del diálogo
+  (`dialog-divider`). El `ListSubheader` del port es sólo un rótulo, sin
+  línea. **No hay ningún divider con texto ni una regla que siga al rótulo.**
+- **Por qué no sirve:** el `Divider` de MUI con texto (`textAlign="left"`)
+  parte la línea en dos (el texto va en el medio, con línea a la izquierda y a
+  la derecha); lo que se pidió es la regla **al costado** del rótulo, con el
+  texto siempre alineado al borde izquierdo de la columna.
+- **Propuesta aplicada (con tokens):** `.fit-divider` en flex — el rótulo y su
+  número en un bloque (`align-items: baseline`) y una regla `flex: 1` con
+  `border-top: 1px solid var(--line-hairline)` (la línea alfa del DESIGN §5,
+  nunca un paso sólido). La regla es decorativa (`aria-hidden`): el nombre real
+  de la sección lo dan el `<h3>` y el `aria-label` de la sección.
+- **CERRADA (2026-11-14, `decisions.md`):** la regla se queda en el **20%**
+  (`--line-hairline`, el valor del port) y **no** baja a 16%. La pregunta
+  original ("¿el mismo tono que la hairline de la barra o un alfa menor?")
+  era porque la barra de resultados **también** tenía una hairline: dos reglas
+  del mismo alfa a 32px eran ruido. La barra perdió su hairline (decisión del
+  usuario, 2026-11-14), así que ya no hay dos reglas en carrera y el divisor
+  es una línea como cualquier otra: el 20% del port. Si alguna vez vuelve a
+  haber dos reglas en la misma zona, la jerarquía de dos pesos (20% / 16%)
+  vuelve a tener sentido.
+
 ---
+
+
+## Deuda técnica: el mock de datos viaja al bundle del cliente (actualizado 2026-11-16)
+
+**Hallazgo de la revisión de la rama `feature/explorer-cards-m3` (2026-11-16).**
+El tema tiene dos partes con origen distinto y no conviene mezclarlas:
+
+- **Regresión de esta rama, ya cerrada por F-04:** `UbicacionFacet.tsx` (un
+  archivo `'use client'`) importaba el mock. Lo introdujo esta rama en
+  `f50e16f`; no venía de `main`.
+- **Deuda pre-existente en `main`, de Fase 2:** el pie del panel y los servicios
+  del panel (más los nombres de servicio de los chips) siguen pidiendo datos al
+  mock desde el cliente.
+
+### Qué pasa
+
+El barrel `@/lib/mock` reexporta TODO el mock (`mockTenants`, `mockServices`,
+`runMockSearch`, empleados, disponibilidad, …). **Importar un solo símbolo de
+ahí arrastra el grafo completo** al bundle del cliente: locales con horarios,
+servicios con precios y la disponibilidad de los empleados son datos que ningún
+visitante usa, y viajan a todos los clientes por el simple hecho de importar
+`nombreServicio` o `runMockSearch` desde el barrel.
+
+> **Sobre la cifra:** este pasaje no fija un tamaño de bundle: los bytes
+> dependen del build final y ya hubo dos números distintos para el mismo hecho.
+> Si hace falta un número, se mide en el build de producción **al cerrar la
+> rama** y se anota con el método; la medición que hoy vive en el docstring de
+> `sortWithinBlock` (`src/lib/types/search.ts`) corresponde a un build previo y
+> debe re-medirse, no copiarse.
+
+### Regresión de esta rama (cerrada por F-04)
+
+`components/organisms/filters/UbicacionFacet.tsx` importaba `listarLocales` de
+`@/lib/mock` y lo ejecutaba en el módulo:
+`const NOMBRES_LOCALES = listarLocales().map(…)`. **Lo introdujo esta rama, en
+`f50e16f`**: en `main` ese archivo no importa el mock. **F-04 lo cerró:** el
+server (`src/app/page.tsx`) resuelve `listarLocales()` y pasa `nombresLocales`
+como prop por `SiteHeader` → `PanelRegion` → `FilterPanel` → `UbicacionFacet`;
+el archivo `'use client'` ya no importa `@/lib/mock`.
+
+Evidencia del origen
+(`git show f50e16f -- src/components/organisms/filters/UbicacionFacet.tsx`):
+
+```
++import { listarLocales } from '@/lib/mock';
++const NOMBRES_LOCALES: readonly string[] = listarLocales().map((l) => l.name);
+```
+
+y de que `main` estaba limpio
+(`git show main:src/components/organisms/filters/UbicacionFacet.tsx | grep lib/mock`
+→ sin resultados).
+
+### Deuda pre-existente en `main` (Fase 2)
+
+Estos archivos **ya importaban `@/lib/mock` en `main`** y siguen importándolo;
+no son de esta rama. Todos son client-side, así que el mock viaja igual al
+bundle. El conteo del pie y los servicios del panel tienen que venir del server.
+
+| Archivo | Qué importa | Origen |
+|---|---|---|
+| `components/organisms/filters/PanelFooter.tsx` | `runMockSearch` (conteo "Mostrar N locales") | `main` |
+| `components/organisms/filters/ServiciosPrecioFacet.tsx` | `mockServices`, `nombreServicio` | `main` |
+| `components/organisms/hero/QueField.tsx` | `mockServices` (la lista de "Qué") | `main` |
+| `hooks/use-filtros-activos.ts` | `nombreServicio` (nombres de servicio de los chips) | `main` |
+
+Evidencia (`git show main:<archivo> | grep lib/mock`):
+
+- `PanelFooter.tsx`: `import { runMockSearch } from '@/lib/mock';`
+- `ServiciosPrecioFacet.tsx`: `import { mockServices, nombreServicio } from '@/lib/mock';`
+- `QueField.tsx`: `import { mockServices } from '@/lib/mock';`
+- `use-filtros-activos.ts`: `import { nombreServicio } from '@/lib/mock';`
+
+### Por qué importa
+
+La **regla 1:1** (mock → query real de Fase 2 sin tocar la UI) se cumple en la
+búsqueda, pero no en estos puntos: cuando la query real exista, la UI seguirá
+pidiendo datos al mock desde el cliente. Cada uno necesita un contrato nuevo (o
+un prop del server).
+
+### El arreglo (Fase 2; no se aplica en esta rama)
+
+Que el **server** pase lo que la UI muestra:
+
+1. La lista de servicios (nombre + precio de entrada) al hero y al facet.
+2. La lista de locales sugeridos al `UbicacionFacet` — **ya hecho en esta rama**
+   (F-04: `listarLocales()` en `page.tsx`, prop `nombresLocales`).
+3. El conteo de resultados al `PanelFooter` (o un `total` en la respuesta).
+
+Con eso, ningún cliente de `src/` importa `@/lib/mock` y el mock desaparece del
+bundle. Es un trabajo de Fase 2: **cambia el flujo de datos de la zona de
+filtros, no una línea de estilo.**
+
+### Lo que sí se hizo en esta rama (2026-11-16)
+
+El `Explorer` (cliente) importaba `sortWithinBlock` de `@/lib/mock` para
+re-priorizar en cliente → arrastraba el mock entero. **El comparador se mudó a
+`@/lib/types/search`** (`sortWithinBlock` + `compareByKey`, sobre el tipo
+estructural `TarjetaOrdenable`), que es donde ya vivían la cascada
+(`DEFAULT_PRIORITY_ORDER`) y `reordenarPrioridades`. El mock lo importa desde
+ahí: **una sola implementación**, y el Explorer ya no depende del mock.
+Con tests nuevos (`src/lib/types/search.test.ts`).
 
 ## Habilitación (checklist cuando se apruebe una propuesta)
 
@@ -1820,4 +2092,13 @@ distinto · `0`: panel (a sangre).
 
 ## Nota — Dark mode y tokens (diferido 2026-10-16)
 
-El código relacionado con dark mode (`ThemeToggle`, `use-theme`, `theme.ts`, `[data-theme='dark']` en `globals.css`) fue eliminado del working tree en esta ronda por decisión del usuario (`.review/ui-m0-m2-...md` hallazgo #12, `diferido`). Se retoma en ronda posterior con la identidad oscura completa: tokens de color invertidos (`design-system/groasis/tokens.css`), sombras ajustadas (`DESIGN.md` §10), contraste verificado (`danger-soft`/`danger-text`) y toggle funcional (`SiteHeader`). La documentación (`docs/progress.md`, `docs/decisions.md`) registra que pertenece a otra ronda; no es un hallazgo bloqueante del cierre de esta revisión.
+El código relacionado con dark mode (`ThemeToggle`, `use-theme`, `theme.ts`, `[data-theme='dark']` en `globals.css`) fue eliminado del working tree en esta ronda por decisión del usuario (`.review/ui-m0-m2-...md` hallazgo #12, `diferido`). Se retoma en ronda posterior con la identidad oscura completa: tokens de color invertidos (`design-system/groasis/tokens.css`), sombras ajustadas (`DESIGN.md` §10), contraste verificado (`danger-soft`/`danger-text`) y toggle funcional (`SiteHeader`).
+
+**Lo que ya está decidido para cuando vuelva** (decisión del usuario, 2026-10-21):
+
+- **La banda del header en oscuro es salvia 900 (`#202A1E`) al 80% con `blur(6px)`** — la "opción 6" del preview `/preview/header`. Es la variante que el usuario descartó para el modo claro por ser demasiado rotunda, y es justo la que corresponde al modo oscuro: el header pasa a texto claro (logo, botón "Entrar", icono de orden) y la pestaña blanca —la silueta— popa sobre el fondo oscuro.
+- **El anillo de foco del header tiene que dar la vuelta**: hoy es `neutral-700` (para la banda clara salvia-200, 6.52:1); sobre la banda oscura necesita un tono claro.
+- La elipse de sombra y el hairline se mantienen igual (ya son "de la referencia").
+
+La comparación completa (6 variantes de la banda, con la pestaña y el contenido reales) queda en `/preview/header`, que sigue viva para cuando se retome. La documentación (`docs/progress.md`, `docs/decisions.md`) registra que pertenece a otra ronda; no es un hallazgo bloqueante del cierre de esta revisión.
+

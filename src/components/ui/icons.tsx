@@ -4,7 +4,8 @@
  * Groasis — Barrel de iconos (`@/components/ui/icons`, punto único de entrada).
  *
  * Los iconos simples viven acá (hogar único): `TrashIcon`, `BroomIcon`,
- * `GpsIcon`, `CheckIcon`, `CalendarDateIcon`, `UserRoundIcon`, `LogoutIcon`.
+ * `GpsIcon`, `CheckIcon`, `CloseIcon`, `CalendarDateIcon`, `UserRoundIcon`,
+ * `LogoutIcon`, `StarIcon`.
  * `ServiceIcon` (lookup por id de servicio) y `GoogleIcon`/`FacebookIcon`
  * (logos a color) son módulos con lógica y se quedan en sus archivos — se
  * re-exportan acá para que el import sea uno solo.
@@ -223,6 +224,29 @@ export function LogoutIcon({ size = 18 }: { size?: number }): React.JSX.Element 
         <path d="M12 7.75C12 8.69281 11.9999 9.16414 11.707 9.45703C11.4141 9.74992 10.9428 9.75 10 9.75C8.75736 9.75 7.75 10.7574 7.75 12C7.75 13.2426 8.75736 14.25 10 14.25C10.9428 14.25 11.4141 14.2501 11.707 14.543C11.9999 14.8359 12 15.3072 12 16.25V20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4V7.75Z" />
         <path d="M16.4697 8.46973C16.7626 8.17683 17.2374 8.17683 17.5303 8.46973L20.5303 11.4697C20.8232 11.7626 20.8232 12.2374 20.5303 12.5303L17.5303 15.5303C17.2374 15.8232 16.7626 15.8232 16.4697 15.5303C16.1768 15.2374 16.1768 14.7626 16.4697 14.4697L18.1895 12.75H10C9.58579 12.75 9.25 12.4142 9.25 12C9.25 11.5858 9.58579 11.25 10 11.25H18.1895L16.4697 9.53027C16.1768 9.23738 16.1768 8.76262 16.4697 8.46973Z" />
       </g>
+    </svg>
+  );
+}
+
+/* ==========================================================================
+   MDI — Material Design Icons (Pictogrammers), Apache 2.0.
+   Grid 24px, `currentColor`.
+
+   El glifo del **encaje** NO vive acá: lo pinta `GlifoEncaje` con primitivas
+   (círculo, medio círculo, anillo) porque no representa un objeto sino una
+   **marca de dato** — lleno / medio / vacío, con la forma cargando el
+   significado y el color no (regla de la identidad: el fit nunca se comunica
+   sólo por color). De este set queda sólo la ★ del rating.
+   ========================================================================== */
+
+/** Estrella — la calidad del negocio (el rating es de la barbería, no del profesional). */
+export function StarIcon({ size = 14 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z"
+      />
     </svg>
   );
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PRIORITY_ORDER, SEARCH_PRIORITIES } from '@/lib/types/search';
+import { DEFAULT_PRIORITY_ORDER, SEARCH_PAGE_SIZE, SEARCH_PRIORITIES } from '@/lib/types/search';
 
 import type { LatLng } from '@/lib/types/search';
 /**
@@ -27,8 +27,12 @@ import type { LatLng } from '@/lib/types/search';
  * solo amplía el cursor que devolvió la respuesta anterior.
  */
 
-/** Máximo de cards que devuelve una página (para pinear progresivo en el mapa). */
-export const SEARCH_PAGE_SIZE = 10;
+/**
+ * `SEARCH_PAGE_SIZE` se **importa** de `@/lib/types/search` (constante del
+ * contrato, D-4): el Explorer la usaba como valor y, al venir de este módulo,
+ * se llevaba Zod y todos los schemas al bundle del cliente para leer un entero
+ * (F-08). Acá sólo se usa para el `limit` del schema.
+ */
 
 /** Priorización VÁLIDA (enum de screens.md, literales en `@/lib/types/search`). */
 export const prioritizationSchema = z.enum(SEARCH_PRIORITIES);
@@ -110,6 +114,31 @@ export type SearchQueryValidated = z.output<typeof searchQuerySchema>;
 /** Categoría de encaje (glifo ●/◐/○ de screens.md). */
 export type SearchFit = 'full' | 'partial' | 'exploring';
 
+/**
+ * Disponibilidad **en el rango horario que eligió el usuario** (eje temporal).
+ *
+ * Es un eje DISTINTO del `fit` global (que mezcla servicios + precio + distancia
+ * + día + hora): un local puede encajar en todo y estar cerrado el día que
+ * pediste, o al revés. La chapa de la card muestra este valor, no el `fit`.
+ *
+ * - `total`: en el rango pedido hay cobertura completa de la franja.
+ * - `parcial`: hay disponibilidad en parte del rango pedido.
+ * - `ninguno`: no hay disponibilidad en el rango pedido.
+ *
+ * `undefined` = el usuario no eligió rango (día ni hora) → la card NO muestra
+ * este eje: la chapa muestra la respuesta del horario real
+ * (`Abierto · cierra 19:30` / `Cerrado · abre mañana 09:00`).
+ */
+export type TurnosDisponibles = 'total' | 'parcial' | 'ninguno';
+
+/** Dirección del local (para la línea de ubicación de la card). */
+export interface SearchAddress {
+  street?: string;
+  streetNumber?: string;
+  city?: string;
+  state?: string;
+}
+
 /** Una card lista para renderizar. */
 export interface SearchResultCardDTO {
   tenantId: number;
@@ -131,8 +160,31 @@ export interface SearchResultCardDTO {
   businessHours: Array<{ openTime: string; closeTime: string; days: string[] }>;
   /** Distancia (km) calculada con haversine desde Address.lat/lng. */
   distanceKm?: number;
-  /** Precio total = suma de tenant_services.price de los elegidos disponibles. */
-  totalPrice?: number;
+  /**
+   * Precio que muestra la card (`Desde $X`) y que usa el filtro de precio:
+   * la **suma** de los servicios elegidos que el local ofrece; si no elegiste
+   * ninguno, el **precio de entrada** (el más barato de su carta). Es el mismo
+   * número en los dos lados: si no, el filtro vuelve a no decir nada.
+   * `undefined` = el local no ofrece ninguno de los servicios elegidos.
+   */
+  precio?: number;
+  /** Dirección (la línea de ubicación). Puede faltar la calle (caso borde). */
+  address?: SearchAddress;
+  /**
+   * Foto de portada del local. `undefined` = el local no tiene foto: la card
+   * cae al placeholder (la inicial).
+   *
+   * PROVISIONAL (2026-10-21): el campo real (`coverImageUrl`) llega con la
+   * tabla de fotos; hoy lo llena el mock con imágenes de prueba
+   * (`public/images/mock/`) para poder evaluar la card con fotos de verdad.
+   * Optional para que la query de Fase 2 pueda devolverlo o no.
+   */
+  coverImageUrl?: string;
+  /**
+   * Disponibilidad en el rango horario elegido (eje temporal, independiente
+   * del `fit` global). `undefined` = no se eligió rango.
+   */
+  turnos?: TurnosDisponibles;
   // `nextSlot` (próximo turno) se retiró del contrato (decisión 2026-10-19): la
   // hora de apertura del mock no era un turno real. Vuelve en Fase 2/5 con el
   // motor de disponibilidad; el mock no lo simula.
