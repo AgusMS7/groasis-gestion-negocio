@@ -30,6 +30,8 @@
  *   queda sólo para la recomendada.
  * - `gota` — el pin clásico (gota) con la plenitud adentro: un pin clavado
  *   en la foto.
+ * - `gota-forma` — la gota del pin con la plenitud de `forma` adentro (la
+ *   silueta del mapa y el mismo lenguaje de niveles).
  * - `gota-corte` — la gota sólida con la plenitud como **corte** (marca
  *   blanca): el cuerpo tiene masa y el nivel no depende de un trazo fino.
  * - `gota-punto` — la gota en trazo con el **punto** en el centro (el pin de
@@ -38,7 +40,7 @@
 
 import type { SearchFit } from '@/lib/validators/search';
 
-/** Las cinco formas de tratar el glifo (se comparan en `/preview/card`). */
+/** Las seis variantes de tratar el glifo (se comparan en `/preview/card`). */
 export type VarianteGlifo = 'forma' | 'seco' | 'gota' | 'gota-forma' | 'gota-corte' | 'gota-punto';
 
 /**

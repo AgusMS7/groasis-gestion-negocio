@@ -33,10 +33,21 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePathname, useRouter } from 'next/navigation';
 import type { SearchResponseDTO, SearchResultCardDTO } from '@/lib/validators/search';
-import { SEARCH_PAGE_SIZE } from '@/lib/validators/search';
+import {
+  EMPTY_HERO_FILTERS,
+  parseHeroFilters,
+  serializeHeroFilters,
+  type HeroFilters,
+} from '@/lib/hero-params';
 import type { SearchPriority, ServicioElegido } from '@/lib/types/search';
-import { DEFAULT_PRIORITY_ORDER, reordenarPrioridades, sortWithinBlock } from '@/lib/types/search';
+import {
+  DEFAULT_PRIORITY_ORDER,
+  reordenarPrioridades,
+  SEARCH_PAGE_SIZE,
+  sortWithinBlock,
+} from '@/lib/types/search';
 import { Button } from '@/components/ui/button';
 import { BarraResultados } from './BarraResultados';
 import { FitDivider } from './FitDivider';
@@ -60,9 +71,6 @@ interface ExplorerProps {
   cargando?: boolean;
 }
 
-/** Cuánto dura el velo del foco (llega, se queda, se va). */
-const DURACION_FOCO_MS = 1200;
-
 export default function Explorer({
   id,
   respuesta,
@@ -73,6 +81,8 @@ export default function Explorer({
   const [mostradas, setMostradas] = useState(SEARCH_PAGE_SIZE);
   const [enfocado, setEnfocado] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
   /**
    * Los favoritos: **estado local, sin lógica** (decisión del usuario,
    * 2026-10-21). Es un override del estado que trae la búsqueda: el mapa
@@ -102,6 +112,28 @@ export default function Explorer({
       const siguiente = new Map(prev);
       siguiente.set(card.tenantId, !actual);
       return siguiente;
+    });
+  };
+
+  /**
+   * "Limpiar filtros" del estado vacío: es el único camino de recuperación, así
+   * que tiene que hacer algo (hallazgo F-07).
+   *
+   * Limpia los filtros REALES —servicios, día, hora, precio, distancia y
+   * ubicación— y **deja el localizador** (`local`), que no es un filtro
+   * (decisión D-2, 2026-11-16): quitarlo apagaría el foco del local sin que el
+   * usuario lo haya pedido.
+   *
+   * La URL se escribe con el MISMO contrato que el resto de la app
+   * (`serializeHeroFilters`), así la limpieza no puede dejar un param fantasma;
+   * el header re-siembra sus filtros cuando la page re-renderiza con la URL
+   * nueva (la URL es la fuente de verdad de lo aplicado).
+   */
+  const limpiarFiltros = (): void => {
+    const actuales = parseHeroFilters(new URLSearchParams(window.location.search));
+    const limpios: HeroFilters = { ...EMPTY_HERO_FILTERS, local: actuales.local };
+    router.replace(`${pathname}${serializeHeroFilters(limpios, new URLSearchParams())}`, {
+      scroll: false,
     });
   };
 
@@ -183,12 +215,12 @@ export default function Explorer({
     el.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'center' });
     if (reducido) return;
     /* El velo se enciende en el siguiente frame (y no en el cuerpo del
-       efecto: un `setState` síncrono ahí cascada renders) y se apaga solo. */
+       efecto: un `setState` síncrono ahí cascada renders) y **se apaga cuando
+       termina su animación** (`onAnimationEnd`, abajo): la duración vive una
+       sola vez, en `port.css`, y el JS no la espeja. */
     const t0 = window.requestAnimationFrame(() => setEnfocado(slugLocal));
-    const t1 = window.setTimeout(() => setEnfocado(null), DURACION_FOCO_MS);
     return () => {
       window.cancelAnimationFrame(t0);
-      window.clearTimeout(t1);
       /* Si el foco se interrumpe (el local sale de los resultados), el velo
          no queda colgado: se apaga con el estado. */
       setEnfocado(null);
@@ -218,7 +250,7 @@ export default function Explorer({
           <div className="explorer__vacio">
             <p className="explorer__vacio-titulo">No encontramos locales con esos filtros</p>
             <p className="explorer__vacio-ayuda">Ampliá el rango o quitá algún filtro</p>
-            <Button variant="soft" color="primary" size="medium">
+            <Button variant="soft" color="primary" size="medium" onClick={limpiarFiltros}>
               Limpiar filtros
             </Button>
           </div>
@@ -279,9 +311,20 @@ export default function Explorer({
 
       {/* El velo del foco: tapa la zona y se va solo (el estado lo apaga). Va
           al `body` por portal: el `main` de la page recorta con
-          `overflow-x: clip` y un overlay fijo dentro quedaría recortado. */}
+          `overflow-x: clip` y un overlay fijo dentro quedaría recortado.
+          Se apaga al terminar SU animación (`explorer-velo`), no con un
+          temporizador espejo. */}
       {enfocado !== null &&
-        createPortal(<div className="explorer__velo" aria-hidden="true" />, document.body)}
+        createPortal(
+          <div
+            className="explorer__velo"
+            aria-hidden="true"
+            onAnimationEnd={(e) => {
+              if (e.animationName === 'explorer-velo') setEnfocado(null);
+            }}
+          />,
+          document.body,
+        )}
     </section>
   );
 }

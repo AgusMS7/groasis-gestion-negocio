@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Groasis â€” La card de un local (M3).
+ * Groasis — La card de un local (M3).
  *
  * Composición (decisiones del usuario, 2026-10-21):
  *  1. **la foto a la izquierda, a sangre**: la columna de la foto pega al
@@ -33,13 +33,17 @@
  * campo real, se cambia el dato y nada más: la card no se reacomoda.
  *
  * La card NO es un link: en M3 no hay página del local (el popup es de M5), y
- * no se inventan links muertos. Los únicos interactivos son el favorito y el
- * CTA de reservar.
+ * no se inventan links muertos. El único interactivo es el favorito: el CTA de
+ * reservar abre el popup en M5, así que **hoy va deshabilitado con el motivo a
+ * la vista** (decisión D-3, 2026-11-16) — un botón habilitado que no hace nada
+ * hace parecer rota la acción central del producto.
  */
 
+import { useId } from 'react';
 import Image from 'next/image';
 import type { SearchResultCardDTO } from '@/lib/validators/search';
 import type { ServicioElegido } from '@/lib/types/search';
+import { ahoraEnLaPlata } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
 import { StarIcon } from '@/components/ui/icons';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -71,7 +75,6 @@ interface TenantCardProps {
   favorita?: boolean;
   /** Cómo se trata el glifo del encaje (se comparan en `/preview/card`). */
   varianteGlifo?: VarianteGlifo;
-  onReservar?: (card: SearchResultCardDTO) => void;
   onFavorito?: (card: SearchResultCardDTO) => void;
 }
 
@@ -82,17 +85,27 @@ export function TenantCard({
   enfocada = false,
   favorita = false,
   varianteGlifo = 'forma',
-  onReservar,
   onFavorito,
 }: TenantCardProps): React.JSX.Element {
-  const estado = estadoAhora(card.businessHours);
+  const ahora = ahoraEnLaPlata();
+  const estado = estadoAhora(card.businessHours, ahora);
   const promesa = promesaDeTurnos(card.turnos);
-  const respuesta = respuestaHorario(estado, card.businessHours);
+  const respuesta = respuestaHorario(estado, card.businessHours, ahora);
   const direccion = lineaDireccion(card);
   const distancia = lineaDistancia(card);
   const rating = lineaRating(card);
   const chips = chipsDeServicios(card, serviciosElegidos);
   const inicial = card.name.trim().charAt(0).toUpperCase();
+  /**
+   * El id de la nota del CTA (el motivo del `disabled` y su descripción
+   * accesible).
+   *
+   * **`useId()` y no el id del local**: la misma card puede estar renderizada
+   * más de una vez en el documento (en `/preview/explorer` la misma respuesta
+   * se pinta en tres bloques) y un id por tenant se repetía → HTML inválido y
+   * `aria-describedby` resolviendo a la primera coincidencia.
+   */
+  const notaReservaId = useId();
 
   return (
     <article
@@ -174,17 +187,21 @@ export function TenantCard({
               {formatoPrecioCard(card.precio)}
             </span>
           )}
+          {/* El motivo, a la vista y pegado al CTA (decisión D-3, 2026-11-16):
+              un `disabled` sin motivo deja al usuario adivinando. Es también la
+              descripción accesible del botón (`aria-describedby`), porque en un
+              control deshabilitado el `title` no aparece (no recibe el hover). */}
+          <span id={notaReservaId} className="text-caption tenant-card__nota-reserva">
+            La reserva se habilita cuando el local esté conectado
+          </span>
           <Button
             variant="outlined"
             color="inherit"
             size="medium"
-            className="button--sweep"
-            onClick={() => onReservar?.(card)}
+            disabled
+            aria-describedby={notaReservaId}
           >
-            {/* El label va en su propio span: el barrido invierte el color del
-                texto con un degradado que se mueve con la pintura (si el texto
-                fuera un nodo suelto no se podría pintar). Ver `port.css`. */}
-            <span className="button--sweep__label">Reservar</span>
+            Reservar
           </Button>
         </div>
       </div>

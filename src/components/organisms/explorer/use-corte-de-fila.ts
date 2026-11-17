@@ -22,6 +22,13 @@
  * El patrón es estable en los dos estados: `offsetWidth` devuelve el ancho
  * mientras estén ocultos por el corte (no como `scrollWidth` de un texto), y
  * el `ResizeObserver` re-mide cuando la caja cambia.
+ *
+ * **El cache de anchos se invalida por CONTENIDO, no por cantidad** (arreglo
+ * 2026-11-16): con la misma cantidad de chips y otros textos, cada chip cambia
+ * de ancho y el `+N` quedaría desfasado. Por eso se recibe `firma` (los textos
+ * de la fila unidos) y se vuelve a medir cuando cambia; además se re-mide al
+ * terminar de cargar las fuentes (`document.fonts.ready`), porque el corte
+ * medido con la fuente de fallback no es el del texto real.
  */
 
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -34,12 +41,25 @@ const GAP_FILA = 8;
 const RESERVA_MAS = 56;
 
 /**
+ * La firma del contenido de una fila de chips: sus textos, unidos.
+ *
+ * Es lo que invalida el cache de anchos (ver el hook): con la misma CANTIDAD
+ * de chips y otros textos, los anchos medidos ya no sirven. La usan las dos
+ * filas (la card y la minicard) para que la firma sea la misma cosa en las dos.
+ */
+export function firmaDeChips(chips: ReadonlyArray<{ nombre: string }>): string {
+  return chips.map((chip) => chip.nombre).join('\u001f');
+}
+
+/**
  * Genérico en el elemento de la fila: la card grande usa un `div` (su fila
  * vive en un artículo) y la minicard un `span` (dentro de un button el
  * contenido tiene que ser phrasing). Cada caller elige el suyo.
  */
 export function useCorteDeFila<T extends HTMLElement = HTMLElement>(
   total: number,
+  /** Firma del contenido de la fila (los textos de los chips, unidos). */
+  firma: string,
   reservaMas = RESERVA_MAS,
 ): {
   ref: React.RefObject<T | null>;
@@ -52,6 +72,8 @@ export function useCorteDeFila<T extends HTMLElement = HTMLElement>(
 } {
   const filaRef = useRef<T | null>(null);
   const anchosRef = useRef<number[]>([]);
+  /** La firma con la que se midieron los anchos cacheados. */
+  const firmaRef = useRef<string | null>(null);
   const [visibles, setVisibles] = useState(total);
   const [anchoContenido, setAnchoContenido] = useState(0);
 
@@ -60,8 +82,9 @@ export function useCorteDeFila<T extends HTMLElement = HTMLElement>(
     if (fila === null) return;
     const medir = (): void => {
       const hijos = Array.from(fila.querySelectorAll<HTMLElement>('[data-chip]'));
-      if (anchosRef.current.length !== hijos.length) {
+      if (anchosRef.current.length !== hijos.length || firmaRef.current !== firma) {
         anchosRef.current = hijos.map((h) => h.offsetWidth);
+        firmaRef.current = firma;
       }
       const disponibles = fila.clientWidth;
       // Cuántos chips entran: primero sin reservar (cabe todo), y si sobra
@@ -94,8 +117,17 @@ export function useCorteDeFila<T extends HTMLElement = HTMLElement>(
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(fila);
-    return () => ro.disconnect();
-  }, [total, reservaMas]);
+    /* La fuente real cambia el ancho de los chips: cuando termina de cargar se
+       vuelve a medir (si no, el corte queda calculado con la de fallback). */
+    let cancelado = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelado) medir();
+    });
+    return () => {
+      cancelado = true;
+      ro.disconnect();
+    };
+  }, [total, firma, reservaMas]);
 
   return { ref: filaRef, visibles, anchoContenido };
 }

@@ -47,9 +47,10 @@
 
 import type { SearchResultCardDTO } from '@/lib/validators/search';
 import type { ServicioElegido } from '@/lib/types/search';
+import { ahoraEnLaPlata } from '@/lib/dates';
 import { ServiceIcon } from '@/components/ui/service-icons';
 import { EstadoPromesa } from './EstadoPromesa';
-import { useCorteDeFila } from './use-corte-de-fila';
+import { firmaDeChips, useCorteDeFila } from './use-corte-de-fila';
 import {
   chipsDeServicios,
   estadoAhora,
@@ -114,9 +115,10 @@ export function TenantMinicard({
   serviciosElegidos,
   onSelect,
 }: TenantMinicardProps): React.JSX.Element {
-  const estado = estadoAhora(card.businessHours);
+  const ahora = ahoraEnLaPlata();
+  const estado = estadoAhora(card.businessHours, ahora);
   const promesa = promesaDeTurnos(card.turnos);
-  const respuesta = respuestaHorario(estado, card.businessHours);
+  const respuesta = respuestaHorario(estado, card.businessHours, ahora);
   const distancia = card.distanceKm !== undefined ? formatoDistancia(card.distanceKm) : undefined;
   const todos = chipsDeServicios(card, serviciosElegidos);
   // Con filtros: sólo los filtrados (los "extra" informativos no van — el
@@ -126,9 +128,11 @@ export function TenantMinicard({
     serviciosElegidos.length > 0 ? todos.filter((c) => c.estado !== 'extra') : todos;
 
   // El corte de la fila lo decide la minicard (el ancho de la fila y el del
-  // botón son el mismo cálculo).
+  // botón son el mismo cálculo). La firma invalida el cache cuando cambian los
+  // textos sin cambiar la cantidad (arreglo 2026-11-16).
   const { ref: filaRef, visibles, anchoContenido } = useCorteDeFila<HTMLSpanElement>(
     chips.length,
+    firmaDeChips(chips),
     40,
   );
 

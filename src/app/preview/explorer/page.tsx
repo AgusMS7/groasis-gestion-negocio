@@ -57,6 +57,22 @@ export default async function PreviewExplorer({
   const query = await searchParams;
   const fija = query.fija !== undefined;
 
+  /**
+   * El estado vacío es **REAL** desde el arreglo de F-07: con filtros en la URL
+   * la sección muestra el vacío (el mock no puede cumplir "sólo favoritas" y no
+   * hay favoritas), y al tocarlo el botón **`Limpiar filtros` limpia la URL**:
+   * la sección pasa a mostrar la lista completa con el localizador intacto.
+   * Así el preview prueba el camino de recuperación, no una maqueta.
+   *
+   * `local` no cuenta como filtro (es un localizador, D-2) y `fija` es del
+   * demo del pin.
+   */
+  const PARAMS_DE_DEMO = new Set(['local', 'fija']);
+  const hayFiltrosEnLaUrl = Object.keys(query).some(
+    (clave) => !PARAMS_DE_DEMO.has(clave) && query[clave] !== undefined,
+  );
+  const localEnLaUrl = typeof query.local === 'string' ? query.local : undefined;
+
   const respuesta = runMockSearch(aEntradaMock(FILTROS));
 
   /** Los servicios elegidos CON su nombre (lo necesita el chip "no lo tiene"). */
@@ -189,8 +205,23 @@ export default async function PreviewExplorer({
       <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 16, marginTop: 32 }}>
         Estado vacío
       </h2>
+      <p style={{ color: 'var(--neutral-600)', fontSize: 13, maxWidth: 640 }}>
+        Con un filtro en la URL (ej.{' '}
+        <code style={{ fontFamily: 'var(--font-body)', fontSize: 12 }}>
+          ?servicios=1&amp;local=El+Cuchillo
+        </code>
+        ) la sección muestra el vacío: el mock no puede cumplir “sólo favoritas” y no hay
+        favoritas. <strong>Limpiar filtros</strong> limpia los filtros reales, <strong>deja el
+        localizador</strong> <code style={{ fontFamily: 'var(--font-body)', fontSize: 12 }}>local</code>{' '}
+        en la URL y la sección pasa a mostrar la lista completa.
+      </p>
       <div style={{ maxWidth: 640 }}>
-        <Explorer id="preview-vacio" respuesta={vacio} serviciosElegidos={[]} />
+        <Explorer
+          id="preview-vacio"
+          respuesta={hayFiltrosEnLaUrl ? vacio : respuesta}
+          serviciosElegidos={elegidos}
+          local={localEnLaUrl}
+        />
       </div>
     </main>
   );

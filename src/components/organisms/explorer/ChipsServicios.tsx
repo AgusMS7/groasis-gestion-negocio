@@ -13,7 +13,7 @@
  */
 
 import { ServiceIcon } from '@/components/ui/service-icons';
-import { useCorteDeFila } from './use-corte-de-fila';
+import { firmaDeChips, useCorteDeFila } from './use-corte-de-fila';
 import type { ChipServicio } from './explorer-model';
 
 /** La clase del chip según su estado (los tres del port, sin inventar uno). */
@@ -24,7 +24,12 @@ function claseChip(estado: ChipServicio['estado']): string {
 }
 
 export function ChipsServicios({ chips }: { chips: ChipServicio[] }): React.JSX.Element {
-  const { ref: filaRef, visibles } = useCorteDeFila<HTMLDivElement>(chips.length);
+  // La firma del contenido invalida el cache de anchos: con la misma cantidad
+  // de chips y otros textos, el `+N` se recalcula (arreglo 2026-11-16).
+  const { ref: filaRef, visibles } = useCorteDeFila<HTMLDivElement>(
+    chips.length,
+    firmaDeChips(chips),
+  );
 
   const ocultos = chips.length - visibles;
 

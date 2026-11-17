@@ -38,7 +38,6 @@ const BOTTOM_ALWAYS_DOWN_RATIO = 0.75;
  * imagen). Antes el destino era "el explorer pegado debajo del header"
  * (`explorer.top - 64`), que dejaba al header sin armar al aterrizar.
  */
-const EXPLORER_MARGIN_TOP = 0;
 /** Movimiento neto mínimo desde el último reposo; debajo, va al más cercano. */
 const DIRECTION_DEAD_ZONE_PX = 8;
 /** Duración máxima de la acomodada (elegante, sin dormirse). */
@@ -172,9 +171,10 @@ export function useScrollSettle(): void {
         restY = y;
         return;
       }
-      // Destino "explorer con header sólido": tope del explorer menos el
-      // margen del header fijo (el mismo aterrizaje del CTA).
-      const destY = explorer.getBoundingClientRect().top + y - EXPLORER_MARGIN_TOP;
+      // Destino: el **tope del explorer** (= el final de la imagen). Es el
+      // mismo aterrizaje del CTA y el punto donde el header termina de armarse;
+      // no lleva margen: el explorer ya trae su aire arriba.
+      const destY = explorer.getBoundingClientRect().top + y;
       if (destY <= 0) return;
       const heroRect = hero.getBoundingClientRect();
       const heroBottom = heroRect.bottom + y;

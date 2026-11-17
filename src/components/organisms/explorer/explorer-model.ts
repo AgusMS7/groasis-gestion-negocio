@@ -22,13 +22,11 @@
  *   no elegiste ninguno.
  */
 
-import { formatPrecio } from '@/lib/hero-params';
+import { formatPrecio } from '@/lib/format';
+import { DIAS_SEMANA, minutosDeHHmm, type MomentoProducto } from '@/lib/dates';
 import type { DayOfWeek } from '@/lib/domain';
 import type { SearchPriority, ServicioElegido } from '@/lib/types/search';
 import type { SearchResultCardDTO, TurnosDisponibles } from '@/lib/validators/search';
-
-/** Días de la semana en el orden del enum del dominio. */
-const DIAS_SEMANA: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 /** Nombres en español para la respuesta del horario (`abre sábado 09:00`). */
 const NOMBRE_DIA: Record<DayOfWeek, string> = {
@@ -47,9 +45,37 @@ export type EstadoLocal = 'Abierto' | 'Cerrado';
 /** Lo que dice la chapa sobre el rango que eligió el usuario. */
 export type PromesaTurnos = 'Turnos para vos' | 'Explorar turnos';
 
-function aMinutos(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
+/** La franja de horario que contiene el ahora (o `undefined` si está cerrado). */
+export interface FranjaVigente {
+  /** La franja que contiene el ahora (`undefined` = el local está cerrado). */
+  franja: SearchResultCardDTO['businessHours'][number] | undefined;
+  /** El día del ahora, en hora de La Plata (el enum del dominio). */
+  dia: DayOfWeek;
+  /** Minutos desde las 00:00, en hora de La Plata. */
+  minutos: number;
+}
+
+/**
+ * La franja vigente: **el predicado "está abierto", escrito UNA vez** (decisión
+ * D-1, 2026-11-16).
+ *
+ * Antes estaba en dos lugares (`estadoAhora` y `respuestaHorario`), con el día
+ * y los minutos recalculados en cada uno: cambiar la regla obligaba a tocar
+ * los dos y era fácil que se separaran. Ahora los dos consumen esta función.
+ *
+ * El momento **se recibe** (`@/lib/dates` es el único que lee el reloj y lo
+ * proyecta a La Plata): acá no hay reloj propio, así que la función es pura y
+ * el SSR y el cliente calculan lo mismo.
+ */
+export function franjaActual(
+  businessHours: SearchResultCardDTO['businessHours'],
+  ahora: MomentoProducto,
+): FranjaVigente {
+  const { dia, minutos } = ahora;
+  const franja = businessHours.find(
+    (h) => h.days.includes(dia) && minutosDeHHmm(h.openTime) <= minutos && minutos < minutosDeHHmm(h.closeTime),
+  );
+  return { franja, dia, minutos };
 }
 
 /**
@@ -58,14 +84,9 @@ function aMinutos(hhmm: string): number {
  */
 export function estadoAhora(
   businessHours: SearchResultCardDTO['businessHours'],
-  ahora: Date = new Date(),
+  ahora: MomentoProducto,
 ): EstadoLocal {
-  const dia = DIAS_SEMANA[ahora.getDay()];
-  const minutos = ahora.getHours() * 60 + ahora.getMinutes();
-  const abierto = businessHours.some(
-    (h) => h.days.includes(dia) && aMinutos(h.openTime) <= minutos && minutos < aMinutos(h.closeTime),
-  );
-  return abierto ? 'Abierto' : 'Cerrado';
+  return franjaActual(businessHours, ahora).franja !== undefined ? 'Abierto' : 'Cerrado';
 }
 
 /**
@@ -95,31 +116,29 @@ export function promesaDeTurnos(
  *   (la próxima apertura, buscando de hoy en adelante hasta 7 días).
  * - `undefined` → el local no tiene horarios que respondan: la chapa muestra
  *   el estado solo (`Cerrado`, sin segunda parte).
+ *
+ * El "ahora" **se recibe** y viene de `@/lib/dates` (hora de La Plata, D-1):
+ * el local es de La Plata y el SSR y el cliente tienen que coincidir.
  */
 export function respuestaHorario(
   estado: EstadoLocal,
   businessHours: SearchResultCardDTO['businessHours'],
-  ahora: Date = new Date(),
+  ahora: MomentoProducto,
 ): string | undefined {
-  const dia = DIAS_SEMANA[ahora.getDay()];
-  const minutos = ahora.getHours() * 60 + ahora.getMinutes();
+  const { franja, minutos, dia } = franjaActual(businessHours, ahora);
   if (estado === 'Abierto') {
-    const franja = businessHours.find(
-      (h) =>
-        h.days.includes(dia) && aMinutos(h.openTime) <= minutos && minutos < aMinutos(h.closeTime),
-    );
     return franja === undefined ? undefined : `cierra ${franja.closeTime}`;
   }
+  const indiceHoy = DIAS_SEMANA.indexOf(dia);
   for (let offset = 0; offset < 7; offset += 1) {
-    const indiceDia = (ahora.getDay() + offset) % 7;
-    const diaEnum = DIAS_SEMANA[indiceDia];
+    const diaEnum = DIAS_SEMANA[(indiceHoy + offset) % 7];
     const apertura = businessHours
       .filter(
         (h) =>
           h.days.includes(diaEnum) &&
-          (offset > 0 || aMinutos(h.openTime) > minutos),
+          (offset > 0 || minutosDeHHmm(h.openTime) > minutos),
       )
-      .sort((a, b) => aMinutos(a.openTime) - aMinutos(b.openTime))[0];
+      .sort((a, b) => minutosDeHHmm(a.openTime) - minutosDeHHmm(b.openTime))[0];
     if (apertura !== undefined) {
       const prefijo = offset === 0 ? 'hoy' : offset === 1 ? 'mañana' : NOMBRE_DIA[diaEnum];
       return `abre ${prefijo} ${apertura.openTime}`;
