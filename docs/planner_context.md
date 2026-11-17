@@ -114,6 +114,6 @@ Si una pregunta se responde, sale de acá.
 Lista única y vigente: `Groasis/AGENTS.md` (raíz del workspace), sección "Documentación".
 Incluye este archivo, `drafts.md`, `setup.md`, `workflow.md` y `dbml-reference.md`.
 Cada información tiene un hogar único; no crear documentos nuevos sin aprobación del
-usuario. Los `history-2026-09.md` / `history-2026-10.md` son registro histórico
+usuario. Los `history-*.md` en `docs/history/` son registro histórico
 consultable, no documentos de trabajo. Diseño de BD: `schema.dbml` → `prisma/schema.prisma`
 (ver "Fuentes de verdad" en `Groasis/AGENTS.md`).

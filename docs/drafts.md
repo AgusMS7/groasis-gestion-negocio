@@ -190,7 +190,7 @@ formulario web previo a WhatsApp (decisión 2026-09-05: que pida el bot).
 por teléfono? ¿`chat_context` recién en Fase 5?
 
 > §7 (iconos Solar) cerrada 2026-09-23: la excepción aprobada vive en `decisions.md`
-> (§ Iconos externos); el detalle de faltantes del port, en `history-2026-09.md`.
+> (§ Iconos externos); el detalle de faltantes del port, en `docs/history/history-2026-09.md`.
 
 ---
 
@@ -1978,51 +1978,97 @@ distinto · `0`: panel (a sangre).
 ---
 
 
-## Deuda técnica: el mock de datos viaja al bundle del cliente (2026-11-16)
+## Deuda técnica: el mock de datos viaja al bundle del cliente (actualizado 2026-11-16)
 
-**Hallazgo de la revisión de la rama `feature/explorer-cards-m3` (2026-11-16).
-NO es de esta ronda:** el mock ya viajaba desde M2/M3, en `main`. Se documenta
-para que el reviewer lo vea fechado y acotado, no como un sorpresa.
+**Hallazgo de la revisión de la rama `feature/explorer-cards-m3` (2026-11-16).**
+El tema tiene dos partes con origen distinto y no conviene mezclarlas:
+
+- **Regresión de esta rama, ya cerrada por F-04:** `UbicacionFacet.tsx` (un
+  archivo `'use client'`) importaba el mock. Lo introdujo esta rama en
+  `f50e16f`; no venía de `main`.
+- **Deuda pre-existente en `main`, de Fase 2:** el pie del panel y los servicios
+  del panel (más los nombres de servicio de los chips) siguen pidiendo datos al
+  mock desde el cliente.
 
 ### Qué pasa
 
 El barrel `@/lib/mock` reexporta TODO el mock (`mockTenants`, `mockServices`,
-`runMockSearch`, …). **Importar un solo símbolo de ahí arrastra el grafo
-completo** (locales con horarios, servicios con precios, empleados,
-disponibilidad: ~38 kB de fuente, ~10 kB gzipped) al bundle del cliente.
-Medido en el build de producción: la home carga 397 kB de JS y ~38 kB de eso
-son datos mock que ningún visitante usa.
+`runMockSearch`, empleados, disponibilidad, …). **Importar un solo símbolo de
+ahí arrastra el grafo completo** al bundle del cliente: locales con horarios,
+servicios con precios y la disponibilidad de los empleados son datos que ningún
+visitante usa, y viajan a todos los clientes por el simple hecho de importar
+`nombreServicio` o `runMockSearch` desde el barrel.
 
-### De dónde viene (cinco imports cliente, todos en `main`)
+> **Sobre la cifra:** este pasaje no fija un tamaño de bundle: los bytes
+> dependen del build final y ya hubo dos números distintos para el mismo hecho.
+> Si hace falta un número, se mide en el build de producción **al cerrar la
+> rama** y se anota con el método; la medición que hoy vive en el docstring de
+> `sortWithinBlock` (`src/lib/types/search.ts`) corresponde a un build previo y
+> debe re-medirse, no copiarse.
 
-| Archivo | Qué importa |
-|---|---|
-| `components/organisms/filters/PanelFooter.tsx` | `runMockSearch` (para el conteo "Mostrar N locales") |
-| `components/organisms/filters/UbicacionFacet.tsx` | `listarLocales()` (las sugerencias de "Buscar local") |
-| `components/organisms/filters/ServiciosPrecioFacet.tsx` | `mockServices`, `nombreServicio` |
-| `components/organisms/hero/QueField.tsx` | `mockServices` (la lista de "Qué") |
-| `hooks/use-filtros-activos.ts` | `nombreServicio` |
+### Regresión de esta rama (cerrada por F-04)
+
+`components/organisms/filters/UbicacionFacet.tsx` importaba `listarLocales` de
+`@/lib/mock` y lo ejecutaba en el módulo:
+`const NOMBRES_LOCALES = listarLocales().map(…)`. **Lo introdujo esta rama, en
+`f50e16f`**: en `main` ese archivo no importa el mock. **F-04 lo cerró:** el
+server (`src/app/page.tsx`) resuelve `listarLocales()` y pasa `nombresLocales`
+como prop por `SiteHeader` → `PanelRegion` → `FilterPanel` → `UbicacionFacet`;
+el archivo `'use client'` ya no importa `@/lib/mock`.
+
+Evidencia del origen
+(`git show f50e16f -- src/components/organisms/filters/UbicacionFacet.tsx`):
+
+```
++import { listarLocales } from '@/lib/mock';
++const NOMBRES_LOCALES: readonly string[] = listarLocales().map((l) => l.name);
+```
+
+y de que `main` estaba limpio
+(`git show main:src/components/organisms/filters/UbicacionFacet.tsx | grep lib/mock`
+→ sin resultados).
+
+### Deuda pre-existente en `main` (Fase 2)
+
+Estos archivos **ya importaban `@/lib/mock` en `main`** y siguen importándolo;
+no son de esta rama. Todos son client-side, así que el mock viaja igual al
+bundle. El conteo del pie y los servicios del panel tienen que venir del server.
+
+| Archivo | Qué importa | Origen |
+|---|---|---|
+| `components/organisms/filters/PanelFooter.tsx` | `runMockSearch` (conteo "Mostrar N locales") | `main` |
+| `components/organisms/filters/ServiciosPrecioFacet.tsx` | `mockServices`, `nombreServicio` | `main` |
+| `components/organisms/hero/QueField.tsx` | `mockServices` (la lista de "Qué") | `main` |
+| `hooks/use-filtros-activos.ts` | `nombreServicio` (nombres de servicio de los chips) | `main` |
+
+Evidencia (`git show main:<archivo> | grep lib/mock`):
+
+- `PanelFooter.tsx`: `import { runMockSearch } from '@/lib/mock';`
+- `ServiciosPrecioFacet.tsx`: `import { mockServices, nombreServicio } from '@/lib/mock';`
+- `QueField.tsx`: `import { mockServices } from '@/lib/mock';`
+- `use-filtros-activos.ts`: `import { nombreServicio } from '@/lib/mock';`
 
 ### Por qué importa
 
 La **regla 1:1** (mock → query real de Fase 2 sin tocar la UI) se cumple en la
-búsqueda, pero no en estos cinco puntos: cuando la query real exista, la UI
-seguirá pidiendo datos al mock desde el cliente. Cada uno necesita un contrato
-nuevo (o un prop del server).
+búsqueda, pero no en estos puntos: cuando la query real exista, la UI seguirá
+pidiendo datos al mock desde el cliente. Cada uno necesita un contrato nuevo (o
+un prop del server).
 
-### El arreglo (NO se aplica acá: es refactor de M2, ya revisado)
+### El arreglo (Fase 2; no se aplica en esta rama)
 
 Que el **server** pase lo que la UI muestra:
 
 1. La lista de servicios (nombre + precio de entrada) al hero y al facet.
-2. La lista de locales sugeridos al `UbicacionFacet`.
+2. La lista de locales sugeridos al `UbicacionFacet` — **ya hecho en esta rama**
+   (F-04: `listarLocales()` en `page.tsx`, prop `nombresLocales`).
 3. El conteo de resultados al `PanelFooter` (o un `total` en la respuesta).
 
-Con eso, ningún `'use client'` importa `@/lib/mock` y el mock desaparece del
+Con eso, ningún cliente de `src/` importa `@/lib/mock` y el mock desaparece del
 bundle. Es un trabajo de Fase 2: **cambia el flujo de datos de la zona de
 filtros, no una línea de estilo.**
 
-### Lo que sí se hizo en esta ronda (2026-11-16)
+### Lo que sí se hizo en esta rama (2026-11-16)
 
 El `Explorer` (cliente) importaba `sortWithinBlock` de `@/lib/mock` para
 re-priorizar en cliente → arrastraba el mock entero. **El comparador se mudó a
@@ -2055,3 +2101,4 @@ El código relacionado con dark mode (`ThemeToggle`, `use-theme`, `theme.ts`, `[
 - La elipse de sombra y el hairline se mantienen igual (ya son "de la referencia").
 
 La comparación completa (6 variantes de la banda, con la pestaña y el contenido reales) queda en `/preview/header`, que sigue viva para cuando se retome. La documentación (`docs/progress.md`, `docs/decisions.md`) registra que pertenece a otra ronda; no es un hallazgo bloqueante del cierre de esta revisión.
+

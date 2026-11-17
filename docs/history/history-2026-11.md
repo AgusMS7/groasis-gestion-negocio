@@ -137,3 +137,46 @@ Segunda invocación sobre el tablero `.review/explorer-cards-m3.md`, misma jorna
   las correcciones de la rama (propias de cada hallazgo) sigue sin commitear hasta su
   verificación (regla 4 del tablero); `progress.md` queda sin commitear hasta que el
   reviewer verifique F-14.
+
+---
+
+## Cierre de la intervención de workflow — F-26 (code-quality.md §8.4) en review explorer-cards-m3 (2026-11-17, workflow-architect)
+
+Invocado sobre el tablero `.review/explorer-cards-m3.md` (hallazgo F-26, estado `en curso`; rama `feature/explorer-cards-m3`):
+
+- **§8.4.1 — Placeholder `var(--…)` → `var(--<token>)`**: en la tabla de bloques (l. 610), regla `PRODUCTO | Consume tokens`. El placeholder con elipsis Unicode era el único remanente; `grep 'var(--.)'` = 0 tras la corrección.
+- **§8.4.2 — Definición de N precisa**: reemplazada "(del marcador de apertura al cierre)" por "contadas desde la línea del marcador de apertura hasta la línea anterior al marcador de cierre (lo que mide el conteo: `línea de cierre − línea de apertura`)" — alineada con el script de medición (`lineaDeCierre - lineaDeApertura`).
+- **§8.4.3 — Frase de excepciones verificada**: "Registradas: `1280` (quick-bar del header)" queda **válida sin condicionar** porque F-38 (Architect) ya registró D-5 en `decisions.md` (punto 4, tabla l. 2626) con la excepción `1280` extendida a quick-bar y grilla de facetas (`.filter-panel__facets`). La nota del architect en F-38: "la frase «Registradas» de §8.4 queda coherente sin tocarla; es sólo la glosa". Pendiente de verificación final del reviewer tras F-38.
+
+Archivos tocados: solo `groasis-gestion-negocio/docs/code-quality.md` (§8.4). Sin código, sin Git, sin tablero. Estado F-26: `corregido` (verificación final del reviewer queda tras F-38).
+
+---
+
+## Cierre de la Tanda B del review explorer-cards-m3 — deuda CSS y guardrail (2026-11-17, Frontend + Developer + Architect + workflow-architect + reviewer)
+
+Segunda tanda del tablero `.review/explorer-cards-m3.md` (rama `feature/explorer-cards-m3`),
+verificada completa el 2026-11-17: ocho hallazgos más F-39, todos `verificado`.
+
+- **F-25/F-29/F-37 (`port.css`):** re-armado en bloques `SHIM` / `PORT — <hoja>` / `PRODUCTO`
+  con índice al inicio (19 bloques, 19 cierres, 16 `SOURCE`); reglas muertas y andamiaje de
+  demo fuera de `PRODUCTO`; `PRODUCTO` a la escala única 768/1024 mobile-first con los `#hex`
+  a tokens. Equivalencia verificada por cascada en 390/768/1023/1024/1440: la única diferencia
+  son cuatro bandas deliberadas (gender del auth en una columna 421-767, sin wordmark 481-767,
+  day-range apilado 561-767 y orden apilado 641-767), consecuencia de la escala única y
+  coherentes con las tres franjas de `screens.md`.
+- **F-26/F-36/F-28:** §8.4 en `code-quality.md` (frontera PORT/PRODUCTO, `SOURCE` con
+  N = líneas del bloque, índice, escala, clases muertas, `data-*`, constantes CSS↔JS) y reglas
+  de export en la Skill `groasis-assets` (la piel va a `PRODUCTO`; el conteo de la hoja, al
+  `MANIFEST` a mano).
+- **F-27 (Developer):** guardrail `lint:css` — `scripts/check-css.mjs` con los chequeos (a)-(e),
+  `npm run lint:css` y paso en CI; modo `error` por defecto (`--warn` local), 0 hallazgos sobre
+  `port.css` al cierre.
+- **F-38 (Architect):** D-5 registrada en `decisions.md`, con la excepción `1280` para
+  `.site-header__quick` y `.filter-panel__facets`.
+- **F-39:** registros de la tanda alineados en `drafts.md` y `progress.md`; la tarea de
+  `drafts.md` se consume con este registro.
+- **Verificación (reviewer, 2026-11-17):** gates verdes — `lint` (1 warning pre-existente),
+  `type-check`, **291/291** tests (23 archivos), `build` y `lint:css` con 0 hallazgos. F-14,
+  F-35 y las dos frases finales de F-39 las corrigió y verificó el reviewer (**auto-revisión**
+  declarada).
+- **Pendiente:** push + PR de la rama; el merge lo hace el usuario.
