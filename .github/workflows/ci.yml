@@ -142,6 +142,14 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # 7b. Guardrail de CSS. Corre en modo `error`: cualquier violación de
+      #     §8.4 de docs/code-quality.md (bloques, clases muertas, escala de
+      #     breakpoints, tokens, SOURCE) corta el CI. `showcase-port/` vive
+      #     fuera del repo: el script sólo mide los marcadores de port.css.
+      #     En local, `node scripts/check-css.mjs --warn` no bloquea.
+      - name: CSS guardrail
+        run: npm run lint:css
+
       # 8. Type-check (TypeScript)
       - name: Type-check
         run: npm run type-check
