@@ -678,7 +678,7 @@ Servicios (solo bookable) > Cuándo (slot concreto + "lo más cercano") > Quién
 
 ## Decisión: Iconos externos — excepción SOLAR / CC BY 4.0 (2026-09-22)
 
-**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg` (asset del usuario, no Solar). **Ampliación 2026-09-24 (header/Dónde, a pedido del usuario):** `solar:point-on-map-bold-duotone` (label + lista del Dónde), `solar:map-point-wave-bold-duotone` (chip de ubi + pill del header) e `icon-park-outline:makeups` (Icon Park de ByteDance, Apache 2.0; label del Qué + pills de servicio del header). **Rediseño barra rápida 2026-09-24:** `solar:sort-from-top-to-bottom-bold` (toggle del panel, rota 180°) + `streamline-plump:clean-broom-wipe` (Streamline CC BY 4.0, "Limpiar todo" del panel: barre, no tira). Se inlinean en el componente con comentario de origen + licencia (aplicado en `Hero.tsx`/`SiteHeader.tsx`/`FilterPanel.tsx`). Detalle de faltantes verificados del port: `docs/history-2026-09.md` (sesión Hero 2026-09-23).
+**Qué se decidió:** aprobar el uso de iconos SOLAR (Solar Icons, CC BY 4.0) que no existen en `showcase-port` para el Hero: `solar:gps-linear`, tijeras, espejo, ojo, palette, cosmetic, más `public/images/brush.svg` (asset del usuario, no Solar). **Ampliación 2026-09-24 (header/Dónde, a pedido del usuario):** `solar:point-on-map-bold-duotone` (label + lista del Dónde), `solar:map-point-wave-bold-duotone` (chip de ubi + pill del header) e `icon-park-outline:makeups` (Icon Park de ByteDance, Apache 2.0; label del Qué + pills de servicio del header). **Rediseño barra rápida 2026-09-24:** `solar:sort-from-top-to-bottom-bold` (toggle del panel, rota 180°) + `streamline-plump:clean-broom-wipe` (Streamline CC BY 4.0, "Limpiar todo" del panel: barre, no tira). Se inlinean en el componente con comentario de origen + licencia (aplicado en `Hero.tsx`/`SiteHeader.tsx`/`FilterPanel.tsx`). Detalle de faltantes verificados del port: `docs/history/history-2026-09.md` (sesión Hero 2026-09-23).
 
 **Por qué:** los iconos del port no cubren las necesidades específicas del Hero (GPS, herramientas de estética). SOLAR es open-source con licencia clara (CC BY 4.0 = obligación de atribución, no comercial restrictivo).
 
@@ -1286,7 +1286,7 @@ de datos y consistencia táctil.
 **Supersesión (2026-09-20):** todo lo visual de esta decisión está obsoleto. La identidad
 vigente (Salvia + Ámbar, DM Serif/Manrope/Inter) vive en `docs/design.md`; el procedimiento
 en la Skill `groasis-design`. Se conserva acá solo el registro de que la decisión existió y
-por qué. Detalle histórico en `docs/history-2026-09.md`. Lo que sobrevive de esta época es
+por qué. Detalle histórico en `docs/history/history-2026-09.md`. Lo que sobrevive de esta época es
 únicamente el UX (`docs/screens.md`), no la piel.
 
 ---
@@ -2276,3 +2276,425 @@ hacerlo ahora y volver a hacerlo en Fase 2 es trabajo duplicado. El punto 2
 es un cambio grande de datos que además mueve cada captura de la
 documentación. Esta rama ya está lista para pasar por el reviewer: mezclarle
 paginación ahora la mete con lo que ya se revisó.
+
+---
+
+## Decisión: la hora del producto es la de La Plata, en un solo lugar (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, review `feature/explorer-cards-m3`, D-1)
+
+### Qué se decidió
+
+1. **Zona horaria canónica: `America/Argentina/Buenos_Aires`** (IANA) para
+   todo el producto en Fase 1. Los locales son de La Plata: el estado
+   "Abierto/Cerrado" y la respuesta del horario (`cierra 19:30` /
+   `abre mañana 09:00`) se calculan **siempre** con esa zona, sin importar la
+   del host (en deploy, el server corre en UTC) ni la del visitante. Es la
+   zona **de referencia** del producto, no una afirmación de que todas las
+   piezas ya la usen: lo que sigue leyendo el reloj del host está declarado
+   abajo («Deuda declarada»).
+2. **Una sola proyección de zona, explícita.** `ahoraEnLaPlata(instante?: Date)`
+   vive en `src/lib/dates.ts` (vocabulario de fechas/horas, sin dependencias
+   de runtime, D-4) y devuelve el día del dominio (`DayOfWeek`) y los minutos
+   desde medianoche **en La Plata**. Es el **único lugar que proyecta zona** y
+   el **único reloj del estado y del horario de la card**: `estadoAhora` y
+   `respuestaHorario` lo reciben como argumento y no tienen reloj propio (sin
+   `ahora = new Date()` por defecto). Ningún componente del estado de la card
+   llama `new Date()` en render. **No es el único lector de reloj del
+   producto**: `todayStr` y `weekdaysInRange` siguen leyendo el del host (ver
+   «Deuda declarada»).
+3. **La zona por local no se implementa todavía.** La TZ de cada `location`
+   del tenant queda para Fase 2, cuando el DTO pueda traerla (o el estado ya
+   resuelto). `ahoraEnLaPlata` es el punto de cambio previsto: se reemplaza
+   por la zona del local sin tocar la card ni el contrato de la UI.
+
+### Por qué
+
+* **La hora del visitante no es información del local.** Hoy `estadoAhora`
+  usa el reloj de donde corre el código: en el server, el del host (UTC en
+  Vercel); en cliente, el del visitante. Un local de La Plata cerrado a las
+  19:30 aparece con estado incorrecto durante ~6 h por día en deploy, un
+  visitante de otra zona ve su propia hora aplicada al local, y SSR (UTC) no
+  coincide con la hidratación (la del visitante) → *hydration mismatch* en
+  cada carga. En local no se ve porque todo corre en ART.
+* **`Intl` con zona IANA ya resuelve el problema sin dependencias.** No hace
+  falta una librería de fechas ni guardar offsets: la zona IANA incluye el
+  historial de cambios de huso (incluida cualquier vuelta del DST), que un
+  offset fijo no.
+* **Fase 1 no necesita TZ por local y agregarla ahora sería prematura.** Hoy
+  todos los locales son de La Plata; la TZ por `location` es real pero llega
+  con el multitenancy de datos de Fase 2. La decisión fija el huso y deja el
+  borde preparado, sin construir la generalidad antes de tiempo.
+
+### Consecuencias
+
+* `estadoAhora` y `respuestaHorario` pasan a ser funciones **puras de su
+  entrada** (día/minutos explícitos): se pueden probar con un instante fijo y
+  con cualquier TZ del proceso — es la evidencia que pide F-01 y el terreno de
+  F-16.
+* En el estado y el horario de la card, servidor y cliente calculan con la
+  misma zona: desaparece el *mismatch* de hidratación y el estado deja de
+  depender de dónde está el visitante.
+* Fase 2: el DTO trae la TZ del local (o el estado ya resuelto) y se cambia
+  sólo el helper; la card, la chapa y los textos quedan igual.
+* F-01 (implementación) y F-16 (tests) quedan desbloqueados con esta decisión;
+  **no se escribe código acá** — la implementación es de Frontend. `lib/dates.ts`
+  lo crea la primera implementación que lo necesite (F-01); F-19 le suma el
+  vocabulario de días y la conversión de minutos.
+
+### Deuda declarada (fuera de esta rama)
+
+`todayStr()` (`src/lib/hero-params.ts`) y `weekdaysInRange()`
+(`src/lib/mock/search.ts`) **siguen leyendo el reloj del host**: ya estaban así
+en `main`, no son una regresión de esta rama. En el deploy, con el server en
+UTC, el preset "Hoy", el calendario y el rango de días quedan corridos hasta
+~3 h por día (de 21:00 a 24:00 ART el día UTC ya es el siguiente).
+`search-input.test.ts` arma sus casos con `todayStr()`, así que también hereda
+esa dependencia del entorno. El arreglo es de Fase 2, con `ahoraEnLaPlata()`
+como única fuente: `todayStr` deriva la fecha de `ahoraEnLaPlata()` y
+`weekdaysInRange` usa `ahoraEnLaPlata().dia` (hoy la proyección devuelve día
+de semana y minutos; Fase 2 le suma la fecha `yyyy-mm-dd`, o una variante, para
+que `todayStr` deje de leer el reloj del host). Hasta entonces, el alcance de
+esta decisión es el estado y el horario de la card; el resto del producto tiene
+la zona fijada como regla, pero no migrada.
+
+---
+
+## Decisión: `lib/types/` es el contrato del dominio — tipos + vocabulario puro, sin dependencias (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión de Architect, review `feature/explorer-cards-m3`, D-4)
+
+### Qué se decidió
+
+Se **enmienda §1.4.2** de `docs/code-quality.md` (la redacción la hace
+workflow-architect en F-26, **citando esta decisión**; no con una
+interpretación propia) para que `src/lib/types/<dominio>.ts` deje de definirse
+como "sólo tipos" y pase a ser el **módulo de contrato del dominio**. Admite
+tres categorías y una prohibición:
+
+**Admite:**
+
+1. **Tipos e interfaces** compartidos por ≥2 capas.
+2. **Vocabulario cerrado**: constantes `as const` que definen uniones (p. ej.
+   `SEARCH_PRIORITIES` → `SearchPriority`), su default y los mapas de
+   etiquetas.
+3. **Lógica pura sobre ese vocabulario**: derivación y ordenamiento (p. ej.
+   `reordenarPrioridades`, `sortWithinBlock`, `compareByKey`) y **constantes de
+   contrato del dominio** (p. ej. `SEARCH_PAGE_SIZE`).
+
+**Prohíbe cualquier import de runtime**: Zod, mock, React, Next, Prisma,
+`node:*` u otro módulo de `src/lib`. Sólo se admiten `import type` (el
+compilador los borra). Prueba de bolsillo: el módulo tiene que poder importarse
+desde un Server Component **y** desde un componente cliente sin arrastrar nada
+al bundle.
+
+**No es la bolsa de utilidades.** Cada cosa tiene su hogar, y no se mezclan:
+
+| Qué | Dónde |
+|---|---|
+| Utilidades transversales (`cn`, `keepFocusOnMouseDown`, …) | `lib/utils.ts` |
+| Formateadores de presentación (`formatPrecio`, `formatHora`, …) | `lib/format.ts` |
+| Vocabulario y aritmética de fechas/horas (días de la semana, `hh:mm` → minutos, `ahoraEnLaPlata`) | `lib/dates.ts` |
+
+**Consecuencia de implementación (la hace Frontend, no Architect):**
+
+* **No se crea `lib/search-order.ts`**: el orden de la búsqueda se queda en
+  `lib/types/search.ts`.
+* **F-08:** `SEARCH_PAGE_SIZE` se define en `lib/types/search.ts` y
+  `validators/search.ts` la importa de ahí (Zod deja de viajar al cliente por
+  un entero).
+* **F-19:** los días de la semana y la conversión `hh:mm` → minutos se
+  consolidan en `lib/dates.ts`; `mock/search.ts`, `explorer-model.ts` y
+  `hero-params.ts` importan de ahí. `lib/types/search.ts` **no** hospeda
+  vocabulario de fechas.
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. Enmendar §1.4.2** ("tipos + vocabulario puro sin dependencias") | **Elegida.** Un solo hogar por dominio, cero duplicado, cero movimiento de código. |
+| B. Mover el runtime a `lib/search-order.ts` | Descartada. `SearchPriority` deriva de `SEARCH_PRIORITIES`: con el valor en un módulo y el tipo en otro, hay que elegir entre que `types/` importe un módulo de runtime (invirtiendo la dirección de dependencias) o repetir la unión a mano (el *drift* que §1.4.2 existe para evitar). Además no resuelve F-08 (la página no es "orden") ni F-19 (las fechas no son "orden"). |
+| C. Renombrar el módulo a `lib/search.ts` | Descartada. Mismo contenido con otro nombre, pero obliga a tocar todos los imports y deja dos nombres para el mismo dominio mientras dure la migración. No cambia ninguna garantía. |
+
+### Por qué
+
+* **La regla vieja era la que estaba mal, no el archivo.** La definición
+  "sólo tipos" nunca se cumplió ni se podía cumplir: un vocabulario cerrado
+  necesita runtime para definir su unión (`as const` + `typeof`). Fingir que
+  el archivo viola el estándar enseña a ignorarlo; corregir el estándar deja
+  una regla citable.
+* **La razón de fondo sigue vigente.** `sortWithinBlock` vive ahí para que el
+  Explorer lo importe en cliente **sin** arrastrar el mock (cifra a re-medir al
+  cerrar; ver `drafts.md`, F-05). Moverlo de archivo no cambia eso: sólo agrega
+  un módulo para lo mismo.
+* **Sin la prohibición, "lógica pura" sería una puerta abierta.** Por eso la
+  decisión acota las tres categorías, exige cero imports de runtime y deriva
+  explícitamente utils, format y dates a su propio hogar.
+
+### Consecuencias
+
+* §1.4.2 deja de ser una promesa incumplible; F-26 la redacta con esta regla
+  y el reviewer puede verificar el cumplimiento de forma objetiva (si el
+  módulo importa algo de runtime, no va ahí).
+* F-08 y F-19 quedan **desbloqueados con destino único**; F-24 se cierra con
+  esta decisión (lo único pendiente es la edición del estándar en F-26).
+* Riesgo controlado: la categoría "lógica pura" puede crecer. El freno es la
+  lista cerrada de tres categorías, los hogares alternativos de la tabla y la
+  revisión de cada cambio.
+* No hay cambio de comportamiento: la implementación es de Frontend en F-08 y
+  F-19; Architect sólo decidió y registró.
+
+---
+
+## Decisión: "Buscar local" es un localizador, no un filtro (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, review `feature/explorer-cards-m3`, D-2)
+
+### Qué se decidió
+
+1. **"Buscar local" busca un local por nombre; no filtra la lista.** La sección
+   queda como búsqueda con `soloEleccion`: sólo un nombre real de la lista se
+   acepta (lo tipeado que no está en las sugerencias se descarta). Al
+   aplicarlo, la lista **deja ese local a la vista** —scroll hasta su card y un
+   velo que oscurece el resto de la zona y se va solo a los ~1,2 s— y el
+   **resultado NO cambia**: el local se busca entre los resultados ya
+   filtrados, y si los filtros vigentes lo dejaron afuera, no hay foco (no hay
+   nada que mostrar).
+2. **El localizador no se comporta como filtro.** No genera chip, no lleva
+   escoba y no enciende el punto de estado de la sección (el punto existe,
+   apagado: no hay nada aplicado que limpiar). El "Limpiar filtros" del estado
+   vacío **no lo borra**: limpia los filtros reales y conserva el local, que es
+   lo que mantiene el lookup y el foco.
+3. **Viaja como `local` en la URL.** Es contrato de la UI (parseo y
+   serialización en `hero-params`): sobrevive a un refresh y a la hidratación,
+   y **no entra en la búsqueda** del server (no viaja en `SearchInput`). En
+   Fase 2 el salto pasa a ser por id del local; hoy es por nombre.
+
+### Por qué
+
+* **La lista no se mueve: no hay nada que "aplicar".** El usuario ya ve los
+  resultados de sus filtros; lo que pide el campo es "llevame a ese local", no
+  "escondé el resto". Un control que no cambia el resultado no debe
+  presentarse como filtro: el chip prometía un filtrado que nunca ocurría y la
+  escoba invitaba a "quitar" algo que no estaba aplicado.
+* **El lookup sí sirve y no se pierde.** El salto rápido a un local conocido
+  es la razón de la sección (`screens.md`, panel de filtros), así que se
+  conserva y se le da la semántica correcta en vez de eliminarla.
+* **El velo es feedback, no estado.** Se enciende una vez por búsqueda y se
+  apaga solo con su animación; después la card es una card más. No queda un
+  "local seleccionado" persistente que haya que limpiar.
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. Dejarlo como localizador** (lo que ya hacía y dice `screens.md`) | **Elegida.** Es lo que el control hace de verdad: scroll + velo, resultado intacto. |
+| B. Convertirlo en filtro real (chip, escoba y punto de estado) | Descartada. La lista no se movía y el chip prometía un filtro aplicado que no existía; además un filtro por nombre exacto deja una sola card y no aporta al explorar. |
+| C. Sacar la sección | Descartada. Se pierde el lookup (ir directo a un local conocido), que es lo único que el campo aporta. |
+
+### Consecuencias
+
+* "Buscar local" queda fuera del vocabulario de filtros: no genera chip, no
+  entra en `use-filtros-activos` y no lo toca "Limpiar filtros" (el camino de
+  recuperación del estado vacío lo conserva a propósito).
+* El foco es una animación de una sola vez, no un estado seleccionado: no hay
+  que limpiarlo ni deseleccionarlo, y no se re-dispara con cada re-render de
+  la página.
+* La semántica queda escrita acá y en `screens.md`; el código la sigue en
+  `UbicacionFacet` (búsqueda con `soloEleccion`), `Explorer` (scroll + velo) y
+  `hero-params` (`local` en la URL).
+
+---
+
+## Decisión: el CTA "Reservar" va deshabilitado con el motivo visible hasta M5 (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión del usuario, review `feature/explorer-cards-m3`, D-3)
+
+### Qué se decidió
+
+1. **`Reservar` va `disabled`** en la card, con el motivo a la
+   vista junto al botón: "La reserva se habilita cuando el local esté
+   conectado". La nota es también la descripción accesible del botón
+   (`aria-describedby`): en un control deshabilitado el `title` no aparece
+   porque no recibe puntero.
+2. **Sin barrido ámbar** mientras no exista el popup de reserva: el feedback
+   de hover/foco del CTA no se pinta en la card hasta M5.
+3. **La prop `onReservar` se retira** hasta entonces. La card no expone una
+   acción de reserva que no puede cumplir; el popup (M5) la vuelve a
+   introducir junto con el handler real.
+
+### Por qué
+
+* **Un CTA habilitado que no hace nada parece roto.** La reserva es la acción
+  central del producto: presentarla activa y no responder hace dudar del
+  sistema, no del estado del local. Deshabilitada con el motivo visible
+  comunica lo mismo ("acá todavía no se puede reservar") sin frustrar.
+* **El motivo tiene que estar a la vista.** Un `disabled` sin explicación deja
+  al usuario adivinando; la nota pegada al botón dice por qué y hasta cuándo.
+* **El barrido promete lo que el botón no puede hacer.** El barrido ámbar es
+  el feedback de un CTA accionable; mantenerlo sobre un botón deshabilitado
+  sugiere que se puede tocar. Se retira hasta que exista la acción.
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. `disabled` con motivo visible** | **Elegida.** Dice la verdad (todavía no hay reserva) y conserva la pieza en su lugar sin prometer una acción inexistente. |
+| B. Placeholder que no hace nada (habilitado, con onClick vacío o un "próximamente") | Descartada. Hace parecer rota la acción central y agrega UI provisoria que después hay que desarmar. |
+| C. Dejarlo habilitado e inerte, sin más | Descartada. Mismo problema que B, sin siquiera una explicación. |
+
+### Consecuencias
+
+* **Hasta M5 la card no tiene ningún CTA habilitado**: el único interactivo es
+  el favorito. Es el estado aceptado de M3, no un pendiente olvidado.
+* `onReservar` no existe en el contrato de la card; M5 la agrega junto con el
+  popup. Hasta entonces no queda código muerto esperando un handler.
+* La descripción de la card en `screens.md` quedó desactualizada por esta
+  decisión y **ya se corrigió en F-31** (2026-11-16), junto con el CSS de la
+  nota.
+
+---
+
+## Decisión: `port.css` tiene frontera PORT/PRODUCTO y una escala única de breakpoints (2026-11-16)
+
+**Fecha:** 2026-11-16 (decisión de workflow-architect, review `feature/explorer-cards-m3`, D-5; registro de Architect en F-38)
+
+### Qué se decidió
+
+`src/app/port.css` deja de ser una hoja sin frontera. Mezcla **arte exportado** de
+`showcase-port` con la **piel escrita a mano** del producto, no tenía escala de cortes
+ni criterio para sus clases y su estado. La decisión fija cuatro cosas —la **frontera**
+entre lo portado y lo propio, una **escala única** de breakpoints, la **política de
+clases** y la **convención de estado**— y se registra acá porque el estándar exige que
+sus excepciones vivan en este archivo. El texto normativo citable (tabla de bloques,
+definición de `SOURCE` y lista de excepciones) está en `docs/code-quality.md` §8.4:
+esta entrada es la decisión y su fundamento, no una segunda redacción de la regla.
+
+1. **Frontera PORT/PRODUCTO.** El archivo se organiza en tres clases de bloque, cada
+   una con apertura y cierre marcados: `SHIM` (puente de tokens del port), `PORT —
+   <hoja>` (arte exportado de `showcase-port`, hoja intacta, regenerado por
+   `export-component.ps1`) y `PRODUCTO` (estructura y piel de Groasis, escrita a mano,
+   **bloque único al final** y subdividido por áreas). El archivo abre con un índice de
+   bloques y rangos. El contenido no cruza la frontera en ninguna dirección: nada de
+   producto dentro de un bloque PORT, nada de arte del export dentro de PRODUCTO. El
+   orden físico (PORT primero, PRODUCTO al final) hace que un re-export agregue a su
+   hoja y no pueda pisar producto.
+2. **`SOURCE` mide el bloque, no la hoja (enmienda de F-36).** La cabecera de cada
+   bloque PORT declara `SOURCE: <archivo>, <N> líneas`, con **N = líneas reales del
+   bloque en `port.css`** (del marcador de apertura al de cierre: el mismo rango que
+   publica el índice). Queda derogada la glosa "lo que mide la hoja": el bloque es la
+   única medida chequeable en CI, porque `showcase-port/` vive fuera del repo y el
+   guardrail mide con los propios marcadores. El conteo de la hoja original es metadata
+   del export y va en su `MANIFEST`.
+3. **Escala: dos cortes, `768` y `1024`, mobile-first.** `@media (min-width: 768px)` y
+   `(min-width: 1024px)`; el móvil es la base y el desktop el escalón. Prohibido el
+   estilo off-by-one (`max-width: 767px`) y mezclar direcciones para el mismo corte.
+   Las media features de capacidad/estado (`print`, `hover:*`, `pointer:*`,
+   `prefers-reduced-motion*`) no son breakpoints y siempre se permiten. Los bloques
+   PORT conservan la escala de su hoja original: el 600/900 del port no se "corrige" a
+   mano (regla port-primero). La escala es exigible al CSS nuevo y al bloque PRODUCTO;
+   lo existente migra cuando cada pieza se reescribe, no de golpe.
+4. **Excepción registrada: `1280`.** Es el único corte admitido fuera de la escala y
+   dura mientras dure su fundamento, no por costumbre. No es una tercera franja
+   responsive: es un cambio de **densidad del header y su panel** cuando el contenido
+   llega al tope de 1280px de la fila del header (el `max-width: 1280px` de
+   `.site-header__row`, discutido en la decisión del panel a ancho completo,
+   2026-10-05 — son cosas distintas: aquel es un ancho máximo de contenido, esta
+   excepción es el `@media (min-width: 1280px)` que reorganiza al alcanzarlo). Por
+   encima del tope la fila se suelta a todo el ancho y alinea sus extremos contra él,
+   la quick-bar se centra sobre la columna del medio y la grilla de facetas del panel
+   pasa de 2 a 3 columnas.
+5. **Colores: tokens en PRODUCTO, literales sólo en PORT.** El bloque PRODUCTO consume
+   `var(--…)`; `#hex`/`rgba` crudos son legítimos únicamente dentro de un bloque PORT
+   (arte exportado). Color nuevo → token en `design-system/groasis/tokens.css` +
+   `globals.css` (§1.4.4).
+6. **Clases muertas.** El bloque PRODUCTO no conserva clases sin referencia en `src/`.
+   Las de los bloques PORT no se depuran a mano: son material generado y se actualizan
+   re-exportando o en la tarea de deuda del port. El andamiaje de demo del export
+   (`.ac-demo--*`, `.demo-*`) es material del port y no vuelve al bloque PRODUCTO.
+7. **Estado con `data-*`, no con `is-*` nuevas.** El código nuevo marca estado con
+   atributos (`data-state`, `data-orientation`, …); las clases `is-*` existentes migran
+   cuando cada pieza se reescribe. Un estado no se duplica en una clase.
+8. **Espejo JS de la escala.** Un corte usado en `matchMedia` sale de una constante
+   nombrada (`ui-constants.ts`), nunca de un string literal repetido (§1.4.5): la
+   escala tiene una sola fuente también del lado del JS.
+
+**Registro de excepciones** (§8.4 exige que estén acá y las lista en el estándar):
+
+| Excepción | Selectores del bloque PRODUCTO | Por qué |
+|---|---|---|
+| `1280` | quick-bar del header (`.site-header__quick`) y grilla de facetas del panel (`.filter-panel__facets`) | densidad del header y su panel al alcanzar el tope de contenido de 1280px; no es una franja de layout |
+
+Es la única excepción vigente. Cualquier otro corte fuera de `768`/`1024` necesita su
+`@media` **y** su fila en esta tabla antes de entrar al estándar: la excepción se
+declara, no se deduce del archivo.
+
+### Por qué
+
+* **La hoja no tenía una regla, tenía once.** Medido al resolver (2026-11-16),
+  `port.css` convivía con once anchos —420, 480, 560, 600, 640, 767, 768, 900, 1023,
+  1024 y 1280—, con pares off-by-one (`max-width: 767px` ↔ `min-width: 768px`,
+  `max-width: 1023px` ↔ `min-width: 1024px`) y el 600 usado en las dos direcciones.
+  Sin una escala cerrada, cada pieza nueva elige su ancho y el archivo vuelve a
+  derivar. El plan responsive del producto ya estaba definido en tres franjas
+  (`<768` / `768–1023` / `≥1024`, en la decisión de la pantalla principal): la escala
+  sólo lo vuelve exigible y fija una sola dirección.
+* **La frontera no existía y por eso no se podía verificar.** Arte exportado y piel
+  propia estaban entreverados: al resolver se midieron 15 secciones de producto dentro
+  del bloque PORT de `autocomplete`, y un re-export podía pisar reglas escritas a mano.
+  Con marcadores e índice la frontera deja de ser una convención de lectura y pasa a
+  ser chequeable.
+* **`SOURCE` era el único contrato de la frontera y medía dos cosas.** Declaraba líneas
+  de la hoja y delimitaba el bloque en `port.css`; con la hoja fuera del repo el número
+  no se podía comprobar y el marcador volvía a mentir (F-36). Medir el bloque es la
+  única lectura que el CI puede verificar; el conteo de la hoja tiene su lugar natural
+  en el manifiesto del export.
+* **`1280` no es un breakpoint de layout, es un umbral de densidad.** El contenido del
+  header tiene tope de 1280px; al alcanzarlo cambia la organización interna (quick-bar
+  centrada, facetas en 3 columnas), no la franja. Meterlo en la escala obligaría a todo
+  el producto a un tercer corte y prometería un layout que no existe.
+* **La política de clases separa lo escrito de lo generado.** En PRODUCTO, una clase
+  sin uso es deuda que se puede borrar; en PORT el archivo es una exportación, y
+  editarlo a mano lo separa de su fuente (el próximo export la resucita). El andamiaje
+  de demo es parte del arte exportado, no piel del producto.
+* **El estado como atributo tiene una sola forma.** `data-*` no compite con las clases
+  de piel ni se duplica por variante; una `is-*` nueva habría seguido creciendo en
+  paralelo a los atributos. Las existentes no se renombran de golpe: migran con cada
+  pieza.
+* **Una regla, un hogar.** La regla citable vive en §8.4; acá quedan la decisión, el
+  fundamento y el registro de excepciones. Duplicar la redacción crearía dos verdades
+  que se desincronizan a la primera enmienda (el caso de F-36).
+
+### Alternativas evaluadas
+
+| Alternativa | Veredicto |
+|---|---|
+| **A. Frontera PORT/PRODUCTO con marcadores, índice y `SOURCE` medido sobre el bloque; escala 768/1024 mobile-first con excepciones registradas** | **Elegida.** Es la única forma de hacer chequeable en CI una hoja generada más piel escrita a mano, y la escala coincide con el plan responsive que el producto ya tenía. |
+| B. Sin frontera: seguir agregando al final, sin marcadores ni índice | Descartada. Es el estado que produjo el problema: producto dentro de PORT, re-export que puede pisar piel propia y ningún check posible. |
+| C. Partir el CSS en dos hojas (`port.css` + una de producto) | Descartada. No hace falta un segundo archivo para tener frontera: los marcadores ya la definen y el export apunta a una hoja. Sumaría un orden de importación y una cascada más que explicar. |
+| D. Conservar los once anchos, o corregirlos a mano uno por uno | Descartada. Los off-by-one y las direcciones mezcladas no se arreglan de a un valor: hay que fijar la escala y la dirección. Corregir el port a mano viola port-primero. |
+| E. `1280` como tercer breakpoint de la escala | Descartada. No hay un tercer layout: hay un cambio de densidad en el tope de contenido. Como breakpoint obligaría a todo el producto a un corte que no aporta. |
+| F. `N` = líneas de la hoja original, con check sólo local | Descartada. Deja el guardrail sin diente en CI, que es lo que F-36/F-27 quieren evitar: el conteo de la hoja no es verificable desde el repo. |
+| G. Depurar a mano las clases muertas de los bloques PORT | Descartada. Son material generado: el próximo export las repone y el archivo se separa de su fuente. Se resuelven re-exportando o en la deuda del port. |
+
+### Consecuencias
+
+* `port.css` queda con estructura legible y verificable: índice al inicio, bloques
+  delimitados y `SOURCE` medible. El guardrail `lint:css` (checks `(a)`–`(e)`, en
+  `scripts/check-css.mjs`) deriva 1:1 de estos puntos; su modo (`warn` → `error`) y el
+  estado de la limpieza se siguen en `progress.md` / `drafts.md`, no acá.
+* La regla es exigible **hoy al CSS nuevo y al bloque PRODUCTO**; el CSS existente migra
+  con cada pieza que se reescribe. No hay barrido automático: la deuda vigente del
+  bloque PRODUCTO se paga en su limpieza, no se convierte en excepción tácita.
+* Todo corte fuera de `768`/`1024` exige una fila en el registro de excepciones de esta
+  entrada; todo color nuevo, un token; todo estado nuevo, un atributo `data-*`. El
+  reviewer verifica las tres cosas sin interpretación.
+* Los bloques PORT no se editan para cumplir la escala: su deuda es del port y se paga
+  re-exportando. Así un re-export nunca obliga a una migración masiva del producto.
+* El índice es responsabilidad de revisión: el guardrail mide `SOURCE` y la escala, pero
+  no valida los rangos del índice. Si un bloque se mueve, el índice se actualiza en el
+  mismo cambio (y §8.4 ya prohíbe citar CSS por número de línea).
+* Desbloquea la Tanda B de la deuda CSS: F-25 (los `N` de los `SOURCE`), F-26 (§8.4
+  redactado), F-27 (guardrail), F-29 (clases muertas del PRODUCTO) y F-37 (cumplimiento
+  del bloque PRODUCTO). La implementación es de Frontend y la redacción del estándar de
+  workflow-architect; esta decisión no escribe código.

@@ -352,8 +352,14 @@ Composición cerrada en el rediseño M3 (2026-10-21/22, ver `decisions.md`):
 - **Chips de servicios** con la palabra reservada del encaje: lleno salvia =
   lo elegiste y lo tiene · claro sin borde = lo elegiste y no lo tiene · con
   borde = lo tiene pero no lo elegiste.
-- **Precio + CTA:** `Desde $X` a la izquierda y `Reservar` outline a la derecha,
-  con barrido ámbar al hover/foco.
+- **Precio + CTA:** `Desde $X` a la izquierda y `Reservar` outline a la derecha.
+  **El CTA va `disabled` hasta M5** (decisión D-3, 2026-11-16): la reserva se
+  abre en el popup (M5), así que un botón habilitado sería una acción muerta.
+  Mientras está deshabilitado **no lleva barrido ámbar** y **el motivo se lee a
+  la vista, junto al botón** (`La reserva se habilita cuando el local esté
+  conectado`, en `caption`): el `disabled` sin explicación deja al usuario
+  adivinando. El motivo es además la descripción accesible del botón
+  (`aria-describedby`).
 - **Acción única:** solo `Reservar` (sin `WhatsApp` en la card y sin sublabel
   `con cuenta`). Los dos caminos viven dentro del popup (M5).
 - **Contraste sobre la foto (camino A, 2026-10-23):** el velo inferior ancla
