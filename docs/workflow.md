@@ -340,6 +340,33 @@ Una tarea (Issue) se considera **completa** cuando se cumplen todos los siguient
 
 ---
 
+## 🗂️ Registro histórico (`docs/history/`)
+
+El registro histórico vive en `docs/history/`, **un archivo por mes** (`history-<AAAA-MM>.md`),
+fuera del conjunto cerrado de documentos de trabajo. La regla estable y la lista canónica
+viven en `Groasis/AGENTS.md` (sección Documentación → Registro histórico); acá, el
+procedimiento:
+
+1. **Creación**: el archivo del mes se crea con la **primera entrada** de ese mes, nunca por
+   adelantado. Nombre exacto: `history-<AAAA-MM>.md` (ej.: `history-2026-11.md`).
+2. **Solo se amplía**: se agregan secciones fechadas con dueño; lo escrito no se reescribe
+   (el historial describe el pasado). La corrección de un hecho va como nota fechada al pie
+   de la entrada, no como reescritura.
+3. **Qué entra**: cierres de intervención de workflow, sesiones resueltas, decisiones de
+   workflow con su rationale, backlog rescatado. Lo vigente vive en los documentos de
+   trabajo; el registro es consultable, no normativo.
+4. **Cómo viaja al repo**: por **commit de manejo de docs** (Conventional Commits, tipo
+   `docs(history)`), nunca mezclado en commits de código. Puede ir directo a `main`, como
+   todo lo que toca únicamente `docs/`.
+5. **Referencias**: los documentos de trabajo lo citan por ruta completa
+   (`docs/history/history-<AAAA-MM>.md`); el registro entre meses se referencia por nombre
+   corto.
+
+> Decisión del usuario (2026-11-16): el registro se reúne en subcarpeta propia (antes los
+> archivos vivían mezclados en `docs/`). Detalle en `docs/history/history-2026-11.md`.
+
+---
+
 ## 📖 Conclusión
 
 Esta metodología busca combinar lo mejor del desarrollo profesional basado en Git y GitHub con la eficiencia y consistencia que pueden aportar los agentes de IA. Al adherirnos a estas pautas, garantizamos:
