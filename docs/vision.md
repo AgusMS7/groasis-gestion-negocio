@@ -251,6 +251,8 @@ La disponibilidad deja de ser solo una herramienta interna del negocio y se conv
 
 La experiencia de descubrimiento puede beneficiarse de información que ya exista fuera de Groasis —por ejemplo, valoraciones de plataformas de mapas—. La intención es aprovechar información útil existente cuando hacerlo mejore la experiencia sin crear una complejidad innecesaria. No se trata de construir desde cero un sistema de reseñas propio, sino de utilizar lo que ya está disponible para enriquecer la decisión del cliente.
 
+El descubrimiento no es solo para el cliente nuevo. También le sirve al cliente frecuente: puede encontrar su local de siempre, ver alternativas cuando su horario habitual no está disponible, o reservar más rápido. La recomendación, los filtros, el mapa y la disponibilidad real son parte de la experiencia, no un agregado. El marketplace de Groasis no es un catálogo genérico: es una herramienta de descubrimiento conectada a la disponibilidad real y a la operación de cada negocio. Es un pilar, no el centro del producto: su valor está en conectar la demanda con la operación, no en reemplazarla.
+
 ---
 
 ## Identidad del cliente
@@ -291,7 +293,11 @@ La información debe ser útil para responder preguntas reales, como:
 * ¿Cómo estuvo la ocupación?
 * ¿De dónde llegaron las reservas?
 
-El objetivo no es llenar la aplicación de estadísticas. Es proporcionar información accionable y relevante para la operación.
+A medida que la operación se acumula, Groasis puede convertir esos datos en una capa de gestión del negocio: ingresos y gastos, evolución por período, desempeño de cada profesional, historial y frecuencia de cada cliente, cancelaciones, ticket promedio y decisiones sugeridas (precios, horarios, contrataciones, promociones).
+
+El objetivo no es llenar la aplicación de estadísticas ni construir un ERP genérico. Es proporcionar información accionable y relevante para que el profesional no tenga que ser contador, analista ni gerente: que Groasis le muestre solo lo que necesita saber para tomar mejores decisiones.
+
+Esta capa nace de la operación: cada turno tiene un precio, una duración, un profesional, un cliente y un origen. La agenda genera los datos; la gestión los convierte en decisiones.
 
 Una reserva puede introducirse manualmente por el profesional cuando sea necesario —por ejemplo, cuando un cliente llega al local y solicita un turno—. Esa reserva debe incorporarse a la misma agenda que las reservas provenientes de otros canales. La operación continúa siendo una sola, independientemente de cómo se originó el turno.
 
@@ -306,6 +312,8 @@ Una reserva puede introducirse manualmente por el profesional cuando sea necesar
 * Permitir que los clientes reserven desde distintos canales sin que cada canal se convierta en un sistema independiente.
 * Facilitar que los clientes descubran negocios capaces de atender sus necesidades concretas, combinando disponibilidad con otros criterios relevantes.
 * Reconocer al mismo cliente independientemente del canal por el que interactúe.
+* Convertir la operación diaria en información útil para gestionar el negocio (ingresos, ocupación, equipo, clientes y decisiones), sin exigirle al profesional conocimientos contables o de análisis.
+* Hacer del descubrimiento una experiencia de primera clase: recomendación, filtros, mapa y disponibilidad real, tanto para el cliente nuevo como para el frecuente.
 * Evolucionar progresivamente hacia una interacción más inteligente, donde agentes puedan comprender lenguaje natural y resolver conversaciones cada vez más complejas.
 * Aprovechar información útil que ya exista fuera del producto cuando mejore la experiencia sin crear complejidad innecesaria.
 * Expandirse naturalmente hacia otros negocios de servicios de estética, como peluquerías y uñas, sin convertirse en una plataforma genérica para cualquier tipo de negocio.
@@ -316,7 +324,8 @@ Una reserva puede introducirse manualmente por el profesional cuando sea necesar
 
 * Obligar a los clientes a cambiar sus hábitos para aportar valor. Si un canal existente funciona para el cliente, Groasis debe integrarlo, no eliminarlo.
 * Convertirse en un intermediario digital más. Se busca eliminar intermediarios, no agregar otro.
-* Construir funcionalidades como marketplace, CRM, sistema de pagos, red social, plataforma de reseñas, chatbot, sistema de marketing ni plataforma de IA como fines en sí mismos. Algunas de estas capacidades pueden terminar formando parte de Groasis, pero solamente si fortalecen su propósito.
+* Construir un marketplace genérico, un CRM, un sistema de pagos, una red social, una plataforma de reseñas, un chatbot, una plataforma de marketing o una plataforma de IA como fines en sí mismos. El descubrimiento y el marketplace de Groasis no son agregados: son pilares del producto, siempre que estén al servicio de la operación y de la experiencia del cliente.
+* Construir un ERP genérico o un módulo contable pegado al costado. La gestión del negocio que Groasis persigue nace de la agenda y de la operación real del local; no es un sistema contable general.
 * Ocultar las situaciones excepcionales. El sistema debe detectarlas y comunicarlas claramente.
 * Crear perfiles de cliente complejos desde el principio. La identidad del cliente debe ser mínima y persistente al inicio.
 * Aumentar la cantidad de tareas digitales del negocio. Se busca eliminar tareas, no multiplicarlas.
@@ -350,6 +359,10 @@ Toda idea nueva debe poder justificarse con esta pregunta:
 
 10. **El producto debe volverse difícil de reemplazar.** El objetivo no es que el profesional diga "Groasis es una aplicación que uso", sino "no entiendo cómo trabajaba antes sin Groasis".
 
+11. **La gestión nace de la operación.** La información del negocio no se carga en un módulo aparte: surge de la agenda, de las reservas y del trabajo real. Groasis no es un ERP; es la capa de gestión propia de un negocio de estética.
+
+12. **El descubrimiento es parte del producto, no un agregado.** La recomendación, los filtros, el mapa y la disponibilidad real son una experiencia de primera clase, tanto para el cliente nuevo como para el frecuente.
+
 ---
 
 ## Criterios para tomar decisiones futuras
@@ -376,7 +389,7 @@ Se busca que el profesional llegue a considerar esta forma de trabajar como algo
 
 ## Definición de Groasis
 
-> Groasis es una plataforma de gestión y automatización para negocios de estética que centraliza la relación con sus clientes y automatiza la gestión de reservas y turnos, permitiendo que los profesionales se concentren en prestar el servicio mientras Groasis se ocupa de la operación.
+> Groasis es una plataforma de gestión y automatización para negocios de estética que centraliza la relación con sus clientes, automatiza la agenda y las reservas, conecta a los clientes con los negocios capaces de atenderlos, y convierte la operación diaria en información para gestionar el negocio, permitiendo que los profesionales se concentren en prestar el servicio mientras Groasis se ocupa de la operación.
 
 Una definición más simple:
 
@@ -388,7 +401,7 @@ Una definición más simple:
 
 El cliente quiere ser atendido. El profesional quiere atender. Groasis se ocupa de todo lo que ocurre entre ambas cosas.
 
-Conecta ambos lados, comprende la operación del negocio, gestiona las reservas, mantiene organizada la agenda y solicita intervención humana solamente cuando realmente es necesaria.
+Conecta ambos lados, comprende la operación del negocio, ayuda a que el cliente encuentre el negocio que puede atenderlo, gestiona las reservas, mantiene organizada la agenda y solicita intervención humana solamente cuando realmente es necesaria.
 
 Antes, el cliente le escribía a su barbería por un canal cualquiera y el profesional tenía que intervenir para convertir esa conversación en una reserva y mantener la agenda en orden.
 

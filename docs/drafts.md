@@ -2102,3 +2102,52 @@ El código relacionado con dark mode (`ThemeToggle`, `use-theme`, `theme.ts`, `[
 
 La comparación completa (6 variantes de la banda, con la pestaña y el contenido reales) queda en `/preview/header`, que sigue viva para cuando se retome. La documentación (`docs/progress.md`, `docs/decisions.md`) registra que pertenece a otra ronda; no es un hallazgo bloqueante del cierre de esta revisión.
 
+---
+
+## 11. Reserva rápida vinculada al perfil (idea, 2026-11-29)
+
+**Estado:** IDEA, no aprobada ni implementada. No hay contrato, tabla, endpoint ni
+UI. Surge de la conversación con el usuario del 2026-11-29 mientras se define el
+popup de reserva (M5). Este archivo es el hogar de la propuesta hasta que se
+apruebe.
+
+**Qué es.** Un cliente con perfil puede configurar una **reserva rápida** que
+abre el popup de reserva **pre-configurado** con lo que suele elegir: local, día,
+hora, profesional y servicio. La reserva rápida no es un flujo nuevo: es el
+mismo popup de reserva, con los campos ya cargados.
+
+**Mecánica propuesta.**
+
+1. El cliente ve su reserva rápida en el perfil (o en el home, a definir).
+2. Al activarla, se abre el popup de reserva con local, servicio, profesional,
+   día y hora habituales pre-cargados.
+3. Si todo está disponible, confirmar es un paso mínimo.
+4. Si un dato no está disponible (normalmente el día o la hora) o no está
+   definido (por ejemplo, el profesional), ese campo queda a elección del
+   cliente, con sugerencias (mismo profesional si se puede, próximo horario
+   disponible, etc.).
+5. Todos los campos son editables.
+6. Groasis recuerda la elección para la próxima reserva rápida.
+
+**Alcance.** Disponible para **todos los clientes**, no solo los frecuentes.
+Cualquier cliente puede configurarla.
+
+**Por qué.** El cliente frecuente ya tiene una relación con el local y con su
+profesional. Groasis no tiene que enseñarle nada: tiene que darle la opción de
+hacer lo mismo, más rápido. La reserva rápida es la versión digital de
+"escribirle a Juan y decirle 'el de siempre'". El objetivo es quitarle clicks y
+que sienta que Groasis está pensado para él.
+
+**Norte de experiencia.** Groasis tiene que sentirse como un **gestor** para el
+cliente y para el local: alguien que se ocupa, que recuerda, que avisa, que
+resuelve, sin ponerse en el medio. "Aprende de sus gustos" no se define ahora;
+se resuelve con el uso.
+
+**Preguntas abiertas.**
+
+- ¿La reserva rápida se muestra en el perfil, en el home, o en ambos?
+- ¿Qué pasa si el cliente tiene historial en varios locales?
+- ¿Cómo se maneja si el profesional ya no trabaja en el local?
+- ¿Qué sugerencias se muestran cuando el día/hora habitual no está disponible?
+- ¿La reserva rápida se apoya en la última reserva o en un patrón de frecuencia?
+
